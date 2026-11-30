@@ -529,7 +529,7 @@ async def package_zip(
     entries = package_zip_module.parse_entries(file)
     files = await service.package_files_for_admin(session, await _store(session), slug, entries)
     return StreamingResponse(
-        package_zip_module.stream_zip(files),
+        package_zip_module.stream_zip(files, prefix=slug),
         media_type="application/zip",
         headers={
             "Content-Disposition": f'attachment; filename="{slug}-upload.zip"',
