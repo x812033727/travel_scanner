@@ -37,3 +37,5 @@ scope:
 ## Notes
 
 暫代做法：每週檢討用 channel_basic 每支影片第一個 views>0 的太平洋日當公開日（2026-11-16 製片單就是這樣算）。
+
+2026-11-30 補充：`overview` 的 `videos` 從 98 支降到 67 支，報表裡有觀看的 167 支影片中 111 支不在清單上（例如 curio-s01-v2、curio-s42、sothatswhy-p02-cloud-rain、curio-w01-dolby-licensing），`retention --slug` 因此回「No video on YouTube with the slug」，只能改用 `--video <id>`。修 published_at 時一起查站台為什麼少列這些影片（removed_at 都是 null）。
