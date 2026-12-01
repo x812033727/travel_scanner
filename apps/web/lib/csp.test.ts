@@ -17,7 +17,7 @@ const STRICT_PRODUCTION = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://oapi.map.naver.com https://*.map.naver.com https://*.pstatic.net https://emrldtp.cc https://*.tp.media https://*.travelpayouts.com",
+  "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://www.google.com.tw https://oapi.map.naver.com https://*.map.naver.com https://*.pstatic.net https://emrldtp.cc https://*.tp.media https://*.travelpayouts.com",
   "frame-src https://www.google.com https://www.stay22.com https://www.youtube-nocookie.com",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
