@@ -30,6 +30,7 @@ from app.community import pet_models  # noqa: F401
 from app.db import Base
 from app.deployments import models as deployment_models  # noqa: F401
 from app.guides import models as guide_models  # noqa: F401
+from app.video_ads import models as video_ads_models  # noqa: F401
 from app.video_budget import models as video_budget_models  # noqa: F401
 from app.video_runpod import models as video_runpod_models  # noqa: F401
 from app.video_youtube import models as video_youtube_models  # noqa: F401
@@ -2191,6 +2192,14 @@ class VideoToolToken(Timestamped, Base):
     # (app.video_flow_mcp)? Off unless a pairing asked for it and the owner allowed it, or the
     # owner checked the box when making the token.
     flow_access: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false")
+    )
+    # Migration 0149: may this token call Google Ads automation read/operate proxy endpoints
+    # (app.video_ads)? Off unless the owner explicitly checks the box when creating the token.
+    ads_read_access: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false")
+    )
+    ads_operate_access: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=text("false")
     )
 

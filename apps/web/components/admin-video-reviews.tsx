@@ -25,6 +25,7 @@ import { stateTone } from "@/components/admin-video-shorts-data";
 import { SlidesRequests } from "@/components/admin-video-slides-requests";
 import { DiscussionThread, scriptSubject } from "@/components/admin-video-thread";
 import { UnlinkYoutube } from "@/components/admin-video-unlink-youtube";
+import { AdminVideoAdsCard } from "@/components/admin-video-ads";
 import { syncRunning, useYoutubeConnection, YoutubeChannelCard, type YoutubeConnection, YoutubeLinkHint, YoutubePublishForm, YoutubeSyncPanel } from "@/components/admin-video-youtube";
 import { Button, Tabs } from "@/components/community/ui";
 import { useAdminQueryState, useAdminQueryValue } from "@/lib/admin-workspace-navigation";
@@ -631,7 +632,7 @@ export function AdminVideoReviews() {
       {tab === "plans" && <AdminVideoPlans />}
       {tab === "pools" && <AdminVideoPools />}
       {tab === "scripts" && <AdminVideoDramas />}
-      {tab === "settings" && <><div className="mt-6"><YoutubeChannelCard /></div><AdminVideoSettings /></>}
+      {tab === "settings" && <><div className="mt-6 grid gap-6"><YoutubeChannelCard /><AdminVideoAdsCard /></div><AdminVideoSettings /></>}
     </Tabs>
   </div>;
 }
