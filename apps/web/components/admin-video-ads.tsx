@@ -123,10 +123,11 @@ export function AdminVideoAdsCard() {
   const shownMcc = mccId ?? connection.mcc_customer_id ?? "";
   const shownGcp = gcpProject ?? connection.gcp_project_number ?? "";
   const shownAutopilot = autopilot ?? connection.autopilot_enabled;
-  const shownDailyCap = dailyCap ?? String(connection.daily_total_hard_cap_twd);
-  const shownSingleCap = singleCap ?? String(connection.single_campaign_max_daily_twd);
-  const shownCountries = countries ?? connection.allowed_countries.join(", ");
-  const shownMinDate = minDate ?? connection.min_video_publish_date;
+  const shownDailyCap = dailyCap ?? String(connection.daily_total_hard_cap_twd ?? 1200);
+  const shownSingleCap = singleCap ?? String(connection.single_campaign_max_daily_twd ?? 500);
+  const shownCountries =
+    countries ?? (Array.isArray(connection.allowed_countries) ? connection.allowed_countries.join(", ") : "");
+  const shownMinDate = minDate ?? connection.min_video_publish_date ?? "2026-11-26";
 
   const trimmedClientId = shownClientId.trim();
   const clientIdValid = trimmedClientId === "" || CLIENT_ID_RE.test(trimmedClientId);
