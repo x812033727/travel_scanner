@@ -86,6 +86,8 @@ from app.ui_text.router import admin_router as admin_ui_text_router
 from app.ui_text.router import runtime_router as ui_text_runtime_router
 from app.usage.router import admin_router as admin_usage_router
 from app.usage.router import router as usage_router
+from app.video_ads.admin_api import admin_router as admin_video_ads_router
+from app.video_ads.admin_api import tool_router as video_ads_tool_router
 from app.video_automation.admin_api import admin_router as admin_video_automation_router
 from app.video_automation.admin_api import tool_router as video_automation_router
 from app.video_backup.admin_api import admin_router as admin_video_backup_router
@@ -233,6 +235,8 @@ app.include_router(video_youtube_reports_admin_router, prefix="/api/v1")
 app.include_router(video_youtube_reports_router, prefix="/api/v1")
 app.include_router(video_youtube_router, prefix="/api/v1")
 app.include_router(video_youtube_publish_router, prefix="/api/v1")
+app.include_router(admin_video_ads_router, prefix="/api/v1")
+app.include_router(video_ads_tool_router, prefix="/api/v1")
 # Registered before the automation routes, which share its /video/automation prefix.
 app.include_router(video_backup_router, prefix="/api/v1")
 app.include_router(admin_video_backup_router, prefix="/api/v1")

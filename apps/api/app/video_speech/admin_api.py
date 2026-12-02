@@ -285,6 +285,8 @@ def _view(row: VideoToolToken) -> VideoToolTokenView:
         colab_access=bool(row.colab_access),
         runpod_access=bool(row.runpod_access),
         flow_access=bool(row.flow_access),
+        ads_read_access=bool(row.ads_read_access),
+        ads_operate_access=bool(row.ads_operate_access),
     )
 
 
@@ -318,6 +320,8 @@ def _mint_token(
     colab_access: bool = False,
     runpod_access: bool = False,
     flow_access: bool = False,
+    ads_read_access: bool = False,
+    ads_operate_access: bool = False,
 ) -> tuple[VideoToolToken, str]:
     """A new token row and its plaintext, added to the session with its audit entry."""
     token = new_token()
@@ -333,6 +337,8 @@ def _mint_token(
         colab_access=colab_access,
         runpod_access=runpod_access,
         flow_access=flow_access,
+        ads_read_access=ads_read_access,
+        ads_operate_access=ads_operate_access,
     )
     session.add(row)
     session.add(
@@ -347,6 +353,8 @@ def _mint_token(
                 "colab_access": colab_access,
                 "runpod_access": runpod_access,
                 "flow_access": flow_access,
+                "ads_read_access": ads_read_access,
+                "ads_operate_access": ads_operate_access,
             },
         )
     )
@@ -369,6 +377,8 @@ async def create_video_tool_token(
         colab_access=payload.colab_access,
         runpod_access=payload.runpod_access,
         flow_access=payload.flow_access,
+        ads_read_access=payload.ads_read_access,
+        ads_operate_access=payload.ads_operate_access,
     )
     await session.commit()
     return VideoToolTokenCreated(**_view(row).model_dump(), token=token)
