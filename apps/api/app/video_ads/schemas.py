@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -192,3 +192,138 @@ class AdsAuditLogOut(BaseModel):
     after_json: dict[str, Any] | None
     status: str
     error_message: str | None
+
+
+# --- Cloud Bridge (Google Ads Scripts 2-way sync & guardrail command queue) ----------------------
+
+
+CampaignStatus = Literal["ENABLED", "PAUSED"]
+CommandAction = Literal["set_status", "set_budget", "set_end_date"]
+CommandStatus = Literal["pending", "applied", "failed", "cancelled"]
+
+
+class AdsCampaignSnapshotItem(BaseModel):
+    campaign_id: str = Field(min_length=1, max_length=64)
+    name: str = Field(min_length=1, max_length=255)
+    channel_type: Literal["SEARCH", "VIDEO", "DEMAND_GEN", "OTHER"] = "OTHER"
+    status: str = Field(min_length=1, max_length=32)
+    daily_budget_twd: float | None = Field(default=None, ge=0)
+    end_date: str | None = Field(default=None, max_length=16)
+    today_cost: float = Field(default=0.0, ge=0)
+    today_impressions: int = Field(default=0, ge=0)
+    today_clicks: int = Field(default=0, ge=0)
+    today_views: int = Field(default=0, ge=0)
+    today_conversions: float = Field(default=0.0, ge=0)
+    last_7d_cost: float = Field(default=0.0, ge=0)
+    last_7d_impressions: int = Field(default=0, ge=0)
+    last_7d_clicks: int = Field(default=0, ge=0)
+    last_7d_views: int = Field(default=0, ge=0)
+    last_7d_conversions: float = Field(default=0.0, ge=0)
+    last_7d_avg_cpv: float | None = Field(default=None, ge=0)
+    all_time_conversions: float | None = Field(default=None, ge=0)
+
+
+class AdsCommandResultIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    command_id: int = Field(ge=1)
+    status: Literal["applied", "failed"]
+    result: dict[str, Any] | None = None
+    error_message: str | None = Field(default=None, max_length=1000)
+
+
+class AdsBridgeSyncIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    customer_id: str = Field(pattern=CUSTOMER_ID_PATTERN, max_length=32)
+    account_name: str | None = Field(default=None, max_length=200)
+    currency_code: str = Field(default="TWD", min_length=3, max_length=16)
+    time_zone: str | None = Field(default=None, max_length=64)
+    today_total_cost: float = Field(default=0.0, ge=0)
+    campaigns: list[AdsCampaignSnapshotItem] = Field(default_factory=list, max_length=200)
+    summary: dict[str, Any] | None = None
+    command_results: list[AdsCommandResultIn] = Field(default_factory=list, max_length=100)
+
+    @field_validator("customer_id")
+    @classmethod
+    def _norm_customer(cls, value: str) -> str:
+        return normalize_customer_id(value) or value
+
+
+class AdsCommandOut(BaseModel):
+    id: int
+    created_at: datetime
+    updated_at: datetime
+    token_label: str
+    customer_id: str
+    campaign_id: str
+    campaign_name: str | None
+    action: CommandAction
+    payload_json: dict[str, Any]
+    reason: str | None
+    status: CommandStatus
+    executed_at: datetime | None
+    result_json: dict[str, Any] | None
+    error_message: str | None
+
+
+class AdsBridgeSyncOut(BaseModel):
+    customer_id: str
+    synced_at: datetime
+    campaigns_recorded: int
+    results_processed: int
+    guardrails: AdsGuardrailsSummary
+    pending_commands: list[AdsCommandOut]
+
+
+class AdsAccountSnapshotOut(BaseModel):
+    customer_id: str
+    account_name: str | None
+    currency_code: str
+    time_zone: str | None
+    synced_at: datetime
+    today_total_cost: float
+    campaigns: list[AdsCampaignSnapshotItem]
+    summary: dict[str, Any] | None
+    pending_commands_count: int
+
+
+class AdsCampaignsOut(BaseModel):
+    guardrails: AdsGuardrailsSummary
+    accounts: list[AdsAccountSnapshotOut]
+
+
+class AdsStatusMutateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: CampaignStatus
+    reason: str = Field(min_length=2, max_length=500)
+    dry_run: bool = False
+
+
+class AdsBudgetMutateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    daily_budget_twd: int = Field(ge=1, le=50_000)
+    reason: str = Field(min_length=2, max_length=500)
+    dry_run: bool = False
+
+
+class AdsEndDateMutateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    end_date: date
+    reason: str = Field(min_length=2, max_length=500)
+    dry_run: bool = False
+
+
+class AdsMutationOut(BaseModel):
+    dry_run: bool
+    queued: bool
+    customer_id: str
+    campaign_id: str
+    campaign_name: str | None
+    action: CommandAction
+    before: dict[str, Any]
+    after: dict[str, Any]
+    command: AdsCommandOut | None = None

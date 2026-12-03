@@ -12,7 +12,9 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     DateTime,
+    Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -115,4 +117,67 @@ class VideoAdsAuditLog(Base):
     before_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     after_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     status: Mapped[str] = mapped_column(String(32))
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class VideoAdsSnapshot(Base):
+    """Latest live Google Ads campaign snapshot pushed by the hourly Script Cloud Bridge."""
+
+    __tablename__ = "video_ads_snapshots"
+
+    customer_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    account_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    currency_code: Mapped[str] = mapped_column(
+        String(16), default="TWD", server_default=text("'TWD'")
+    )
+    time_zone: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    today_total_cost: Mapped[float] = mapped_column(
+        Float, default=0.0, server_default=text("0")
+    )
+    campaigns_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    summary_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+
+class VideoAdsCommand(Base):
+    """Server-guardrail-validated campaign mutation queued for the hourly Google Ads Script."""
+
+    __tablename__ = "video_ads_commands"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'applied', 'failed', 'cancelled')",
+            name="ck_video_ads_commands_status",
+        ),
+        CheckConstraint(
+            "action IN ('set_status', 'set_budget', 'set_end_date')",
+            name="ck_video_ads_commands_action",
+        ),
+        Index("ix_video_ads_commands_customer_status", "customer_id", "status"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, index=True
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+    token_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("video_tool_tokens.id", ondelete="SET NULL"), nullable=True
+    )
+    token_label: Mapped[str] = mapped_column(String(100))
+    customer_id: Mapped[str] = mapped_column(String(32))
+    campaign_id: Mapped[str] = mapped_column(String(64))
+    campaign_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    action: Mapped[str] = mapped_column(String(32))
+    payload_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(24), default="pending", server_default=text("'pending'")
+    )
+    executed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    result_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
