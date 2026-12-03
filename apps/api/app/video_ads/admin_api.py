@@ -15,7 +15,7 @@ from app.db import get_session
 from app.infra import enforce_named_rate_limit
 from app.models import User, VideoToolToken
 from app.problems import AppError
-from app.video_ads import connection, picks
+from app.video_ads import bridge, connection, picks
 from app.video_ads.client import (
     ADS_SCOPE,
     ANALYTICS_READONLY_SCOPE,
@@ -25,14 +25,23 @@ from app.video_ads.client import (
 from app.video_ads.errors import AdsRefused
 from app.video_ads.schemas import (
     AdsAuditLogOut,
+    AdsBridgeSyncIn,
+    AdsBridgeSyncOut,
+    AdsBudgetMutateIn,
+    AdsCampaignsOut,
     AdsChannelPicksOut,
+    AdsCommandOut,
     AdsConnectionSaveIn,
     AdsConnectionView,
+    AdsEndDateMutateIn,
     AdsHealthOut,
+    AdsMutationOut,
     AdsOAuthExchangeIn,
     AdsOAuthStartIn,
     AdsOAuthStartOut,
+    AdsStatusMutateIn,
     AdsUnlinkOut,
+    CommandStatus,
 )
 from app.video_speech.admin_api import VideoTool
 
@@ -140,6 +149,47 @@ async def admin_audit_logs(
     return await connection.list_audit_logs(session, limit=limit)
 
 
+@admin_router.get("/campaigns", response_model=AdsCampaignsOut)
+async def admin_campaigns(
+    user: ContentReader,
+    session: Session,
+    customer_id: Annotated[str | None, Query(max_length=32)] = None,
+) -> AdsCampaignsOut:
+    _ = user
+    with _answered():
+        return await bridge.list_snapshots(session, customer_id=customer_id)
+
+
+@admin_router.get("/commands", response_model=list[AdsCommandOut])
+async def admin_commands(
+    user: ContentReader,
+    session: Session,
+    customer_id: Annotated[str | None, Query(max_length=32)] = None,
+    status: CommandStatus | None = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> list[AdsCommandOut]:
+    _ = user
+    with _answered():
+        return await bridge.list_commands(
+            session, customer_id=customer_id, status=status, limit=limit
+        )
+
+
+@admin_router.post("/commands/{command_id}/cancel", response_model=AdsCommandOut)
+async def admin_cancel_command(
+    command_id: int,
+    user: SettingsManager,
+    session: Session,
+) -> AdsCommandOut:
+    with _answered():
+        return await bridge.cancel_command(
+            session,
+            command_id=command_id,
+            actor_token_id=None,
+            actor_label=f"admin:{user.email}",
+        )
+
+
 # --- Tool proxy routes (`Bearer mkv_...`) --------------------------------------------------------
 
 
@@ -235,3 +285,122 @@ async def tool_audit_logs(
 ) -> list[AdsAuditLogOut]:
     _require_ads_read(tool)
     return await connection.list_audit_logs(session, limit=limit)
+
+
+@tool_router.get("/campaigns", response_model=AdsCampaignsOut)
+async def tool_campaigns(
+    tool: VideoTool,
+    session: Session,
+    customer_id: Annotated[str | None, Query(max_length=32)] = None,
+) -> AdsCampaignsOut:
+    _require_ads_read(tool)
+    with _answered():
+        return await bridge.list_snapshots(session, customer_id=customer_id)
+
+
+@tool_router.get("/commands", response_model=list[AdsCommandOut])
+async def tool_commands(
+    tool: VideoTool,
+    session: Session,
+    customer_id: Annotated[str | None, Query(max_length=32)] = None,
+    status: CommandStatus | None = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> list[AdsCommandOut]:
+    _require_ads_read(tool)
+    with _answered():
+        return await bridge.list_commands(
+            session, customer_id=customer_id, status=status, limit=limit
+        )
+
+
+@tool_router.post(
+    "/campaigns/{customer_id}/{campaign_id}/status", response_model=AdsMutationOut
+)
+async def tool_set_campaign_status(
+    customer_id: str,
+    campaign_id: str,
+    payload: AdsStatusMutateIn,
+    tool: VideoTool,
+    session: Session,
+) -> AdsMutationOut:
+    _require_ads_operate(tool)
+    with _answered():
+        return await bridge.enqueue_status_change(
+            session,
+            tool=tool,
+            customer_id=customer_id,
+            campaign_id=campaign_id,
+            payload=payload,
+        )
+
+
+@tool_router.post(
+    "/campaigns/{customer_id}/{campaign_id}/budget", response_model=AdsMutationOut
+)
+async def tool_set_campaign_budget(
+    customer_id: str,
+    campaign_id: str,
+    payload: AdsBudgetMutateIn,
+    tool: VideoTool,
+    session: Session,
+) -> AdsMutationOut:
+    _require_ads_operate(tool)
+    with _answered():
+        return await bridge.enqueue_budget_change(
+            session,
+            tool=tool,
+            customer_id=customer_id,
+            campaign_id=campaign_id,
+            payload=payload,
+        )
+
+
+@tool_router.post(
+    "/campaigns/{customer_id}/{campaign_id}/end-date", response_model=AdsMutationOut
+)
+async def tool_set_campaign_end_date(
+    customer_id: str,
+    campaign_id: str,
+    payload: AdsEndDateMutateIn,
+    tool: VideoTool,
+    session: Session,
+) -> AdsMutationOut:
+    _require_ads_operate(tool)
+    with _answered():
+        return await bridge.enqueue_end_date_change(
+            session,
+            tool=tool,
+            customer_id=customer_id,
+            campaign_id=campaign_id,
+            payload=payload,
+        )
+
+
+@tool_router.post("/commands/{command_id}/cancel", response_model=AdsCommandOut)
+async def tool_cancel_command(
+    command_id: int,
+    tool: VideoTool,
+    session: Session,
+) -> AdsCommandOut:
+    _require_ads_operate(tool)
+    with _answered():
+        return await bridge.cancel_command(
+            session,
+            command_id=command_id,
+            actor_token_id=tool.id,
+            actor_label=tool.name,
+        )
+
+
+@tool_router.post("/bridge/sync", response_model=AdsBridgeSyncOut)
+async def tool_bridge_sync(
+    payload: AdsBridgeSyncIn,
+    tool: VideoTool,
+    session: Session,
+) -> AdsBridgeSyncOut:
+    _require_ads_operate(tool)
+    await enforce_named_rate_limit(
+        "video_ads_bridge_sync", str(tool.id), limit=120, window_seconds=3600
+    )
+    with _answered():
+        return await bridge.sync_bridge(session, tool=tool, payload=payload)
