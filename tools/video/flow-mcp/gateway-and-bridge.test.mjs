@@ -373,7 +373,7 @@ test("Flow MCP Gateway supports Unix domain socket binding and rejects relative 
     });
     assert.equal(res.status, 200);
     assert.equal(res.json.ok, true);
-    assert.deepEqual(res.json.services, ["flow", "flow-music"]);
+    assert.deepEqual(res.json.services, ["flow", "flow-music", "youtube-studio"]);
   } finally {
     await new Promise((resolve) => server.close(resolve));
     fs.rmSync(tmpDir, { recursive: true, force: true });
