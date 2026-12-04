@@ -20,6 +20,8 @@ describe("video review proxy for the pipeline", () => {
     expect(reviewRoute(["ai-model-choice", "reviews", REVIEW_ID, "decision"], "PUT")).toBeNull();
     expect(reviewRoute(["ai-model-choice", "languages"], "PUT")?.kind).toBe("languages");
     expect(reviewRoute(["ai-model-choice", "languages"], "POST")).toBeNull();
+    expect(reviewRoute(["curio-w04-doraemon-after-fujiko", "youtube"], "POST")?.kind).toBe("youtube");
+    expect(reviewRoute(["curio-w04-doraemon-after-fujiko", "youtube"], "GET")).toBeNull();
     expect(reviewRoute(["ai-model-choice", "files", SHA], "PUT")?.maxBytes).toBe(PART_MAX_BYTES);
     expect(reviewRoute(["ai-model-choice", "files", SHA], "GET")?.kind).toBe("download");
     expect(reviewRoute(["daily-ai-20261029", "languages", "id", "dub", "retry"], "POST")?.kind).toBe("dub-retry");

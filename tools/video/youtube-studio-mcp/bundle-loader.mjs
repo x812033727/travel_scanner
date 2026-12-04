@@ -13,6 +13,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { normalizeProjectSlug } from "./backend-link.mjs";
 
 export const CATEGORY_MAP = Object.freeze({
   "1": { zh: "電影與動畫", en: "Film & Animation" },
@@ -104,7 +105,10 @@ export function getCategoryLabels(categoryId) {
 /**
  * Loads and normalizes a Mokaair upload bundle directory containing `metadata.json`.
  */
-export function loadMokaairBundle(bundleDir, { draftVisibility = "private", channel = null, channelId = null } = {}) {
+export function loadMokaairBundle(
+  bundleDir,
+  { draftVisibility = "private", channel = null, channelId = null, projectSlug = null } = {},
+) {
   const dir = path.resolve(String(bundleDir));
   if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
     throw new Error(`Bundle directory not found: ${dir}`);
@@ -114,6 +118,21 @@ export function loadMokaairBundle(bundleDir, { draftVisibility = "private", chan
     throw new Error(`metadata.json not found in bundle directory: ${dir}`);
   }
   const raw = JSON.parse(fs.readFileSync(metaPath, "utf8"));
+
+  // Resolve Mokaair backend project slug: explicit arg -> backup.json -> metadata.json -> folder name
+  let backupSlug = null;
+  const backupPath = path.join(dir, "backup.json");
+  if (fs.existsSync(backupPath)) {
+    try {
+      const backupJson = JSON.parse(fs.readFileSync(backupPath, "utf8"));
+      backupSlug = backupJson?.slug || null;
+    } catch {}
+  }
+  const resolvedProjectSlug =
+    normalizeProjectSlug(projectSlug) ||
+    normalizeProjectSlug(backupSlug) ||
+    normalizeProjectSlug(raw.project_slug || raw.slug) ||
+    normalizeProjectSlug(path.basename(dir));
 
   const defaultLang = String(raw.default_language || "zh-TW").trim();
   const videoPath = pickFirstExisting(dir, ["final.mp4", "video.mp4"]);
@@ -186,7 +205,8 @@ export function loadMokaairBundle(bundleDir, { draftVisibility = "private", chan
 
   return {
     bundleDir: dir,
-    slug: path.basename(dir),
+    slug: resolvedProjectSlug || path.basename(dir),
+    projectSlug: resolvedProjectSlug,
     title: String(raw.title || "").trim(),
     description: String(raw.description || "").trim(),
     tags: Array.isArray(raw.tags) ? raw.tags.map((t) => String(t).trim()).filter(Boolean) : [],

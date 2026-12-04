@@ -460,6 +460,37 @@ async def link_youtube(
     )
 
 
+@tool_router.post("/{slug}/youtube", response_model=ProjectOut)
+async def tool_link_youtube(
+    slug: str, payload: YoutubeIn, tool: VideoTool, session: Session
+) -> ProjectOut:
+    """Link an uploaded YouTube video ID on behalf of the token's owner (used by
+    `mokaair-youtube-studio` MCP after uploading or syncing a video so `/admin/videos`
+    transitions the project from「進行中」to「已連結」)."""
+    user = await session.get(User, tool.created_by_user_id) if tool.created_by_user_id else None
+    if user is None:
+        raise AppError(
+            403,
+            "video_tool_token_owner_missing",
+            "這個影片工具權杖找不到建立它的帳號，不能代為連結 YouTube 影片",
+        )
+    video_id = service.youtube_video_id(payload.url)
+    if video_id is None:
+        raise AppError(
+            422,
+            "video_youtube_url_invalid",
+            "看不出影片 id：貼上 youtu.be、watch?v=、shorts 或 Studio 的網址，或 11 個字元的 id",
+        )
+    return await service.link_youtube(
+        session,
+        slug,
+        user,
+        video_id,
+        payload.publish_at,
+        private_only=payload.private_only,
+    )
+
+
 @admin_router.delete("/{slug}/youtube", response_model=ProjectOut)
 async def unlink_youtube(slug: str, user: ContentManager, session: Session) -> ProjectOut:
     """The owner re-pushed a remade cut: take the old upload's link off a video that has no

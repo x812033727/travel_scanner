@@ -10,6 +10,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { linkProjectToYouTube, normalizeProjectSlug } from "./backend-link.mjs";
 import { loadMokaairBundle } from "./bundle-loader.mjs";
 import { readTranslationsState, syncEditPage, syncTranslations, uploadBundleFromScratch } from "./bundle-sync.mjs";
 import { withChromeCdpSession } from "./cdp-client.mjs";
@@ -313,6 +314,8 @@ export class YouTubeStudioOrchestrator {
     profile = null,
     bundlePath = null,
     drivePath = null,
+    projectSlug = null,
+    autoLinkProject = true,
     channel = null,
     channelId = null,
     draftVisibility = "private",
@@ -345,11 +348,11 @@ export class YouTubeStudioOrchestrator {
           onProgress(`Extracted bundle "${pulled.slug}" (${pulled.languagesCount} languages).`);
         }
 
-        const bundle = loadMokaairBundle(resolvedDir, { draftVisibility, channel, channelId });
+        const bundle = loadMokaairBundle(resolvedDir, { draftVisibility, channel, channelId, projectSlug });
         bundle.monetization = monetization === "off" ? "off" : "on";
         onProgress(`Starting YouTube Studio upload for "${bundle.title}" (visibility=${bundle.draftVisibility})...`);
 
-        return this._runCdp(target, { signal }, (cdp) =>
+        const uploaded = await this._runCdp(target, { signal }, (cdp) =>
           uploadBundleFromScratch(cdp, {
             bundle,
             skipTranslations: Boolean(skipTranslations),
@@ -358,6 +361,23 @@ export class YouTubeStudioOrchestrator {
             signal,
           }),
         );
+
+        let backendLink = null;
+        if (autoLinkProject !== false && bundle.projectSlug && uploaded?.videoId) {
+          onProgress(`Linking YouTube ID ${uploaded.videoId} to backend project ${bundle.projectSlug}...`);
+          backendLink = await linkProjectToYouTube({
+            projectSlug: bundle.projectSlug,
+            videoId: uploaded.videoId,
+            env: this.env,
+          });
+        }
+
+        return {
+          ...uploaded,
+          projectSlug: bundle.projectSlug,
+          autoLinkProject: autoLinkProject !== false,
+          backendLink,
+        };
       },
     });
   }
@@ -367,6 +387,8 @@ export class YouTubeStudioOrchestrator {
     videoId,
     bundlePath = null,
     drivePath = null,
+    projectSlug = null,
+    autoLinkProject = true,
     channel = null,
     channelId = null,
     overwriteEdit = false,
@@ -410,10 +432,10 @@ export class YouTubeStudioOrchestrator {
           onProgress(`Extracted bundle "${pulled.slug}".`);
         }
 
-        const bundle = loadMokaairBundle(resolvedDir, { channel, channelId });
+        const bundle = loadMokaairBundle(resolvedDir, { channel, channelId, projectSlug });
         onProgress(`Resuming video ${videoId} (${bundle.slug})...`);
 
-        return this._runCdp(target, { signal }, async (cdp) => {
+        const synced = await this._runCdp(target, { signal }, async (cdp) => {
           if (channel || channelId) {
             await switchChannel(cdp, { channel, channelId, signal });
           }
@@ -444,13 +466,55 @@ export class YouTubeStudioOrchestrator {
                 runtimeHome: this.runtimeHome,
                 signal,
               });
-          return { ok: true, slug: bundle.slug, videoId, editSync, translations };
+          return { ok: true, slug: bundle.slug, projectSlug: bundle.projectSlug, videoId, editSync, translations };
         });
+
+        let backendLink = null;
+        if (autoLinkProject !== false && bundle.projectSlug && videoId) {
+          backendLink = await linkProjectToYouTube({
+            projectSlug: bundle.projectSlug,
+            videoId,
+            env: this.env,
+          });
+        }
+
+        return {
+          ...synced,
+          autoLinkProject: autoLinkProject !== false,
+          backendLink,
+        };
       },
     });
   }
 
-  async planPublish({ profile = null, videoId, visibility, publishAt = null, timezone = null } = {}) {
+  async linkProject({ projectSlug, videoId, publishAt = null } = {}) {
+    const slug = normalizeProjectSlug(projectSlug);
+    if (!slug) throw new Error("Valid `projectSlug` is required (e.g. 'curio-w04-doraemon-after-fujiko').");
+    if (!videoId) throw new Error("`videoId` (11-char YouTube ID) is required.");
+    const backendLink = await linkProjectToYouTube({
+      projectSlug: slug,
+      videoId,
+      publishAt,
+      env: this.env,
+    });
+    return {
+      ok: true,
+      projectSlug: slug,
+      videoId,
+      publishAt: publishAt || null,
+      autoLinkProject: true,
+      backendLink,
+    };
+  }
+
+  async planPublish({
+    profile = null,
+    videoId,
+    visibility,
+    publishAt = null,
+    timezone = null,
+    projectSlug = null,
+  } = {}) {
     const target = sanitizeProfileName(profile || this.defaultProfile);
     const plan = createPublishPlan({
       runtimeHome: this.runtimeHome,
@@ -460,21 +524,23 @@ export class YouTubeStudioOrchestrator {
       publishAt,
       timezone,
     });
+    const normalizedSlug = normalizeProjectSlug(projectSlug);
     return {
       ok: true,
       requiresConfirmation: true,
+      projectSlug: normalizedSlug,
       message: `Publish plan created for video "${videoId}" -> visibility="${plan.visibility}"${plan.publishAt ? ` at ${plan.publishAt}` : ""}. Confirm with the owner before calling yt_publish with confirmToken="${plan.confirmToken}".`,
       plan,
     };
   }
 
-  async publish({ confirmToken, videoId = null } = {}) {
+  async publish({ confirmToken, videoId = null, projectSlug = null, autoLinkProject = true } = {}) {
     const plan = consumePublishPlan({
       runtimeHome: this.runtimeHome,
       confirmToken,
       videoId,
     });
-    return this._withProfileLock(plan.profile, () =>
+    const applied = await this._withProfileLock(plan.profile, () =>
       this._runCdp(plan.profile, {}, (cdp) =>
         applyVisibility(cdp, {
           videoId: plan.videoId,
@@ -484,5 +550,22 @@ export class YouTubeStudioOrchestrator {
         }),
       ),
     );
+    const normalizedSlug = normalizeProjectSlug(projectSlug);
+    let backendLink = null;
+    if (autoLinkProject !== false && normalizedSlug && plan.videoId) {
+      backendLink = await linkProjectToYouTube({
+        projectSlug: normalizedSlug,
+        videoId: plan.videoId,
+        publishAt: plan.publishAt || null,
+        env: this.env,
+      });
+    }
+    return {
+      ...applied,
+      projectSlug: normalizedSlug,
+      publishAt: plan.publishAt || null,
+      autoLinkProject: autoLinkProject !== false,
+      backendLink,
+    };
   }
 }

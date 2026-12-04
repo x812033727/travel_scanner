@@ -75,7 +75,7 @@ test("Flow MCP HTTP Gateway enforces loopback-only binding, HMAC signature, repl
     const musicJson = await musicRes.json();
     assert.equal(musicJson.result.tools.length, 17);
 
-    // Signed POST /mcp/youtube-studio tools/list -> 13 tools
+    // Signed POST /mcp/youtube-studio tools/list -> 14 tools
     const ytHeaders = {
       "Content-Type": "application/json",
       ...signGatewayRequest({ secret: TEST_SECRET, method: "POST", reqPath: "/mcp/youtube-studio", bodyBuffer: listBody, nonce: "yt-list-nonce" }),
@@ -83,7 +83,7 @@ test("Flow MCP HTTP Gateway enforces loopback-only binding, HMAC signature, repl
     const ytRes = await fetch(`${baseUrl}/mcp/youtube-studio`, { method: "POST", headers: ytHeaders, body: listBody });
     assert.equal(ytRes.status, 200);
     const ytJson = await ytRes.json();
-    assert.equal(ytJson.result.tools.length, 13);
+    assert.equal(ytJson.result.tools.length, 14);
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
