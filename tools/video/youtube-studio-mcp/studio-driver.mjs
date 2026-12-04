@@ -221,8 +221,12 @@ export async function listChannels(cdp, { signal = null } = {}) {
 
   const channels = await cdp.evaluate(`(() => {
     ${DEEP_DOM_PRELUDE}
-    const items = deepQueryAll("ytd-account-item-renderer, tp-yt-paper-icon-item").filter(isVisible);
+    let items = deepQueryAll("ytd-account-item-renderer").filter(isVisible);
+    if (items.length === 0) {
+      items = deepQueryAll("ytd-multi-page-menu-renderer tp-yt-paper-icon-item").filter(isVisible);
+    }
     const out = [];
+    const seen = new Set();
     for (const item of items) {
       const text = textOf(item);
       if (!text) continue;
@@ -235,6 +239,9 @@ export async function listChannels(cdp, { signal = null } = {}) {
       const name = lines[0] || text;
       const handle = lines.find((l) => l.startsWith("@")) || null;
       const subscribers = lines.find((l) => /subscriber|訂閱/i.test(l)) || null;
+      const key = name + "|" + (handle || "");
+      if (seen.has(key)) continue;
+      seen.add(key);
       const active = Boolean(
         item.hasAttribute("selected") ||
         item.getAttribute("aria-selected") === "true" ||

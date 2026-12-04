@@ -370,6 +370,9 @@ export class YouTubeStudioOrchestrator {
     channel = null,
     channelId = null,
     overwriteEdit = false,
+    overwriteTitle = false,
+    overwriteMetadata = false,
+    overwriteThumbnails = false,
     skipEdit = false,
     skipTranslations = false,
     skipDefaultSubtitle = false,
@@ -398,6 +401,8 @@ export class YouTubeStudioOrchestrator {
             drivePath,
             runtimeHome: this.runtimeHome,
             env: this.env,
+            excludeVideo: true,
+            excludeDubs: Boolean(skipAudio),
             signal,
             onProgress,
           });
@@ -418,6 +423,8 @@ export class YouTubeStudioOrchestrator {
                 videoId,
                 bundle,
                 overwriteExisting: Boolean(overwriteEdit),
+                overwriteTitle: Boolean(overwriteTitle || overwriteEdit),
+                overwriteThumbnail: Boolean(overwriteThumbnails || overwriteEdit),
                 runtimeHome: this.runtimeHome,
                 signal,
               });
@@ -432,6 +439,8 @@ export class YouTubeStudioOrchestrator {
                 skipCaptions: Boolean(skipCaptions),
                 skipAudio: Boolean(skipAudio),
                 skipThumbnails: Boolean(skipThumbnails),
+                overwriteMetadata: Boolean(overwriteMetadata || overwriteTitle),
+                overwriteThumbnails: Boolean(overwriteThumbnails),
                 runtimeHome: this.runtimeHome,
                 signal,
               });

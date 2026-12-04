@@ -196,7 +196,15 @@ async function replaceFocusedText(cdp, focusExpr, text, { signal = null } = {}) 
  */
 export async function syncEditPage(
   cdp,
-  { videoId, bundle, overwriteExisting = false, runtimeHome = null, signal = null } = {},
+  {
+    videoId,
+    bundle,
+    overwriteExisting = false,
+    overwriteTitle = false,
+    overwriteThumbnail = false,
+    runtimeHome = null,
+    signal = null,
+  } = {},
 ) {
   await cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
   await cdp.navigate(`${STUDIO_ORIGIN}/video/${encodeURIComponent(videoId)}/edit`, { waitMs: 2800, signal });
@@ -216,11 +224,39 @@ export async function syncEditPage(
   const actions = [];
   const warnings = [];
 
+  // 0. Main Title (when overwriteTitle or overwriteExisting is enabled)
+  if ((overwriteTitle || overwriteExisting) && bundle.title) {
+    const currentTitle = await cdp.evaluate(`(() => {
+      const box = document.querySelector("#title-textarea #textbox");
+      return box ? String(box.innerText || box.textContent || "").trim() : null;
+    })()`);
+    if (currentTitle !== null && currentTitle !== bundle.title) {
+      const replaced = await replaceFocusedText(
+        cdp,
+        `(() => {
+          const box = document.querySelector("#title-textarea #textbox");
+          if (!box) return false;
+          box.scrollIntoView({ block: "center" });
+          box.click();
+          box.focus();
+          return true;
+        })()`,
+        bundle.title,
+        { signal },
+      );
+      if (replaced) actions.push("updated_main_title");
+      else warnings.push("Could not focus #title-textarea #textbox to update main title.");
+    } else if (currentTitle === bundle.title) {
+      actions.push("main_title_already_matches");
+    }
+  }
+
   // 1. Custom thumbnail
   if (bundle.thumbnailPath && fs.existsSync(bundle.thumbnailPath)) {
     const thumbState = await cdp.evaluate(`(() => {
       ${FAST_DOM}
       const fileInput =
+        qAll('ytcp-thumbnail-uploader input#file-loader[type="file"]')[0] ||
         qAll('ytcp-video-thumbnail-with-info input#file-loader[type="file"]')[0] ||
         qAll('ytcp-still-cell input#file-loader[type="file"]')[0] ||
         qAll('input#file-loader[type="file"]')[0];
@@ -230,11 +266,12 @@ export async function syncEditPage(
       return { hasFileInput: Boolean(fileInput), needsUpload: Boolean(uploadBtn) };
     })()`);
 
-    if (thumbState.hasFileInput && (thumbState.needsUpload || overwriteExisting)) {
+    if (thumbState.hasFileInput && (thumbState.needsUpload || overwriteExisting || overwriteThumbnail)) {
       await cdp.setFileInputFilesByExpr(
         `(() => {
           ${FAST_DOM}
           return (
+            qAll('ytcp-thumbnail-uploader input#file-loader[type="file"]')[0] ||
             qAll('ytcp-video-thumbnail-with-info input#file-loader[type="file"]')[0] ||
             qAll('ytcp-still-cell input#file-loader[type="file"]')[0] ||
             qAll('input#file-loader[type="file"]')[0]
@@ -242,7 +279,7 @@ export async function syncEditPage(
         })()`,
         [bundle.thumbnailPath],
       );
-      await sleep(2200, signal);
+      await sleep(2500, signal);
       actions.push("uploaded_thumbnail");
     } else if (!thumbState.needsUpload) {
       actions.push("thumbnail_already_present");
@@ -858,6 +895,8 @@ export async function syncTranslations(
     skipCaptions = false,
     skipAudio = false,
     skipThumbnails = false,
+    overwriteMetadata = false,
+    overwriteThumbnails = false,
     runtimeHome = null,
     signal = null,
   } = {},
@@ -987,10 +1026,10 @@ export async function syncTranslations(
         continue;
       }
 
-      const needMeta = !skipMetadata && lang.wantMetadata && !row.hasMetadata;
+      const needMeta = !skipMetadata && lang.wantMetadata && (!row.hasMetadata || overwriteMetadata);
       const needCaps = !skipCaptions && lang.wantCaptions && !row.hasCaptions;
       const needDub = !skipAudio && lang.wantDub && !row.hasAudio;
-      const needThumb = !skipThumbnails && lang.wantThumbnail && !row.hasThumbnail;
+      const needThumb = !skipThumbnails && lang.wantThumbnail && (!row.hasThumbnail || overwriteThumbnails);
 
       if (!needMeta && !needCaps && !needDub && !needThumb) {
         langReport.metadata = row.hasMetadata ? "already_done" : "skipped";
@@ -1004,24 +1043,35 @@ export async function syncTranslations(
       // 2a. Title & Description (inside Unified Modal)
       if (needMeta) {
         await openLanguageDialog(cdp, row.language, { signal });
+        let changedMeta = false;
         if (lang.title) {
-          await replaceFocusedText(
-            cdp,
-            `(() => {
-              ${FAST_DOM}
-              const d = getOpenLangDialog();
-              const box = d?.querySelector(".ytgnLanguageDialogMetadataTitle #textbox") ||
-                d?.querySelector('[role="textbox"][aria-label="標題"], [role="textbox"][aria-label="Title"]');
-              if (!box) return false;
-              box.click();
-              box.focus();
-              return true;
-            })()`,
-            lang.title,
-            { signal },
-          );
+          const currentLocTitle = await cdp.evaluate(`(() => {
+            ${FAST_DOM}
+            const d = getOpenLangDialog();
+            const box = d?.querySelector(".ytgnLanguageDialogMetadataTitle #textbox") ||
+              d?.querySelector('[role="textbox"][aria-label="標題"], [role="textbox"][aria-label="Title"]');
+            return box ? String(box.innerText || box.textContent || "").trim() : null;
+          })()`);
+          if (currentLocTitle !== lang.title) {
+            await replaceFocusedText(
+              cdp,
+              `(() => {
+                ${FAST_DOM}
+                const d = getOpenLangDialog();
+                const box = d?.querySelector(".ytgnLanguageDialogMetadataTitle #textbox") ||
+                  d?.querySelector('[role="textbox"][aria-label="標題"], [role="textbox"][aria-label="Title"]');
+                if (!box) return false;
+                box.click();
+                box.focus();
+                return true;
+              })()`,
+              lang.title,
+              { signal },
+            );
+            changedMeta = true;
+          }
         }
-        if (lang.description) {
+        if (lang.description && !row.hasMetadata) {
           await replaceFocusedText(
             cdp,
             `(() => {
@@ -1037,9 +1087,14 @@ export async function syncTranslations(
             lang.description,
             { signal },
           );
+          changedMeta = true;
         }
-        const metaCommit = await commitLanguageDialogUpdate(cdp, { timeoutMs: 30_000, signal });
-        langReport.metadata = metaCommit.updated ? "published" : metaCommit.reason || "failed";
+        if (changedMeta) {
+          const metaCommit = await commitLanguageDialogUpdate(cdp, { timeoutMs: 30_000, signal });
+          langReport.metadata = metaCommit.updated ? "published" : metaCommit.reason || "failed";
+        } else {
+          langReport.metadata = "already_matches";
+        }
       } else {
         langReport.metadata = row.hasMetadata ? "already_done" : "skipped";
       }
@@ -1051,11 +1106,33 @@ export async function syncTranslations(
           ${FAST_DOM}
           const d = getOpenLangDialog();
           const b = d?.querySelector("#language-details-text-button-localized-thumbnail");
-          return { found: Boolean(b && isVis(b)), disabled: !b || isDisabled(b) };
+          return { found: Boolean(b && isVis(b)), disabled: !b || isDisabled(b), text: textOf(b) };
         })()`);
         if (thumbState.disabled) {
           langReport.thumbnail = "disabled_by_studio";
         } else {
+          // If replacing an existing localized thumbnail, click "刪除"/"Delete" first so it switches back to "新增"/"Add"
+          if (/刪除|delete|remove/i.test(thumbState.text || "")) {
+            await trustedClick(
+              cdp,
+              `(() => { const d = getOpenLangDialog(); return d?.querySelector("#language-details-text-button-localized-thumbnail"); })()`,
+              `Delete existing localized thumbnail (${lang.code})`,
+              { signal },
+            );
+            await waitForCondition(
+              () =>
+                cdp.evaluate(`(() => {
+                  ${FAST_DOM}
+                  const d = getOpenLangDialog();
+                  const b = d?.querySelector("#language-details-text-button-localized-thumbnail");
+                  const t = textOf(b);
+                  return Boolean(b && isVis(b) && !isDisabled(b) && !/刪除|delete|remove/i.test(t));
+                })()`),
+              { timeoutMs: 10_000, label: `localized thumbnail reset (${lang.code})`, signal },
+            );
+            await sleep(400, signal);
+          }
+
           await clickAndFeedFileChooser(
             cdp,
             () =>
