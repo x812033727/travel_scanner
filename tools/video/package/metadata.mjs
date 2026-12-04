@@ -5,6 +5,7 @@ import { chapterTitle, descriptionWithinBudget, episodeNumbers, isCompilation } 
 import { articleUrl, captionedTitle, checkYoutubeFields, composeDescription, creditBytes, LABELS, uploadTags } from "../core/metadata.mjs";
 import { narrationLocale } from "../core/schema.mjs";
 import { chapterList, formatClock } from "../core/timeline.mjs";
+import { THUMB_IMPACT_LAYOUTS } from "../templates/templates.mjs";
 
 /** Current names on the measured timeline: title-only edits need not re-encode a cardless cut. */
 export function compilationChapterTitles(doc) {
@@ -41,13 +42,16 @@ export function composeMetadata({ doc, timeline, translations = {}, pack = null,
   const problems = asked.filter((locale) => locale !== narration && !translated(locale)).map((locale) => `${locale}: the title and description are not translated yet (i18n-sheet --locale ${locale} --parts metadata, then i18n-merge)`);
   const locales = [narration, ...asked.filter((locale) => locale !== narration && translated(locale))];
   const compilation = isCompilation(doc);
+  // Owner 2026-12-04: new impact-right/impact-left episodes (and any video setting youtube.caption_tag: false)
+  // ship clean 9-language titles without legacy "｜CC字幕" / "｜Brand Story" suffixes.
+  const skipCaptionTag = doc.youtube?.caption_tag === false || THUMB_IMPACT_LAYOUTS.includes(doc.thumbnail?.data?.layout);
   const perLocale = {};
   let zhChapters = {};
   for (const locale of locales) {
     const translation = locale === narration ? null : translations[locale];
     const raw = translation ? translation.title : doc.youtube.title;
     // A brand story says so before the captions tag, in each language (core/metadata.mjs STORY_TAGS).
-    const title = captionedTitle(raw, locale, { story: doc.category === "story" });
+    const title = skipCaptionTag ? raw.trim() : captionedTitle(raw, locale, { story: doc.category === "story" });
     const body = translation ? translation.description : doc.youtube.description;
     const articleLocale = pack?.locales?.[locale] ? locale : narration;
     const fields = {
@@ -90,6 +94,7 @@ export function composeMetadata({ doc, timeline, translations = {}, pack = null,
       tags,
       localizations: Object.fromEntries(Object.entries(perLocale).filter(([locale]) => locale !== narration)),
       chapters,
+      ...(skipCaptionTag ? { caption_tag: false } : {}),
     },
   };
 }

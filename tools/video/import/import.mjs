@@ -377,6 +377,7 @@ export function publishFields(raw, meta) {
   if (!Array.isArray(tags) || tags.some((tag) => !text(tag)) || tags.length > TAGS_MAX || tags.join(",").length > TAGS_CHARS) problems.push(`tags: at most ${TAGS_MAX} words, ${TAGS_CHARS} characters together`);
   if (raw?.category_id !== undefined && !/^\d+$/.test(String(raw.category_id))) problems.push("category_id is YouTube's number, 24 for entertainment");
   if (raw?.made_for_kids !== undefined && typeof raw.made_for_kids !== "boolean") problems.push("made_for_kids: true or false");
+  if (raw?.caption_tag !== undefined && typeof raw.caption_tag !== "boolean") problems.push("caption_tag: true or false");
   let synthetic = raw?.contains_synthetic_media;
   let reason = typeof raw?.disclosure_reason === "string" ? raw.disclosure_reason : "";
   if (synthetic === undefined && meta.category === "drama") [synthetic, reason] = [true, reason || DRAMA_DISCLOSURE];
@@ -389,6 +390,7 @@ export function publishFields(raw, meta) {
       made_for_kids: raw?.made_for_kids === true,
       contains_synthetic_media: synthetic === true,
       disclosure_reason: reason,
+      ...(raw?.caption_tag === false ? { caption_tag: false } : {}),
     },
   };
 }
