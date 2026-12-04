@@ -16,7 +16,7 @@ import path from "node:path";
 import { readCredentials } from "../tts/credentials.mjs";
 import { EPISODE_TRANSFER_ALLOWED_EXTS, MAX_TRANSFER_CHUNK_BYTES } from "./guards/path-boundary.mjs";
 
-const ALLOWED_SERVICES = new Set(["flow", "flow-music"]);
+const ALLOWED_SERVICES = new Set(["flow", "flow-music", "youtube-studio"]);
 
 function sha256Buffer(buf) {
   return crypto.createHash("sha256").update(buf).digest("hex");
@@ -34,7 +34,7 @@ export async function forwardRpcOverHttps({
   fetchImpl = globalThis.fetch,
 }) {
   if (!ALLOWED_SERVICES.has(service)) {
-    throw new Error(`Unsupported MCP service "${service}". Expected "flow" or "flow-music".`);
+    throw new Error(`Unsupported MCP service "${service}". Expected "flow", "flow-music", or "youtube-studio".`);
   }
   if (!token) {
     return {

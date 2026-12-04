@@ -44,6 +44,26 @@ describe("/api/video/mcp/[service] BFF proxy", () => {
     expect(await res.json()).toEqual({ jsonrpc: "2.0", id: 1, result: {} });
   });
 
+  it("forwards youtube-studio JSON-RPC POSTs with Bearer mkv_ token", async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      expect(url).toContain("/api/v1/video/mcp/youtube-studio");
+      return new Response(JSON.stringify({ jsonrpc: "2.0", id: 2, result: {} }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const req = new NextRequest("https://mokaair.com/api/video/mcp/youtube-studio", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "ping" }),
+    });
+    const res = await POST(req, { params: Promise.resolve({ service: "youtube-studio" }) });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ jsonrpc: "2.0", id: 2, result: {} });
+  });
+
   it("forwards GET /api/video/mcp/health and rejects other GET services", async () => {
     vi.stubGlobal(
       "fetch",

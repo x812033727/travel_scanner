@@ -34,7 +34,7 @@ from app.video_speech.admin_api import video_tool
 router = APIRouter(prefix="/video/mcp", tags=["video tool"])
 Session = Annotated[AsyncSession, Depends(get_session)]
 
-McpService = Literal["flow", "flow-music"]
+McpService = Literal["flow", "flow-music", "youtube-studio"]
 ALLOWED_RPC_METHODS = frozenset(
     {
         "initialize",
