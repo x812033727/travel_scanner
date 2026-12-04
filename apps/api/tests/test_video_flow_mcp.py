@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+from types import SimpleNamespace
 from typing import Any
 from uuid import uuid4
 
@@ -259,3 +260,111 @@ def test_flow_mcp_uses_unix_socket_transport_when_configured(
         assert captured["url"] == "http://flow-gateway.local/health"
     finally:
         monkeypatch.setattr(httpx, "AsyncHTTPTransport", real_transport)
+
+
+def test_youtube_studio_mcp_autolinks_completed_upload_project(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    owner = SimpleNamespace(id=uuid4())
+
+    class OwnerSession(FakeSession):
+        async def get(self, model: Any, pk: Any) -> Any:
+            return owner
+
+    session = OwnerSession()
+    settings = Settings(
+        flow_mcp_gateway_enabled=True,
+        flow_mcp_gateway_url="http://127.0.0.1:8792",
+        flow_mcp_gateway_secret=SECRET,
+    )
+    monkeypatch.setattr(flow_mcp_router, "get_settings", lambda: settings)
+
+    async def fake_rate_limit(*args: Any, **kwargs: Any) -> None:
+        return None
+
+    monkeypatch.setattr(flow_mcp_router, "enforce_named_rate_limit", fake_rate_limit)
+
+    link_calls: list[dict[str, Any]] = []
+
+    async def fake_link_youtube(
+        db_session: Any,
+        slug: str,
+        user: Any,
+        video_id: str,
+        publish_at: Any,
+        *,
+        tool_token_id: Any = None,
+    ) -> Any:
+        link_calls.append(
+            {
+                "slug": slug,
+                "user_id": user.id,
+                "video_id": video_id,
+                "publish_at": publish_at,
+                "tool_token_id": tool_token_id,
+            }
+        )
+        return SimpleNamespace(
+            slug=slug,
+            youtube_video_id=video_id,
+            youtube_publish_at=publish_at,
+        )
+
+    monkeypatch.setattr(flow_mcp_router.video_review_service, "link_youtube", fake_link_youtube)
+
+    job_payload = {
+        "ok": True,
+        "jobId": "yt_job_1",
+        "status": "completed",
+        "result": {
+            "ok": True,
+            "projectSlug": "curio-w04-doraemon-after-fujiko",
+            "videoId": "lO0Rgtg0-Yk",
+            "autoLinkProject": True,
+            "backendLink": {"ok": False, "skipped": True, "reason": "no_api_token_configured"},
+        },
+    }
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "jsonrpc": "2.0",
+                "id": 9,
+                "result": {
+                    "content": [{"type": "text", "text": json.dumps(job_payload)}],
+                    "isError": False,
+                },
+            },
+        )
+
+    transport = httpx.MockTransport(handler)
+    real_async_client = httpx.AsyncClient
+
+    def patched_client(*args: Any, **kwargs: Any) -> httpx.AsyncClient:
+        kwargs["transport"] = transport
+        return real_async_client(*args, **kwargs)
+
+    monkeypatch.setattr(httpx, "AsyncClient", patched_client)
+
+    tok = _token(flow_access=True)
+    tok.created_by_user_id = owner.id
+    client = _client(tok, session)
+
+    res = client.post(
+        "/api/v1/video/mcp/youtube-studio",
+        json={
+            "jsonrpc": "2.0",
+            "id": 9,
+            "method": "tools/call",
+            "params": {"name": "yt_wait", "arguments": {"jobId": "yt_job_1"}},
+        },
+    )
+    assert res.status_code == 200
+    assert len(link_calls) == 1
+    assert link_calls[0]["slug"] == "curio-w04-doraemon-after-fujiko"
+    assert link_calls[0]["video_id"] == "lO0Rgtg0-Yk"
+    assert link_calls[0]["tool_token_id"] == tok.id
+    inner = json.loads(res.json()["result"]["content"][0]["text"])
+    assert inner["result"]["backendLink"]["ok"] is True
+    assert inner["result"]["backendLink"]["linkedBy"] == "api_proxy"

@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { linkProjectToYouTube, normalizeProjectSlug } from "./backend-link.mjs";
 import { loadMokaairBundle } from "./bundle-loader.mjs";
 import { consumePublishPlan, createPublishPlan, normalizeUploadMetadata, sanitizeProfileName } from "./config.mjs";
 import { buildRcloneArgs, sanitizeDrivePath } from "./drive-pull.mjs";
@@ -103,6 +104,10 @@ test("loadMokaairBundle supports unpacked Google Drive folder layout (captions/,
         },
       }),
     );
+    fs.writeFileSync(
+      path.join(tmpDir, "backup.json"),
+      JSON.stringify({ slug: "curio-w04-doraemon-after-fujiko", series: "curio" }),
+    );
     fs.writeFileSync(path.join(tmpDir, "final.mp4"), "fake-mp4");
     fs.writeFileSync(path.join(tmpDir, "thumbnail.png"), "fake-png");
     fs.writeFileSync(path.join(tmpDir, "captions", "zh-TW.srt"), "1\n00:00:00,000 --> 00:00:01,000\n嗨\n");
@@ -112,6 +117,8 @@ test("loadMokaairBundle supports unpacked Google Drive folder layout (captions/,
     fs.writeFileSync(path.join(tmpDir, "descriptions", "en.txt"), "Description from descriptions/en.txt");
 
     const bundle = loadMokaairBundle(tmpDir);
+    assert.equal(bundle.projectSlug, "curio-w04-doraemon-after-fujiko");
+    assert.equal(bundle.slug, "curio-w04-doraemon-after-fujiko");
     assert.ok(bundle.defaultSubtitlePath?.endsWith(path.join("captions", "zh-TW.srt")));
     const en = bundle.languages.find((l) => l.code === "en");
     assert.ok(en.subtitlePath?.endsWith(path.join("captions", "en.srt")));
@@ -126,7 +133,7 @@ test("loadMokaairBundle supports unpacked Google Drive folder layout (captions/,
   }
 });
 
-test("MCP server exposes 13 tools and enforces confirm_token publish guardrail", async () => {
+test("MCP server exposes 14 tools and enforces confirm_token publish guardrail", async () => {
   const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "yt-mcp-home-"));
   try {
     const orchestrator = new YouTubeStudioOrchestrator({ runtimeHome: tmpHome });
@@ -139,8 +146,8 @@ test("MCP server exposes 13 tools and enforces confirm_token publish guardrail",
     assert.equal(init.result.serverInfo.name, "mokaair-youtube-studio");
 
     const list = await handleJsonRpcMessage({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }, { dispatch });
-    assert.equal(list.result.tools.length, 13);
-    assert.equal(MCP_TOOLS.length, 13);
+    assert.equal(list.result.tools.length, 14);
+    assert.equal(MCP_TOOLS.length, 14);
 
     // Plan publish issues single-use token
     const planCall = await handleJsonRpcMessage(
@@ -193,4 +200,45 @@ test("parseScheduleDateParts parses ISO schedule timestamp", () => {
   const p = parseScheduleDateParts("2026-12-10T20:30:00+08:00");
   assert.equal(p.isoDate, "2026-12-10");
   assert.equal(p.time24, "20:30");
+});
+
+test("normalizeProjectSlug and linkProjectToYouTube call /api/video/reviews/{slug}/youtube", async () => {
+  assert.equal(normalizeProjectSlug("curio-w04-doraemon-after-fujiko-upload"), "curio-w04-doraemon-after-fujiko");
+  assert.equal(normalizeProjectSlug("unpacked"), null);
+
+  const skipped = await linkProjectToYouTube({
+    projectSlug: "curio-w04-doraemon-after-fujiko",
+    videoId: "lO0Rgtg0-Yk",
+    env: {},
+  });
+  assert.equal(skipped.skipped, true);
+
+  let seenUrl = null;
+  let seenBody = null;
+  let seenAuth = null;
+  const linked = await linkProjectToYouTube({
+    projectSlug: "curio-w04-doraemon-after-fujiko",
+    videoId: "lO0Rgtg0-Yk",
+    publishAt: "2026-12-10T20:00:00+08:00",
+    env: { MOKAAIR_API_BASE: "https://mokaair.com", MOKAAIR_FLOW_API_TOKEN: "mkv_test_token_1234567890" },
+    fetchImpl: async (url, init) => {
+      seenUrl = url;
+      seenAuth = init.headers.Authorization;
+      seenBody = JSON.parse(init.body);
+      return {
+        ok: true,
+        status: 200,
+        text: async () =>
+          JSON.stringify({
+            slug: "curio-w04-doraemon-after-fujiko",
+            youtube_video_id: "lO0Rgtg0-Yk",
+            youtube_publish_at: "2026-12-10T20:00:00+08:00",
+          }),
+      };
+    },
+  });
+  assert.equal(linked.ok, true);
+  assert.equal(seenUrl, "https://mokaair.com/api/video/reviews/curio-w04-doraemon-after-fujiko/youtube");
+  assert.equal(seenAuth, "Bearer mkv_test_token_1234567890");
+  assert.deepEqual(seenBody, { url: "lO0Rgtg0-Yk", publish_at: "2026-12-10T20:00:00+08:00" });
 });

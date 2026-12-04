@@ -122,7 +122,9 @@ export const MCP_TOOLS = Object.freeze([
       properties: {
         profile: { type: "string" },
         bundlePath: { type: "string", description: "Local unpacked bundle directory containing metadata.json." },
-        drivePath: { type: "string", description: "Google Drive path to *-upload.zip (auto-pulled & unpacked on VPS)." },
+        drivePath: { type: "string", description: "Google Drive path to *-upload.zip or episode folder (auto-pulled & unpacked on VPS)." },
+        projectSlug: { type: "string", description: "Optional Mokaair backend project slug (auto-detected from backup.json/metadata.json) to link youtube_video_id." },
+        autoLinkProject: { type: "boolean", description: "Automatically link uploaded videoId to Mokaair backend project so it becomes「已連結」(default: true)." },
         channel: { type: "string", description: "Target channel name or @handle." },
         channelId: { type: "string", description: "Target channel UC... ID." },
         draftVisibility: { type: "string", enum: [...VALID_DRAFT_VISIBILITIES], description: "Safe initial visibility: 'private' (default) or 'unlisted'." },
@@ -147,6 +149,8 @@ export const MCP_TOOLS = Object.freeze([
         videoId: { type: "string" },
         bundlePath: { type: "string" },
         drivePath: { type: "string" },
+        projectSlug: { type: "string", description: "Optional Mokaair backend project slug to link youtube_video_id." },
+        autoLinkProject: { type: "boolean", description: "Automatically link videoId to Mokaair backend project (default: true)." },
         channel: { type: "string" },
         channelId: { type: "string" },
         overwriteEdit: { type: "boolean", description: "Overwrite existing main title, main thumbnail, category, and video language on /edit." },
@@ -167,6 +171,22 @@ export const MCP_TOOLS = Object.freeze([
     },
   },
   {
+    name: "yt_link_project",
+    description:
+      "Link an uploaded YouTube videoId (and optional publishAt) to a Mokaair backend video project slug so it transitions from「進行中」to「已連結」on /admin/videos.",
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: "object",
+      required: ["projectSlug", "videoId"],
+      properties: {
+        projectSlug: { type: "string", description: "Mokaair project slug (e.g. 'curio-w04-doraemon-after-fujiko')." },
+        videoId: { type: "string", description: "11-character YouTube video ID." },
+        publishAt: { type: "string", description: "Optional ISO timestamp with timezone (e.g. '2026-12-10T20:00:00+08:00')." },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
     name: "yt_plan_publish",
     description:
       "Create a two-phase publish/schedule plan for an uploaded video and issue a single-use 30-minute `confirmToken` (required before calling yt_publish).",
@@ -180,6 +200,7 @@ export const MCP_TOOLS = Object.freeze([
         visibility: { type: "string", enum: [...VALID_VISIBILITIES] },
         publishAt: { type: "string", description: "ISO timestamp required when visibility='schedule' (e.g. '2026-12-10T20:00:00+08:00')." },
         timezone: { type: "string" },
+        projectSlug: { type: "string", description: "Optional Mokaair backend project slug to update upon yt_publish." },
       },
       additionalProperties: false,
     },
@@ -194,6 +215,8 @@ export const MCP_TOOLS = Object.freeze([
       properties: {
         confirmToken: { type: "string" },
         videoId: { type: "string" },
+        projectSlug: { type: "string", description: "Optional Mokaair backend project slug to link/update publish_at." },
+        autoLinkProject: { type: "boolean", description: "Automatically link/update backend project after publish (default: true)." },
       },
       additionalProperties: false,
     },
@@ -245,6 +268,7 @@ export function createToolDispatcher(orchestrator = new YouTubeStudioOrchestrato
     yt_translations_status: (args) => orchestrator.translationsStatus(args),
     yt_upload_bundle: (args) => orchestrator.uploadBundle(args),
     yt_resume_bundle: (args) => orchestrator.resumeBundle(args),
+    yt_link_project: (args) => orchestrator.linkProject(args),
     yt_plan_publish: (args) => orchestrator.planPublish(args),
     yt_publish: (args) => orchestrator.publish(args),
     yt_wait: (args) => orchestrator.wait(args),
