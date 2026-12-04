@@ -82,6 +82,50 @@ test("loadMokaairBundle parses multi-language bundle directory", () => {
   }
 });
 
+test("loadMokaairBundle supports unpacked Google Drive folder layout (captions/, dubs/, thumbnails/)", () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "yt-drive-folder-test-"));
+  try {
+    fs.mkdirSync(path.join(tmpDir, "captions"), { recursive: true });
+    fs.mkdirSync(path.join(tmpDir, "dubs"), { recursive: true });
+    fs.mkdirSync(path.join(tmpDir, "thumbnails"), { recursive: true });
+    fs.mkdirSync(path.join(tmpDir, "descriptions"), { recursive: true });
+    fs.writeFileSync(
+      path.join(tmpDir, "metadata.json"),
+      JSON.stringify({
+        title: "Drive Folder Episode",
+        description: "中文說明",
+        default_language: "zh-TW",
+        localizations: {
+          en: { title: "Drive Episode EN" },
+        },
+        language_choice: {
+          en: { metadata: true, captions: true, dub: true },
+        },
+      }),
+    );
+    fs.writeFileSync(path.join(tmpDir, "final.mp4"), "fake-mp4");
+    fs.writeFileSync(path.join(tmpDir, "thumbnail.png"), "fake-png");
+    fs.writeFileSync(path.join(tmpDir, "captions", "zh-TW.srt"), "1\n00:00:00,000 --> 00:00:01,000\n嗨\n");
+    fs.writeFileSync(path.join(tmpDir, "captions", "en.srt"), "1\n00:00:00,000 --> 00:00:01,000\nHi\n");
+    fs.writeFileSync(path.join(tmpDir, "dubs", "en.m4a"), "fake-m4a");
+    fs.writeFileSync(path.join(tmpDir, "thumbnails", "en.jpg"), "fake-jpg");
+    fs.writeFileSync(path.join(tmpDir, "descriptions", "en.txt"), "Description from descriptions/en.txt");
+
+    const bundle = loadMokaairBundle(tmpDir);
+    assert.ok(bundle.defaultSubtitlePath?.endsWith(path.join("captions", "zh-TW.srt")));
+    const en = bundle.languages.find((l) => l.code === "en");
+    assert.ok(en.subtitlePath?.endsWith(path.join("captions", "en.srt")));
+    assert.ok(en.dubPath?.endsWith(path.join("dubs", "en.m4a")));
+    assert.ok(en.localizedThumbnailPath?.endsWith(path.join("thumbnails", "en.jpg")));
+    assert.equal(en.description, "Description from descriptions/en.txt");
+    assert.equal(en.wantCaptions, true);
+    assert.equal(en.wantDub, true);
+    assert.equal(en.wantThumbnail, true);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test("MCP server exposes 13 tools and enforces confirm_token publish guardrail", async () => {
   const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "yt-mcp-home-"));
   try {

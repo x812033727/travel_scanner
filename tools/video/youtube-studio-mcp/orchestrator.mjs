@@ -276,8 +276,8 @@ export class YouTubeStudioOrchestrator {
     );
   }
 
-  async listDriveBundles({ remotePath = "", query = "", maxResults = 30 } = {}) {
-    return listDriveBundles({ remotePath, query, maxResults, env: this.env });
+  async listDriveBundles({ remotePath = "", query = "", maxResults = 30, maxDepth = null } = {}) {
+    return listDriveBundles({ remotePath, query, maxResults, maxDepth, env: this.env });
   }
 
   async pullDriveBundle({ drivePath, waitMs = 5000 } = {}) {

@@ -53,13 +53,28 @@ export async function checkRcloneAvailable({ env = process.env, rcloneConfig = r
   }
 }
 
+const NON_UPLOAD_FOLDER_EXCLUDES = Object.freeze([
+  "製作檔/**",
+  "_舊版/**",
+  "keyframes/**",
+  "recordings/**",
+  "主機檔/**",
+  "教訓/**",
+  "縮圖_*/**",
+  "narration.wav",
+  "timeline.json",
+]);
+
 /**
- * Lists `*-upload.zip` bundles under a Google Drive remote path, sorted newest first.
+ * Lists upload bundles (`*-upload*.zip` archives and unpacked episode folders containing
+ * `metadata.json` / `final.mp4`) under a Google Drive remote path, bounded by `maxDepth`
+ * so huge Drive trees return quickly instead of timing out.
  */
 export async function listDriveBundles({
   remotePath = "",
   query = "",
   maxResults = 30,
+  maxDepth = null,
   env = process.env,
   rcloneConfig = resolveRcloneConfig({ env }),
 } = {}) {
@@ -67,36 +82,114 @@ export async function listDriveBundles({
     ? sanitizeDrivePath(remotePath, { defaultRemote: resolveDriveRemote({ env }) })
     : resolveDriveRemote({ env });
 
+  const effectiveDepth = Math.max(
+    1,
+    Math.min(5, Number(maxDepth) || (remotePath ? 2 : 2)),
+  );
   const args = buildRcloneArgs(
-    ["lsjson", "--recursive", "--files-only", "--include", "*-upload*.zip", "--fast-list", target],
+    [
+      "lsjson",
+      "--recursive",
+      "--max-depth",
+      String(effectiveDepth),
+      "--exclude",
+      "製作檔/**",
+      "--exclude",
+      "_舊版/**",
+      "--exclude",
+      "keyframes/**",
+      "--exclude",
+      "recordings/**",
+      target,
+    ],
     { rcloneConfig },
   );
   const { stdout } = await execFileAsync("rclone", args, {
-    timeout: 60_000,
+    timeout: 45_000,
     maxBuffer: 16 * 1024 * 1024,
     env,
   });
 
   const entries = JSON.parse(String(stdout || "[]"));
   const needle = String(query || "").trim().toLowerCase();
-  const filtered = entries
-    .filter((e) => !e.IsDir)
-    .filter((e) => !needle || String(e.Path || e.Name || "").toLowerCase().includes(needle))
-    .sort((a, b) => Date.parse(b.ModTime || 0) - Date.parse(a.ModTime || 0))
-    .slice(0, Math.max(1, Math.min(200, Number(maxResults) || 30)))
+  const basePrefix = target.endsWith(":") ? target : `${target.replace(/\/+$/, "")}/`;
+
+  // Collect zip bundles + unpacked episode folders (folders containing metadata.json or final.mp4)
+  const items = [];
+  const folderMap = new Map();
+
+  for (const e of entries) {
+    const relPath = String(e.Path || e.Name || "").replace(/^\/+/, "");
+    if (!e.IsDir && /-upload[^/]*\.zip$/i.test(e.Name || "")) {
+      items.push({
+        kind: "zip",
+        name: e.Name,
+        drivePath: `${basePrefix}${relPath}`,
+        sizeBytes: Number(e.Size || 0),
+        sizeMb: Number((Number(e.Size || 0) / (1024 * 1024)).toFixed(1)),
+        modTime: e.ModTime || null,
+      });
+      continue;
+    }
+    if (!e.IsDir && (e.Name === "metadata.json" || e.Name === "final.mp4")) {
+      const parentRel = path.posix.dirname(relPath);
+      const key = parentRel === "." ? "" : parentRel;
+      const cur = folderMap.get(key) || {
+        kind: "folder",
+        name: key ? path.posix.basename(key) : target,
+        drivePath: key ? `${basePrefix}${key}` : target.replace(/\/+$/, ""),
+        hasMetadata: false,
+        hasVideo: false,
+        videoSizeBytes: 0,
+        modTime: null,
+      };
+      if (e.Name === "metadata.json") cur.hasMetadata = true;
+      if (e.Name === "final.mp4") {
+        cur.hasVideo = true;
+        cur.videoSizeBytes = Number(e.Size || 0);
+      }
+      if (!cur.modTime || Date.parse(e.ModTime || 0) > Date.parse(cur.modTime || 0)) {
+        cur.modTime = e.ModTime || cur.modTime;
+      }
+      folderMap.set(key, cur);
+    }
+  }
+
+  for (const folder of folderMap.values()) {
+    if (folder.hasMetadata) {
+      items.push({
+        kind: "folder",
+        name: folder.name,
+        drivePath: folder.drivePath,
+        hasVideo: folder.hasVideo,
+        sizeBytes: folder.videoSizeBytes,
+        sizeMb: Number((folder.videoSizeBytes / (1024 * 1024)).toFixed(1)),
+        modTime: folder.modTime,
+      });
+    }
+  }
+
+  // If no bundles found at this depth (e.g. top-level Drive root), also return child folders to guide browsing
+  const directories = entries
+    .filter((e) => e.IsDir && !String(e.Path || "").includes("/"))
+    .filter((e) => !needle || String(e.Name || "").toLowerCase().includes(needle))
     .map((e) => ({
       name: e.Name,
-      drivePath: `${target.replace(/\/+$/, "")}${target.endsWith(":") ? "" : "/"}${e.Path}`,
-      sizeBytes: e.Size,
-      sizeMb: Number((Number(e.Size || 0) / (1024 * 1024)).toFixed(1)),
-      modTime: e.ModTime || null,
+      drivePath: `${basePrefix}${String(e.Path || e.Name || "").replace(/^\/+/, "")}`,
     }));
+
+  const filtered = items
+    .filter((item) => !needle || `${item.name} ${item.drivePath}`.toLowerCase().includes(needle))
+    .sort((a, b) => Date.parse(b.modTime || 0) - Date.parse(a.modTime || 0))
+    .slice(0, Math.max(1, Math.min(200, Number(maxResults) || 30)));
 
   return {
     ok: true,
     remoteRoot: target,
+    maxDepth: effectiveDepth,
     count: filtered.length,
     bundles: filtered,
+    ...(filtered.length === 0 ? { directories: directories.slice(0, 50) } : {}),
   };
 }
 
@@ -281,14 +374,16 @@ export async function pullDriveBundle({
     };
   }
 
-  // Directory remote
+  // Directory remote — exclude heavy working subfolders (`製作檔`, `_舊版`, `keyframes`, `recordings`, etc.)
   const extractDir = path.join(workDir, "unpacked");
   fs.rmSync(extractDir, { recursive: true, force: true });
   fs.mkdirSync(extractDir, { recursive: true });
-  if (onProgress) onProgress(`Copying Drive folder ${remoteSpec} via rclone...`);
-  const args = buildRcloneArgs(["copy", "--stats", "5s", "--stats-one-line", "-v", remoteSpec, extractDir], {
-    rcloneConfig,
-  });
+  if (onProgress) onProgress(`Copying Drive folder ${remoteSpec} via rclone (upload assets only)...`);
+  const excludeArgs = NON_UPLOAD_FOLDER_EXCLUDES.flatMap((pattern) => ["--exclude", pattern]);
+  const args = buildRcloneArgs(
+    ["copy", "--stats", "5s", "--stats-one-line", "-v", ...excludeArgs, remoteSpec, extractDir],
+    { rcloneConfig },
+  );
   await runProcess("rclone", args, {
     env,
     signal,

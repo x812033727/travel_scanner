@@ -121,7 +121,11 @@ def test_flow_mcp_signs_forwards_and_audits_tool_calls(monkeypatch: pytest.Monke
         if req.url.path == "/health":
             return httpx.Response(
                 200,
-                json={"ok": True, "services": ["flow", "flow-music", "youtube-studio"], "uptimeSec": 12},
+                json={
+                    "ok": True,
+                    "services": ["flow", "flow-music", "youtube-studio"],
+                    "uptimeSec": 12,
+                },
             )
         return httpx.Response(
             200,

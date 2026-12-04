@@ -67,14 +67,19 @@ export const MCP_TOOLS = Object.freeze([
   },
   {
     name: "yt_list_drive_bundles",
-    description: "Search and list `*-upload*.zip` YouTube upload bundles on Google Drive (`videobackup:`), sorted newest first.",
+    description:
+      "Search and list YouTube upload bundles (`*-upload*.zip` archives and unpacked episode folders with `metadata.json` / `final.mp4`) on Google Drive (`videobackup:`), sorted newest first.",
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     inputSchema: {
       type: "object",
       properties: {
-        remotePath: { type: "string", description: "Optional subfolder under videobackup: (e.g. 'AI劇/奇聞檔案局')." },
-        query: { type: "string", description: "Case-insensitive filename/path filter (e.g. 'w04' or 'kaldi')." },
+        remotePath: {
+          type: "string",
+          description: "Optional subfolder under videobackup: (e.g. 'AI劇/奇聞檔案局/W-商業與品牌奇聞').",
+        },
+        query: { type: "string", description: "Case-insensitive filename/path filter (e.g. 'W41' or 'kaldi')." },
         maxResults: { type: "integer", minimum: 1, maximum: 200 },
+        maxDepth: { type: "integer", minimum: 1, maximum: 5, description: "Directory traversal depth (default: 2)." },
       },
       additionalProperties: false,
     },

@@ -118,7 +118,12 @@ export function loadMokaairBundle(bundleDir, { draftVisibility = "private", chan
   const defaultLang = String(raw.default_language || "zh-TW").trim();
   const videoPath = pickFirstExisting(dir, ["final.mp4", "video.mp4"]);
   const thumbnailPath = pickFirstExisting(dir, ["thumbnail.png", "thumbnail.jpg", "thumbnail.webp"]);
-  const defaultSubtitlePath = pickFirstExisting(dir, [`${defaultLang}.srt`, `${defaultLang}.vtt`]);
+  const defaultSubtitlePath = pickFirstExisting(dir, [
+    `${defaultLang}.srt`,
+    `${defaultLang}.vtt`,
+    path.join("captions", `${defaultLang}.srt`),
+    path.join("captions", `${defaultLang}.vtt`),
+  ]);
 
   const langCodes = Array.from(
     new Set([
@@ -131,15 +136,35 @@ export function loadMokaairBundle(bundleDir, { draftVisibility = "private", chan
     const choice = raw.language_choice?.[code] || { metadata: true, captions: true, dub: true };
     const loc = raw.localizations?.[code] || {};
     const declaredThumb = raw.thumbnails?.[code] || null;
-    const subtitlePath = pickFirstExisting(dir, [`${code}.srt`, `${code}.vtt`]);
-    const dubPath = pickFirstExisting(dir, [`dub.${code}.m4a`, `dub.${code}.mp3`, `dub.${code}.wav`]);
+    const subtitlePath = pickFirstExisting(dir, [
+      `${code}.srt`,
+      `${code}.vtt`,
+      path.join("captions", `${code}.srt`),
+      path.join("captions", `${code}.vtt`),
+    ]);
+    const dubPath = pickFirstExisting(dir, [
+      `dub.${code}.m4a`,
+      `dub.${code}.mp3`,
+      `dub.${code}.wav`,
+      path.join("dubs", `${code}.m4a`),
+      path.join("dubs", `${code}.mp3`),
+      path.join("dubs", `${code}.wav`),
+      path.join("dubs", `dub.${code}.m4a`),
+    ]);
     const localizedThumbnailPath = pickFirstExisting(dir, [
       `thumbnail.${code}.jpg`,
       `thumbnail.${code}.png`,
       `thumbnail.${code}.webp`,
       declaredThumb,
+      path.join("thumbnails", `${code}.jpg`),
+      path.join("thumbnails", `${code}.png`),
+      path.join("thumbnails", `${code}.webp`),
     ]);
-    const descFilePath = pickFirstExisting(dir, [raw.descriptions?.[code], `description.${code}.txt`]);
+    const descFilePath = pickFirstExisting(dir, [
+      raw.descriptions?.[code],
+      `description.${code}.txt`,
+      path.join("descriptions", `${code}.txt`),
+    ]);
     const description =
       loc.description ||
       (descFilePath ? fs.readFileSync(descFilePath, "utf8").trim() : "");
