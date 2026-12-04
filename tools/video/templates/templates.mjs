@@ -678,8 +678,20 @@ export const THUMB_HEIMAO_LAYOUT = "heimao";
 export const THUMB_HEIMAO_LEFT_LAYOUT = "heimao-left";
 export const THUMB_HEIMAO_LAYOUTS = [THUMB_HEIMAO_LAYOUT, THUMB_HEIMAO_LEFT_LAYOUT];
 export const HEIMAO_THUMB_HEADLINE = { fontSize: 120, leftFontSize: 110, lineHeight: 1.22, left: 40, right: 40 };
-/** A series' thumbnail keeps the full-width text column and may mirror it (the stamp follows), or opt into the full-bleed heimao layouts. */
-export const THUMB_SERIES_LAYOUTS = ["left", "right", ...THUMB_HEIMAO_LAYOUTS];
+/**
+ * The Impact split-vignette explainer layouts (owner, 2026-12-04): clean photorealistic/cinematic
+ * hero subject filling the left half (no repeated host pose), seamless dark vignette on the right
+ * half, giant canary-yellow headline (#ffe600) with thick black outline above a bold crimson pill
+ * (#f02436 -> #c81020) carrying the white hook line. `"impact-right"` puts text on the right (the
+ * default); `"impact-left"` mirrors it when the hero subject sits on the right. Works identically
+ * across all nine thumbnail languages via local Noto Sans 900 Black fonts.
+ */
+export const THUMB_IMPACT_RIGHT_LAYOUT = "impact-right";
+export const THUMB_IMPACT_LEFT_LAYOUT = "impact-left";
+export const THUMB_IMPACT_LAYOUTS = [THUMB_IMPACT_RIGHT_LAYOUT, THUMB_IMPACT_LEFT_LAYOUT];
+export const IMPACT_THUMB_HEADLINE = { fontSize: 132, lineHeight: 1.08, maxHeight: 300, left: 616, right: 36 };
+/** A series' thumbnail keeps the full-width text column and may mirror it (the stamp follows), or opt into the full-bleed heimao or impact layouts. */
+export const THUMB_SERIES_LAYOUTS = ["left", "right", ...THUMB_HEIMAO_LAYOUTS, ...THUMB_IMPACT_LAYOUTS];
 /**
  * Where a series thumbnail's picture sits (owner 2026-11-08: 「縮圖的人可以盡量不要被字擋住嗎?」).
  * A keyframe drawn for the video centres its character, so the full-frame picture puts her under
@@ -961,13 +973,15 @@ function ownThumbnailProblems(thumbnail, series) {
   const problems = [!isText(data.headline) && "thumbnail.data.headline is required", data.tag !== undefined && !isText(data.tag) && "thumbnail.data.tag must be text", data.sub !== undefined && !isText(data.sub) && "thumbnail.data.sub must be text"];
   const own = THUMB_SERIES[series];
   const heimao = THUMB_HEIMAO_LAYOUTS.includes(data.layout);
-  const layouts = own ? THUMB_SERIES_LAYOUTS : [...THUMB_LAYOUTS, THUMB_BOLD_LAYOUT, THUMB_SPLIT_LAYOUT, THUMB_DRAMA_LAYOUT, THUMB_AI_LAYOUT, ...THUMB_HEIMAO_LAYOUTS];
+  const impact = THUMB_IMPACT_LAYOUTS.includes(data.layout);
+  const layouts = own ? THUMB_SERIES_LAYOUTS : [...THUMB_LAYOUTS, THUMB_BOLD_LAYOUT, THUMB_SPLIT_LAYOUT, THUMB_DRAMA_LAYOUT, THUMB_AI_LAYOUT, ...THUMB_HEIMAO_LAYOUTS, ...THUMB_IMPACT_LAYOUTS];
   if (data.layout !== undefined && !layouts.includes(data.layout)) problems.push(`thumbnail.data.layout must be one of ${layouts.join(", ")}`);
-  if (data.subject !== undefined && (!own || heimao || !THUMB_SERIES_SUBJECTS.includes(data.subject))) {
-    problems.push(heimao ? "thumbnail.data.subject cannot narrow a full-bleed heimao thumbnail; remove subject" : own ? `thumbnail.data.subject must be one of ${THUMB_SERIES_SUBJECTS.join(", ")}` : "thumbnail.data.subject is a series thumbnail's option");
+  if (data.subject !== undefined && (!own || heimao || impact || !THUMB_SERIES_SUBJECTS.includes(data.subject))) {
+    problems.push(heimao ? "thumbnail.data.subject cannot narrow a full-bleed heimao thumbnail; remove subject" : impact ? "thumbnail.data.subject cannot narrow a full-bleed impact thumbnail; remove subject" : own ? `thumbnail.data.subject must be one of ${THUMB_SERIES_SUBJECTS.join(", ")}` : "thumbnail.data.subject is a series thumbnail's option");
   }
   if (data.layout === THUMB_AI_LAYOUT && isText(data.headline) && data.headline.includes("\n")) problems.push("thumbnail.data.headline takes one line in the AI look: the subject, then the **hook**; remove the line break");
   if (heimao && isText(data.headline) && data.headline.includes("\n")) problems.push("thumbnail.data.headline takes one top line in the heimao look (put the second line in data.sub); remove the line break");
+  if (impact && isText(data.headline) && headlineShape(data.headline).lines > 2) problems.push("thumbnail.data.headline takes at most 2 lines in the impact look; shorten it");
   if (data.focus !== undefined && !isFocus(data.focus)) problems.push("thumbnail.data.focus must be a whole number from 0 (the picture's left edge) to 100 (its right edge)");
   if (data.accent !== undefined && (own || !isAccent(data.accent))) problems.push(own ? "thumbnail.data.accent is a drama thumbnail's option" : "thumbnail.data.accent must be a colour written #rrggbb");
   if (data.tone !== undefined && !THUMB_TONES.includes(data.tone)) problems.push(`thumbnail.data.tone must be one of ${THUMB_TONES.join(", ")}`);
@@ -978,7 +992,7 @@ function ownThumbnailProblems(thumbnail, series) {
   // The channel's headline length (THUMB_HEADLINE_MAX) is the qa stage's business
   // (tools/video/qa/thumbnail.mjs), where it fails the thumbnail item: the fixtures and the
   // first batch's scripts carry longer headlines, and render still draws those.
-  if (own && !heimao && isText(data.headline)) {
+  if (own && !heimao && !impact && isText(data.headline)) {
     const shape = headlineShape(data.headline);
     if (shape.lines > own.headlineLines) problems.push(`thumbnail.data.headline has ${shape.lines} lines; this series takes at most ${own.headlineLines}`);
     if (shape.chars > own.headlineMax) problems.push(`thumbnail.data.headline has a line of ${shape.chars} characters; this series takes at most ${own.headlineMax} a line, readable at phone size`);
@@ -1082,6 +1096,26 @@ const THUMB_HEIMAO_CSS =
   ".heimao-sub em{color:#ffe600;font-style:normal;white-space:nowrap}" +
   ".heimao-h:lang(th),.heimao-sub:lang(th){line-height:1.45}";
 
+// The Impact split-vignette explainer look (THUMB_IMPACT_LAYOUTS): clean hero visual on the left
+// half, seamless dark vignette on the right half, giant canary-yellow headline (#ffe600) with thick
+// black outline above a bold crimson-red pill carrying the white hook line. Kept clear of YouTube's
+// bottom-right duration badge (y: 620-720) with `bottom: 108px`.
+const THUMB_IMPACT_CSS =
+  ".impact-pic{position:absolute;inset:0;overflow:hidden;background:#120b07}" +
+  ".impact-pic img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}" +
+  ".impact-pic.from-capture img{object-position:left top}" +
+  ".impact-scrim{position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,8,5,0) 34%,rgba(12,8,5,.48) 46%,rgba(12,8,5,.88) 54%,rgba(12,8,5,.96) 100%);pointer-events:none}" +
+  ".impact-scrim.impact-left{transform:scaleX(-1)}" +
+  `.impact-text{position:absolute;left:${IMPACT_THUMB_HEADLINE.left}px;right:${IMPACT_THUMB_HEADLINE.right}px;top:40px;bottom:108px;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:26px;text-align:center;overflow:visible}` +
+  `.impact-text.impact-left{left:${IMPACT_THUMB_HEADLINE.right}px;right:${IMPACT_THUMB_HEADLINE.left}px}` +
+  `.impact-h{margin:0;color:#ffe600;font-size:${IMPACT_THUMB_HEADLINE.fontSize}px;font-weight:900;line-height:${IMPACT_THUMB_HEADLINE.lineHeight};max-height:${IMPACT_THUMB_HEADLINE.maxHeight}px;overflow:visible;letter-spacing:.01em;-webkit-text-stroke:18px #000;paint-order:stroke fill;stroke-linejoin:round;text-shadow:0 7px 0 #000,-4px 6px 0 #000,4px 6px 0 #000,0 12px 26px rgba(0,0,0,.55)}` +
+  ".impact-h em{color:#ffe600;font-style:normal;white-space:nowrap}" +
+  ".impact-pill{background:linear-gradient(180deg,#f02436 0%,#c81020 100%);border-radius:30px;padding:18px 28px 20px;box-shadow:0 12px 28px rgba(0,0,0,.55),inset 0 2px 0 rgba(255,255,255,.22);border:3px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;overflow:visible}" +
+  ".impact-sub{margin:0;width:100%;color:#fff;font-size:96px;font-weight:900;line-height:1.12;max-height:216px;overflow:visible;letter-spacing:.01em;-webkit-text-stroke:14px #000;paint-order:stroke fill;stroke-linejoin:round;text-shadow:0 5px 0 #000,-3px 4px 0 #000,3px 4px 0 #000}" +
+  ".impact-sub em{color:#ffe600;font-style:normal;white-space:nowrap}" +
+  ".impact-text .keep-lines{white-space:nowrap}" +
+  ".impact-h:lang(th),.impact-sub:lang(th){line-height:1.42}";
+
 const THUMB_MARQUE_CSS =
   ".thumb .marque{align-self:stretch;font-weight:900;line-height:1.05;color:var(--orange);white-space:nowrap;overflow:hidden;letter-spacing:.01em;" +
   "padding-bottom:14px;border-bottom:8px solid var(--orange);max-height:200px}";
@@ -1101,6 +1135,7 @@ const THUMB_MARQUE_CSS =
 export function thumbnailHtml(thumbnail, { background = null, subject = null, series = null, locale = null, slug = null, offset = 0, aiSeries = null, drama = false } = {}) {
   const data = thumbnail.data;
   if (THUMB_HEIMAO_LAYOUTS.includes(data.layout)) return page(heimaoThumbnailBody(data, { background, subject }), THUMB_SIZE, THUMB_HEIMAO_CSS, { locale });
+  if (THUMB_IMPACT_LAYOUTS.includes(data.layout)) return page(impactThumbnailBody(data, { background, subject }), THUMB_SIZE, THUMB_IMPACT_CSS, { locale });
   const own = THUMB_SERIES[series] ?? null;
   if (own) return page(seriesThumbnailBody(data, own, background), THUMB_SIZE, [background ? THUMB_BACKGROUND_CSS : "", background && THUMB_SERIES_SUBJECTS.includes(data.subject) ? THUMB_SUBJECT_CSS : "", data.layout === "right" ? THUMB_RIGHT_CSS : "", THUMB_SERIES_CSS[series]].join(""), { locale });
   if (data.layout === THUMB_AI_LAYOUT) return page(aiThumbnailBody(data, { background, subject, locale, slug, aiSeries }), THUMB_SIZE, THUMB_AI_CSS, { locale });
@@ -1136,6 +1171,20 @@ function heimaoThumbnailBody(data, { background, subject }) {
     `<div class="heimao-text${left}">`,
     `<h1 class="heimao-h fit">${richText(String(data.headline).replace(/\s*\n\s*/g, " "))}</h1>`,
     data.sub ? `<div class="heimao-sub fit">${richText(String(data.sub).replace(/\s*\n\s*/g, " "))}</div>` : "",
+    "</div>",
+  ].join("");
+}
+
+function impactThumbnailBody(data, { background, subject }) {
+  const kind = subject === "capture" ? "capture" : "picture";
+  const left = data.layout === THUMB_IMPACT_LEFT_LAYOUT ? " impact-left" : "";
+  const keep = (text) => (KEEP_LINE_SCRIPTS.test(text ?? "") || THAI_SCRIPT.test(text ?? "") ? " keep-lines" : "");
+  return [
+    `<div class="impact-pic from-${kind}">${background ? `<img src="${escapeHtml(background)}" alt="">` : ""}</div>`,
+    `<div class="impact-scrim${left}"></div>`,
+    `<div class="impact-text${left}">`,
+    `<h1 class="impact-h fit${keep(data.headline)}">${richText(data.headline)}</h1>`,
+    data.sub ? `<div class="impact-pill"><div class="impact-sub fit${keep(data.sub)}">${richText(data.sub)}</div></div>` : "",
     "</div>",
   ].join("");
 }
