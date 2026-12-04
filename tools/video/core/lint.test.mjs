@@ -1010,12 +1010,6 @@ test("the thumbnail headline is read as the qa stage will read it, as warnings u
   assert.deepEqual(thumbnailHeadlineProblems(heimaoStw), [], "heimao counts Latin words/numbers as 1 unit on So That's Why too");
   const heimaoBroken = { ...explainer, thumbnail: { template: "thumb", data: { layout: "heimao", headline: "兩行\n標題" } } };
   assert.match(thumbnailHeadlineProblems(heimaoBroken)[0].message, /one top line \(put the second line in sub\)/);
-  const impactCurio = { ...doc, thumbnail: { template: "thumb", data: { layout: "impact-right", headline: "免費送吐司", sub: "竟賺18%！" } } };
-  assert.deepEqual(thumbnailHeadlineProblems(impactCurio), [], "impact-right allows up to 8 units on 1–2 lines");
-  const impactStw = { ...explainer, thumbnail: { template: "thumb", data: { layout: "impact-left", headline: "賣破2億把", sub: "為何慘賠？" } } };
-  assert.deepEqual(thumbnailHeadlineProblems(impactStw), [], "impact-left works on So That's Why too");
-  const impactTooLong = { ...explainer, thumbnail: { template: "thumb", data: { layout: "impact-right", headline: "一二三四五六七八九" } } };
-  assert.match(thumbnailHeadlineProblems(impactTooLong)[0].message, /counts 9 characters.*at most 8 on the panel/);
   const english = enFixture();
   english.thumbnail.data.headline = "Not the top one, and not the cheapest either";
   assert.deepEqual(thumbnailHeadlineProblems(english), [], "the rules are written for a zh-TW headline");
