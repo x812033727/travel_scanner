@@ -607,3 +607,14 @@ test("--languages --force repairs a package sent first, and the package sent aga
   const metadata = JSON.parse(readFileSync(path.join(dir, readdirSync(dir).find((name) => name.startsWith("publish-import-"))), "utf8"));
   assert.equal(metadata.languages_review_id, "l9");
 });
+
+test("publishFields carries caption_tag: false through into metadata.json and rejects non-boolean values", () => {
+  const ok = publishFields({ category_id: 24, contains_synthetic_media: true, caption_tag: false }, META);
+  assert.deepEqual(ok.problems, []);
+  assert.equal(ok.fields.caption_tag, false);
+  const omit = publishFields({ category_id: 24, contains_synthetic_media: true }, META);
+  assert.deepEqual(omit.problems, []);
+  assert.equal("caption_tag" in omit.fields, false);
+  const bad = publishFields({ category_id: 24, contains_synthetic_media: true, caption_tag: "no" }, META);
+  assert.ok(bad.problems.some((problem) => /caption_tag: true or false/.test(problem)));
+});

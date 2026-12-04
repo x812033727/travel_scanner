@@ -170,6 +170,20 @@ def captioned(title: str, language: str, *, story: bool = False) -> str:
     return tagged
 
 
+def wants_caption_tag(metadata: dict[str, Any]) -> bool:
+    """Whether titles get legacy locale captions/story suffixes (False when opted out)."""
+    return metadata.get("caption_tag") is not False
+
+
+def formatted_title(
+    title: str, language: str, metadata: dict[str, Any], *, story: bool = False
+) -> str:
+    """Title as YouTube gets it: clean verbatim when ``caption_tag: false``, else ``captioned``."""
+    if not wants_caption_tag(metadata):
+        return title.strip()
+    return captioned(title, language, story=story)
+
+
 def text_problem(title: str, description: str) -> str | None:
     """Why YouTube would refuse this title or description, in the owner's words, or None."""
     if not title.strip():
@@ -239,7 +253,7 @@ def localizations(metadata: dict[str, Any], *, story: bool = False) -> dict[str,
         title, description = values.get("title"), values.get("description")
         if isinstance(title, str) and title.strip() and isinstance(description, str):
             result[youtube_language(str(locale))] = {
-                "title": captioned(title, str(locale), story=story),
+                "title": formatted_title(title, str(locale), metadata, story=story),
                 "description": description,
             }
     return result
@@ -263,7 +277,7 @@ def insert_body(
         status["containsSyntheticMedia"] = synthetic
     return {
         "snippet": {
-            "title": captioned(title, language, story=story),
+            "title": formatted_title(title, language, metadata, story=story),
             "description": description,
             "tags": _tags(metadata),
             "categoryId": _category(metadata),
@@ -296,7 +310,7 @@ def update_body(
     status_now = as_dict(current.get("status"))
     snippet = {key: copy.deepcopy(snippet_now[key]) for key in SNIPPET_FIELDS if key in snippet_now}
     snippet.update(
-        title=captioned(title, language, story=story),
+        title=formatted_title(title, language, metadata, story=story),
         description=description,
         tags=_tags(metadata),
         categoryId=_category(metadata, snippet_now.get("categoryId")),

@@ -127,3 +127,24 @@ test("package requires fresh reviews of published compilation text before replac
   writeLanguages(box.workdir, { locales: { ja: { metadata: true } } });
   assert.equal((await packageRun()).code, EXIT.ok, "an unselected locale does not block the published set");
 });
+
+test("impact-right/impact-left or youtube.caption_tag: false skips legacy CC/story title suffixes across all locales", () => {
+  const doc = {
+    slug: "curio-w31-komeda",
+    category: "story",
+    thumbnail: { template: "thumb", data: { layout: "impact-right", headline: "免費送吐司", sub: "竟賺18%！" } },
+    youtube: { title: "點飲料送吐司、久坐不趕人還賺18%？", description: "開頭鉤子。", category_id: "24", made_for_kids: false, tags: ["客美多"] },
+    scenes: [{ id: "s1", chapter: "開場", lines: [{ id: "l1", text: "一" }] }],
+  };
+  const timeline = { chapters: [{ id: "s1", title: "開場", start: 0 }], scenes: [{ id: "s1", start: 0, duration: 10 }] };
+  const translations = {
+    en: { title: "Free Toast & 18% Profit?", description: "Hook.", chapters: { s1: "Intro" } },
+    ja: { title: "トースト無料で利益率18%？", description: "冒頭。", chapters: { s1: "導入" } },
+  };
+  const { problems, metadata } = composeMetadata({ doc, timeline, translations });
+  assert.deepEqual(problems, []);
+  assert.equal(metadata.caption_tag, false);
+  assert.equal(metadata.title, "點飲料送吐司、久坐不趕人還賺18%？");
+  assert.equal(metadata.localizations.en.title, "Free Toast & 18% Profit?");
+  assert.equal(metadata.localizations.ja.title, "トースト無料で利益率18%？");
+});
