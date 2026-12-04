@@ -318,6 +318,8 @@ export async function pullDriveBundle({
   runtimeHome,
   env = process.env,
   rcloneConfig = resolveRcloneConfig({ env }),
+  excludeVideo = false,
+  excludeDubs = false,
   signal = null,
   onProgress = null,
 } = {}) {
@@ -379,7 +381,11 @@ export async function pullDriveBundle({
   fs.rmSync(extractDir, { recursive: true, force: true });
   fs.mkdirSync(extractDir, { recursive: true });
   if (onProgress) onProgress(`Copying Drive folder ${remoteSpec} via rclone (upload assets only)...`);
-  const excludeArgs = NON_UPLOAD_FOLDER_EXCLUDES.flatMap((pattern) => ["--exclude", pattern]);
+  const extraExcludes = [
+    ...(excludeVideo ? ["final.mp4", "*.mp4"] : []),
+    ...(excludeDubs ? ["dubs/**", "dub.*.m4a", "dub.*.mp3", "dub.*.wav"] : []),
+  ];
+  const excludeArgs = [...NON_UPLOAD_FOLDER_EXCLUDES, ...extraExcludes].flatMap((pattern) => ["--exclude", pattern]);
   const args = buildRcloneArgs(
     ["copy", "--stats", "5s", "--stats-one-line", "-v", ...excludeArgs, remoteSpec, extractDir],
     { rcloneConfig },
