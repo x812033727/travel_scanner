@@ -23,6 +23,11 @@ import {
   createToolDispatcher as createMusicDispatcher,
   handleJsonRpcMessage as handleMusicRpc,
 } from "../flow-music-mcp/server.mjs";
+import { YouTubeStudioOrchestrator } from "../youtube-studio-mcp/orchestrator.mjs";
+import {
+  createToolDispatcher as createYoutubeDispatcher,
+  handleJsonRpcMessage as handleYoutubeRpc,
+} from "../youtube-studio-mcp/server.mjs";
 import { FlowOrchestrator } from "./orchestrator.mjs";
 import {
   createToolDispatcher as createFlowDispatcher,
@@ -122,9 +127,11 @@ export function createGatewayServer({
   secret = process.env.FLOW_MCP_GATEWAY_SECRET || "",
   flowOrchestrator = new FlowOrchestrator(),
   musicOrchestrator = new FlowMusicOrchestrator(),
+  youtubeOrchestrator = new YouTubeStudioOrchestrator(),
 } = {}) {
   const flowDispatch = createFlowDispatcher(flowOrchestrator);
   const musicDispatch = createMusicDispatcher(musicOrchestrator);
+  const youtubeDispatch = createYoutubeDispatcher(youtubeOrchestrator);
   const seenNonces = new Map();
   const startedAt = Date.now();
 
@@ -157,13 +164,16 @@ export function createGatewayServer({
     if (method === "GET" && reqPath === "/health") {
       sendJson(res, 200, {
         ok: true,
-        services: ["flow", "flow-music"],
+        services: ["flow", "flow-music", "youtube-studio"],
         uptimeSec: Math.round((Date.now() - startedAt) / 1000),
       });
       return;
     }
 
-    if (method === "POST" && (reqPath === "/mcp/flow" || reqPath === "/mcp/flow-music")) {
+    if (
+      method === "POST" &&
+      (reqPath === "/mcp/flow" || reqPath === "/mcp/flow-music" || reqPath === "/mcp/youtube-studio")
+    ) {
       let msg;
       try {
         msg = JSON.parse(bodyBuffer.toString("utf8"));
@@ -176,7 +186,9 @@ export function createGatewayServer({
         const response =
           reqPath === "/mcp/flow"
             ? await handleFlowRpc(msg, { dispatch: flowDispatch })
-            : await handleMusicRpc(msg, { dispatch: musicDispatch });
+            : reqPath === "/mcp/flow-music"
+              ? await handleMusicRpc(msg, { dispatch: musicDispatch })
+              : await handleYoutubeRpc(msg, { dispatch: youtubeDispatch });
 
         if (response === null) {
           res.writeHead(202, { "Cache-Control": "no-store" });
@@ -205,6 +217,7 @@ export function startGatewayServer({
   secret = process.env.FLOW_MCP_GATEWAY_SECRET || "",
   flowOrchestrator,
   musicOrchestrator,
+  youtubeOrchestrator,
 } = {}) {
   const normalizedSocket = String(socketPath || "").trim();
   if (normalizedSocket) {
@@ -217,7 +230,7 @@ export function startGatewayServer({
   if (!secret || secret.length < 32) {
     throw new Error("FLOW_MCP_GATEWAY_SECRET must be set to at least 32 characters.");
   }
-  const server = createGatewayServer({ secret, flowOrchestrator, musicOrchestrator });
+  const server = createGatewayServer({ secret, flowOrchestrator, musicOrchestrator, youtubeOrchestrator });
   return new Promise((resolve, reject) => {
     server.on("error", reject);
     if (normalizedSocket) {
@@ -244,7 +257,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   startGatewayServer()
     .then(({ socketPath, host, port }) => {
       const target = socketPath ? `unix://${socketPath}` : `http://${host}:${port}`;
-      console.log(`[mokaair-flow-gateway] Listening on ${target} (services: flow, flow-music)`);
+      console.log(`[mokaair-flow-gateway] Listening on ${target} (services: flow, flow-music, youtube-studio)`);
     })
     .catch((err) => {
       console.error(`[mokaair-flow-gateway] Failed to start: ${err?.message || err}`);

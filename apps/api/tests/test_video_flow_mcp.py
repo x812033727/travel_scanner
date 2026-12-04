@@ -121,7 +121,11 @@ def test_flow_mcp_signs_forwards_and_audits_tool_calls(monkeypatch: pytest.Monke
         if req.url.path == "/health":
             return httpx.Response(
                 200,
-                json={"ok": True, "services": ["flow", "flow-music"], "uptimeSec": 12},
+                json={
+                    "ok": True,
+                    "services": ["flow", "flow-music", "youtube-studio"],
+                    "uptimeSec": 12,
+                },
             )
         return httpx.Response(
             200,
@@ -146,7 +150,7 @@ def test_flow_mcp_signs_forwards_and_audits_tool_calls(monkeypatch: pytest.Monke
     health = client.get("/api/v1/video/mcp/health")
     assert health.status_code == 200
     assert health.json()["ok"] is True
-    assert health.json()["services"] == ["flow", "flow-music"]
+    assert health.json()["services"] == ["flow", "flow-music", "youtube-studio"]
 
     body = {
         "jsonrpc": "2.0",
@@ -190,6 +194,22 @@ def test_flow_mcp_signs_forwards_and_audits_tool_calls(monkeypatch: pytest.Monke
         "token": "mkv_flow12",
         "service": "flow",
         "tool": "flow_write_file",
+    }
+
+    yt_body = {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "method": "tools/call",
+        "params": {"name": "yt_status", "arguments": {"profile": "default"}},
+    }
+    yt_res = client.post("/api/v1/video/mcp/youtube-studio", content=json.dumps(yt_body))
+    assert yt_res.status_code == 200
+    assert len(session.audits()) == 3
+    assert session.audits()[2].target == "flow-mcp:youtube-studio"
+    assert session.audits()[2].metadata_json == {
+        "token": "mkv_flow12",
+        "service": "youtube-studio",
+        "tool": "yt_status",
     }
 
     bad_method = client.post(
