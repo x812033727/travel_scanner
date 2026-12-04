@@ -72,7 +72,7 @@ export const NAMELESS_HEIMAO_HEADLINE = /^(?:這句話|這個人|這兩(?:個)?�
 export function heimaoSubjectWarnings(doc) {
   if (!isGenericPropSeries(doc) || doc?.format !== "drama") return [];
   const data = doc.thumbnail?.data;
-  if (!data || !["heimao", "heimao-left"].includes(data.layout) || typeof data.headline !== "string") return [];
+  if (!data || !["heimao", "heimao-left", "impact-right", "impact-left"].includes(data.layout) || typeof data.headline !== "string") return [];
   const plain = data.headline.replace(/\*\*/g, "").replace(/^[\s「『"“¿¡]+/u, "");
   if (!NAMELESS_HEIMAO_HEADLINE.test(plain)) return [];
   return [{
