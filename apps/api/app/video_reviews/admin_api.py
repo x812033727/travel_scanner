@@ -488,7 +488,6 @@ async def tool_link_youtube(
         video_id,
         payload.publish_at,
         private_only=payload.private_only,
-        tool_token_id=tool.id,
     )
 
 

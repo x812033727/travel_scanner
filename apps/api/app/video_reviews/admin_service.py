@@ -2953,7 +2953,6 @@ async def link_youtube(
     publish_at: datetime | None,
     *,
     private_only: bool = False,
-    tool_token_id: UUID | None = None,
 ) -> ProjectOut:
     """The owner uploaded the final cut in Studio: record the video's id and when it goes public.
 
@@ -3033,7 +3032,6 @@ async def link_youtube(
                 "publish_at_source": source,
                 "publish_at_reason": reason,
                 **({"private_only": True} if private_only else {}),
-                **({"tool_token_id": str(tool_token_id)} if tool_token_id else {}),
             },
         )
     )

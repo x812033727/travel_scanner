@@ -135,7 +135,6 @@ async def _maybe_autolink_youtube_project(
             owner,
             video_id,
             publish_at_dt,
-            tool_token_id=token.id,
         )
         target["backendLink"] = {
             "ok": True,

@@ -19,6 +19,7 @@ from app.db import get_session
 from app.models import AdminAuditLog, VideoToolToken
 from app.problems import AppError, app_error_handler
 from app.video_flow_mcp import router as flow_mcp_router
+from app.video_reviews import admin_service as video_review_service
 from app.video_speech import admin_api as speech_api
 
 SECRET = "a" * 48
@@ -292,8 +293,6 @@ def test_youtube_studio_mcp_autolinks_completed_upload_project(
         user: Any,
         video_id: str,
         publish_at: Any,
-        *,
-        tool_token_id: Any = None,
     ) -> Any:
         link_calls.append(
             {
@@ -301,7 +300,6 @@ def test_youtube_studio_mcp_autolinks_completed_upload_project(
                 "user_id": user.id,
                 "video_id": video_id,
                 "publish_at": publish_at,
-                "tool_token_id": tool_token_id,
             }
         )
         return SimpleNamespace(
@@ -310,7 +308,7 @@ def test_youtube_studio_mcp_autolinks_completed_upload_project(
             youtube_publish_at=publish_at,
         )
 
-    monkeypatch.setattr(flow_mcp_router.video_review_service, "link_youtube", fake_link_youtube)
+    monkeypatch.setattr(video_review_service, "link_youtube", fake_link_youtube)
 
     job_payload = {
         "ok": True,
@@ -364,7 +362,7 @@ def test_youtube_studio_mcp_autolinks_completed_upload_project(
     assert len(link_calls) == 1
     assert link_calls[0]["slug"] == "curio-w04-doraemon-after-fujiko"
     assert link_calls[0]["video_id"] == "lO0Rgtg0-Yk"
-    assert link_calls[0]["tool_token_id"] == tok.id
+    assert link_calls[0]["user_id"] == owner.id
     inner = json.loads(res.json()["result"]["content"][0]["text"])
     assert inner["result"]["backendLink"]["ok"] is True
     assert inner["result"]["backendLink"]["linkedBy"] == "api_proxy"
