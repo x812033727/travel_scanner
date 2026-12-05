@@ -103,11 +103,29 @@ export function getCategoryLabels(categoryId) {
 }
 
 /**
+ * Infers the main series YouTube playlist for standard Mokaair slugs when
+ * `metadata.json` does not explicitly specify `playlists`.
+ */
+export function inferDefaultPlaylists(projectSlug) {
+  const slug = String(projectSlug || "").trim().toLowerCase();
+  if (slug.startsWith("curio-")) return ["奇聞檔案局"];
+  if (slug.startsWith("sothatswhy-")) return ["原來如此事務所"];
+  return [];
+}
+
+/**
  * Loads and normalizes a Mokaair upload bundle directory containing `metadata.json`.
  */
 export function loadMokaairBundle(
   bundleDir,
-  { draftVisibility = "private", channel = null, channelId = null, projectSlug = null } = {},
+  {
+    draftVisibility = "private",
+    channel = null,
+    channelId = null,
+    projectSlug = null,
+    playlists = null,
+    endScreenSourceVideo = null,
+  } = {},
 ) {
   const dir = path.resolve(String(bundleDir));
   if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
@@ -203,6 +221,26 @@ export function loadMokaairBundle(
     };
   });
 
+  const explicitPlaylists = Array.isArray(playlists)
+    ? playlists.map((p) => String(p || "").trim()).filter(Boolean)
+    : null;
+  const metaPlaylists = Array.isArray(raw.playlists)
+    ? raw.playlists.map((p) => String(p || "").trim()).filter(Boolean)
+    : raw.playlist
+      ? [String(raw.playlist).trim()].filter(Boolean)
+      : [];
+  const resolvedPlaylists =
+    explicitPlaylists !== null
+      ? explicitPlaylists
+      : metaPlaylists.length > 0
+        ? metaPlaylists
+        : inferDefaultPlaylists(resolvedProjectSlug);
+
+  const resolvedEndScreenSource =
+    endScreenSourceVideo !== null && endScreenSourceVideo !== undefined
+      ? String(endScreenSourceVideo).trim() || null
+      : String(raw.end_screen_source_video || raw.endScreenSourceVideo || "").trim() || null;
+
   return {
     bundleDir: dir,
     slug: resolvedProjectSlug || path.basename(dir),
@@ -226,6 +264,7 @@ export function loadMokaairBundle(
     draftVisibility,
     channel,
     channelId,
-    playlists: Array.isArray(raw.playlists) ? raw.playlists : [],
+    playlists: resolvedPlaylists,
+    endScreenSourceVideo: resolvedEndScreenSource,
   };
 }

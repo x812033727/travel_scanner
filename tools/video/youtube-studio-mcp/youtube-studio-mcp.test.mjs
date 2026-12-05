@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { linkProjectToYouTube, normalizeProjectSlug } from "./backend-link.mjs";
-import { loadMokaairBundle } from "./bundle-loader.mjs";
+import { inferDefaultPlaylists, loadMokaairBundle } from "./bundle-loader.mjs";
 import { consumePublishPlan, createPublishPlan, normalizeUploadMetadata, sanitizeProfileName } from "./config.mjs";
 import { buildRcloneArgs, sanitizeDrivePath } from "./drive-pull.mjs";
 import { YouTubeStudioOrchestrator } from "./orchestrator.mjs";
@@ -119,6 +119,7 @@ test("loadMokaairBundle supports unpacked Google Drive folder layout (captions/,
     const bundle = loadMokaairBundle(tmpDir);
     assert.equal(bundle.projectSlug, "curio-w04-doraemon-after-fujiko");
     assert.equal(bundle.slug, "curio-w04-doraemon-after-fujiko");
+    assert.deepEqual(bundle.playlists, ["奇聞檔案局"]);
     assert.ok(bundle.defaultSubtitlePath?.endsWith(path.join("captions", "zh-TW.srt")));
     const en = bundle.languages.find((l) => l.code === "en");
     assert.ok(en.subtitlePath?.endsWith(path.join("captions", "en.srt")));
@@ -194,6 +195,12 @@ test("MCP server exposes 14 tools and enforces confirm_token publish guardrail",
   } finally {
     fs.rmSync(tmpHome, { recursive: true, force: true });
   }
+});
+
+test("inferDefaultPlaylists maps main series slugs without secondary playlists", () => {
+  assert.deepEqual(inferDefaultPlaylists("curio-w43-gunpla"), ["奇聞檔案局"]);
+  assert.deepEqual(inferDefaultPlaylists("sothatswhy-g827-first-tea-wash"), ["原來如此事務所"]);
+  assert.deepEqual(inferDefaultPlaylists("other-series-01"), []);
 });
 
 test("parseScheduleDateParts parses ISO schedule timestamp", () => {

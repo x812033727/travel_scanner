@@ -320,6 +320,8 @@ export class YouTubeStudioOrchestrator {
     channelId = null,
     draftVisibility = "private",
     monetization = "on",
+    playlists = null,
+    endScreenSourceVideo = null,
     skipTranslations = false,
     onlyLanguages = null,
     waitMs = 3000,
@@ -348,7 +350,18 @@ export class YouTubeStudioOrchestrator {
           onProgress(`Extracted bundle "${pulled.slug}" (${pulled.languagesCount} languages).`);
         }
 
-        const bundle = loadMokaairBundle(resolvedDir, { draftVisibility, channel, channelId, projectSlug });
+        const resolvedEndScreen =
+          endScreenSourceVideo !== null && endScreenSourceVideo !== undefined
+            ? endScreenSourceVideo
+            : this.env.MOKAAIR_YT_ENDSCREEN_SOURCE_VIDEO || null;
+        const bundle = loadMokaairBundle(resolvedDir, {
+          draftVisibility,
+          channel,
+          channelId,
+          projectSlug,
+          playlists,
+          endScreenSourceVideo: resolvedEndScreen,
+        });
         bundle.monetization = monetization === "off" ? "off" : "on";
         onProgress(`Starting YouTube Studio upload for "${bundle.title}" (visibility=${bundle.draftVisibility})...`);
 
@@ -391,6 +404,8 @@ export class YouTubeStudioOrchestrator {
     autoLinkProject = true,
     channel = null,
     channelId = null,
+    playlists = null,
+    endScreenSourceVideo = null,
     overwriteEdit = false,
     overwriteTitle = false,
     overwriteMetadata = false,
@@ -432,7 +447,13 @@ export class YouTubeStudioOrchestrator {
           onProgress(`Extracted bundle "${pulled.slug}".`);
         }
 
-        const bundle = loadMokaairBundle(resolvedDir, { channel, channelId, projectSlug });
+        const bundle = loadMokaairBundle(resolvedDir, {
+          channel,
+          channelId,
+          projectSlug,
+          playlists,
+          endScreenSourceVideo,
+        });
         onProgress(`Resuming video ${videoId} (${bundle.slug})...`);
 
         const synced = await this._runCdp(target, { signal }, async (cdp) => {
