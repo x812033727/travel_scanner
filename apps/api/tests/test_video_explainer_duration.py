@@ -128,12 +128,12 @@ def test_legacy_short_explainers_can_still_pause_or_edit_their_title() -> None:
         ("anime-2d", 3, "flat-explainer", 10),
         ("flat-explainer", 10, "anime-2d", 3),
         ("flat-explainer", 3, "flat-explainer", 10),
-        # The cute presets are explainers too: crossing the line takes that side's default, and
-        # a move inside the family keeps the length unless it is a legacy short one.
-        ("anime-2d", 3, "cute-cartoon", 10),
+        # The cute presets are explainers too: leaving one takes the other side's default, and
+        # a move inside the family keeps the length unless it is a legacy short one. No one-off
+        # moves into a cute preset since 2026-12 (made locally and imported).
         ("cute-mystery", 10, "anime-2d", 3),
-        ("flat-explainer", 12, "cute-cartoon", 12),
-        ("cute-cartoon", 3, "cute-mystery", 10),
+        ("cute-cartoon", 12, "flat-explainer", 12),
+        ("cute-cartoon", 3, "flat-explainer", 10),
     ],
 )
 async def test_style_only_patch_persists_the_correct_default(

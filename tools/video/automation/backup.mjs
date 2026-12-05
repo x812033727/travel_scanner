@@ -748,6 +748,14 @@ export async function backupRound(ctx, { copy = true, client: given, rclone: run
   for (const video of config.videos ?? []) {
     // The site's own slug pattern; anything else is never joined onto the work base.
     if (typeof video?.slug !== "string" || !SLUG.test(video.slug)) continue;
+    // Pushed to Drive by `vdrive push-episode` (SHA-256 checked file by file) and imported with
+    // `import --drive-path`: 奇聞檔案局 and 原來如此事務所 since 2026-12. Drive holds it already, so
+    // its package is neither fetched nor copied a second time, and the tidy may let it go.
+    const pushed = vdrivePath(video);
+    if (pushed) {
+      verdicts.set(video.slug, { ok: true, why: `in Drive by vdrive push-episode (${pushed})` });
+      continue;
+    }
     const workdir = job.workdir(video.slug);
     // A folder filed under a rule since replaced moves before anything is copied to the new one.
     if (video.moved_from && !(await moveFolder(job, video, copy))) {
@@ -858,7 +866,7 @@ async function driveFolderId(job, where) {
 export async function linkDriveIds(job, videos) {
   let looked = 0;
   for (const video of videos) {
-    if (!video?.needs_drive_ids || typeof video.slug !== "string" || !SLUG.test(video.slug) || typeof video.folder !== "string" || !video.folder) continue;
+    if (!video?.needs_drive_ids || vdrivePath(video) || typeof video.slug !== "string" || !SLUG.test(video.slug) || typeof video.folder !== "string" || !video.folder) continue;
     if (looked >= DRIVE_LOOKUPS_PER_ROUND) break;
     looked += 1;
     const where = `${job.remote}:${remoteJoin(job.prefix, video.folder)}`;
@@ -877,6 +885,12 @@ export async function linkDriveIds(job, videos) {
 }
 
 /** Whether the tidy may clear a video, from its backup state. */
+/** The Drive folder `vdrive push-episode` filled for this video (the site's vdrive receipt), or null. */
+export function vdrivePath(video) {
+  const receipt = video?.vdrive;
+  return receipt && typeof receipt === "object" && typeof receipt.path === "string" && receipt.path ? receipt.path : null;
+}
+
 export function verdictOf(state) {
   if (state?.state === "done" && state.site_state === "done") return { ok: true, why: "in Drive" };
   if (state?.state === "partial" || (state?.state === "done" && state.site_state)) {

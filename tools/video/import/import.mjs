@@ -216,6 +216,35 @@ export async function importLong({ from, workdir, env = process.env, home, force
   return { slug: meta.slug, status: review.status, seconds, problems };
 }
 
+/**
+ * `--drive-path`: where `npm run vdrive -- push-episode` put this video on Drive, the folder it
+ * printed after "->" (<series>/<path>, under AI/備份/AI劇/). 奇聞檔案局 and 原來如此事務所 are made
+ * locally and pushed that way since 2026-12, SHA-256 checked file by file, so the site keeps the
+ * folder as the video's receipt and the host worker's backup skips the video instead of fetching
+ * its package and copying it to Drive a second time (tools/video/automation/backup.mjs vdrivePath).
+ */
+export function drivePathProblem(drivePath) {
+  const text = String(drivePath ?? "").trim().replaceAll("\\", "/");
+  if (!text) return "--drive-path needs the folder vdrive push-episode printed, e.g. 奇聞檔案局/H/H14/製作檔/curio-h14";
+  if (text.length > 500) return "--drive-path is longer than 500 characters";
+  if (text.split("/").some((part) => part === "." || part === "..")) return "--drive-path may not hold . or ..";
+  return null;
+}
+
+export async function recordVdrive({ slug, drivePath, env = process.env, home, client = null }) {
+  const problem = drivePathProblem(drivePath);
+  if (problem) throw new UsageError(problem);
+  const site = client ?? siteClient({ env, home });
+  return site.request("POST", `automation/backup/${slug}/vdrive`, { json: { path: String(drivePath).trim() } });
+}
+
+/** The slug of an import directory's meta.json, checked as the import checks it. */
+export function importSlug(from) {
+  const metaFile = path.join(from, "meta.json");
+  if (!existsSync(metaFile)) throw new UsageError(`${from} has no meta.json`);
+  return readMeta(JSON.parse(readFileSync(metaFile, "utf8"))).slug;
+}
+
 // The languages an imported video may carry besides zh-TW, in the panel's order: every one a
 // video can carry (core/schema.mjs TARGET_LOCALES), en, ja and ko and the five the owner added on
 // 2026-10-18 for 種田娶妻打天下 (docs/videos/LANGUAGES.md). Since 2026-10-20 the worker makes the

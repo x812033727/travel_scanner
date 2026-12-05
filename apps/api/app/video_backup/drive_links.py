@@ -47,3 +47,15 @@ def needs_drive_ids(record: Any, folder: str | None) -> bool:
         and record.get("state") in BACKED_UP
         and drive_record(record, folder) is None
     )
+
+
+def vdrive_receipt(record: Any) -> dict[str, Any] | None:
+    """Where `vdrive push-episode` put a locally made video on Drive, as `import --drive-path`
+    reported it (``video_projects.backup["vdrive"]``), or None. Such a video is on Drive already,
+    so the worker's backup skips it instead of copying it a second time."""
+    if not isinstance(record, dict):
+        return None
+    receipt = record.get("vdrive")
+    if not isinstance(receipt, dict) or not isinstance(receipt.get("path"), str):
+        return None
+    return receipt

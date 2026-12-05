@@ -85,8 +85,12 @@ const PRESETS = ["cinematic-3d", "anime-2d", "ink-wash", "custom"] as const;
 // A one-off episode may also be an illustrated explainer (narrator only, all stills); a series
 // runs the story prompts, which need a cast, so its forms keep the story presets. Each explainer
 // preset is planned, written and checked from its own series' prompts
-// (tools/video/automation/explainer-series.mjs EXPLAINER_VARIANTS).
-const REQUEST_PRESETS = ["cinematic-3d", "anime-2d", "ink-wash", "flat-explainer", "cute-cartoon", "cute-mystery", "custom"] as const;
+// (tools/video/automation/explainer-series.mjs EXPLAINER_VARIANTS). 奇聞檔案局 (cute-mystery) and
+// 原來如此事務所 (cute-cartoon) left the worker in 2026-12: they are made locally, pushed with
+// `npm run vdrive -- push-episode` and imported, and the API refuses a new request for them
+// (apps/api/app/video_automation/series.py WORKER_RETIRED_PRESETS). Old requests and series in
+// those presets keep their labels (presets.* in the messages).
+const REQUEST_PRESETS = ["cinematic-3d", "anime-2d", "ink-wash", "flat-explainer", "custom"] as const;
 const DRAMA_MINUTES = { min: 1, max: 8, default: 3 } as const;
 const EXPLAINER_MINUTES = { min: 8, max: 20, default: 10 } as const;
 /** The length a one-off request may ask for: every explainer preset runs 8 to 20 minutes. */

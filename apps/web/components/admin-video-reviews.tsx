@@ -39,11 +39,21 @@ import { videoDramasCopy } from "@/lib/video-dramas-copy";
 // episodes) is admin-video-series.tsx; this file holds the tutorial list, the video page and the tabs.
 export { REFRESH_MS, fileUrl };
 
+/**
+ * A video made outside the host worker: imported by `node tools/video/cli.mjs import` (its
+ * checklist carries `imported`) or pushed by hand (a review says `hand_pushed`), as 奇聞檔案局
+ * and 原來如此事務所 are since 2026-12. Only the worker answers a retry, so none is offered.
+ */
+export function madeOutsideWorker(project: Project): boolean {
+  return project.checklist.some((item) => item.key === "imported")
+    || project.reviews.some((review) => review.payload?.hand_pushed === true);
+}
+
 function RetryVideo({ project, canManage, onRequested }: { project: Project; canManage: boolean; onRequested: () => void }) {
   const t = useTranslations("admin.videoReviews");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  if (!isBlocked(project) || project.dropped_at) return null;
+  if (!isBlocked(project) || project.dropped_at || madeOutsideWorker(project)) return null;
   const pending = Boolean(project.retry_request_id && project.retry_request_id !== project.retry_acknowledged_id);
   const retry = async () => {
     setBusy(true);

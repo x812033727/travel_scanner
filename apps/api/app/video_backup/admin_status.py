@@ -22,7 +22,12 @@ from app.models import AdminAuditLog, VideoProject, VideoReview, VideoToolToken
 from app.problems import AppError
 from app.video_backup import admin_settings as backup_settings
 from app.video_backup.admin_settings import parse_time
-from app.video_backup.drive_links import BACKED_UP, drive_links, needs_drive_ids
+from app.video_backup.drive_links import (
+    BACKED_UP,
+    drive_links,
+    needs_drive_ids,
+    vdrive_receipt,
+)
 from app.video_backup.schemas import (
     BackupState,
     BackupView,
@@ -35,6 +40,7 @@ from app.video_backup.schemas import (
     ReportIn,
     ReviewPackage,
     StatusView,
+    VdriveReceiptIn,
     WorkerConfig,
     WorkerProbe,
     WorkerVideo,
@@ -150,6 +156,12 @@ def backup_view(
                 state = "stale"
                 if target.tier == "full" and copied_tier != "full":
                     missing.append("完整層級的 clips、keyframes、characters 等")
+    receipt = vdrive_receipt(record)
+    if receipt is not None and state != "off":
+        # Pushed to Drive by vdrive push-episode (SHA-256 checked, 0 differences) and imported:
+        # Drive holds it whatever the worker last said, and the worker no longer copies it.
+        state = "done"
+        missing = []
     queued_at = parse_time(record.get("queued_at"))
     folder_url, final_url = drive_links(record, target.folder)
     return BackupView(
@@ -177,6 +189,7 @@ def backup_view(
         and now - queued_at > timedelta(hours=OVERDUE_HOURS),
         drive_folder_url=folder_url,
         drive_final_url=final_url,
+        vdrive_path=receipt["path"] if receipt is not None else None,
     )
 
 
@@ -360,6 +373,7 @@ async def worker_config(session: AsyncSession) -> WorkerConfig:
     older = superseded_among(eligible)
     for project in eligible:
         target = _target(project, config, project.slug in older)
+        receipt = vdrive_receipt(project.backup)
         videos.append(
             WorkerVideo(
                 slug=project.slug,
@@ -374,8 +388,11 @@ async def worker_config(session: AsyncSession) -> WorkerConfig:
                 tier=target.tier,
                 expected=ExpectedParts(**expected_parts(project)),
                 backup=project.backup if isinstance(project.backup, dict) else None,
-                review_package=packages.get(project.id),
-                needs_drive_ids=needs_drive_ids(project.backup, target.folder),
+                # A video vdrive already put on Drive is neither fetched nor copied again.
+                review_package=packages.get(project.id) if receipt is None else None,
+                needs_drive_ids=receipt is None
+                and needs_drive_ids(project.backup, target.folder),
+                vdrive=receipt,
             )
         )
     return WorkerConfig(
@@ -521,6 +538,44 @@ async def record_drive_ids(
             "at": now.isoformat(),
         },
     }
+    await session.commit()
+    return backup_view(project, config, now, superseded)
+
+
+async def record_vdrive_receipt(
+    session: AsyncSession, tool: VideoToolToken, slug: str, payload: VdriveReceiptIn
+) -> BackupView:
+    """Where `vdrive push-episode` put a locally made video on Drive, sent by `import
+    --drive-path`. Kept in ``backup["vdrive"]``; from then on the worker's backup skips the
+    video (worker_config sends the receipt, backup.mjs leaves it alone), so the package is not
+    copied to Drive a second time."""
+    project = await _project(session, slug)
+    try:
+        path = normalise_path(payload.path)
+    except PathInvalid as error:
+        raise AppError(422, "video_backup_folder_invalid", str(error)) from None
+    row = await backup_settings.settings_row(session)
+    config = backup_settings.config_of(row)
+    superseded = await _superseded(session, project)
+    record = _record(project)
+    now = _now()
+    project.backup = {
+        **record,
+        "vdrive": {
+            "path": path,
+            "sums_sha256": payload.sums_sha256,
+            "files": payload.files,
+            "at": now.isoformat(),
+        },
+    }
+    session.add(
+        AdminAuditLog(
+            actor_user_id=tool.created_by_user_id,
+            action="video_backup_vdrive_recorded",
+            target=f"video_backup:{slug}",
+            metadata_json={"path": path, "sums_sha256": payload.sums_sha256},
+        )
+    )
     await session.commit()
     return backup_view(project, config, now, superseded)
 
