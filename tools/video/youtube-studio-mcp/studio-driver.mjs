@@ -525,38 +525,52 @@ export async function uploadDraft(
     }
   }
 
-  // 7. Playlists
+  // 7. Playlists (exact label match first + trusted click)
   if (metadata.playlists.length > 0) {
-    const openedPl = await cdp.evaluate(`(() => {
+    const plTrigPt = await cdp.evaluate(`(() => {
       ${DEEP_DOM_PRELUDE}
       const trigger = deepQuery("ytcp-video-metadata-playlists ytcp-text-dropdown-trigger") ||
         deepQuery("ytcp-video-metadata-playlists .dropdown-trigger");
-      return clickEl(trigger);
+      if (!trigger || !isVisible(trigger)) return null;
+      trigger.scrollIntoView({ block: "center" });
+      const r = trigger.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     })()`);
-    if (openedPl) {
-      await sleep(1000, signal);
+    if (plTrigPt) {
+      await cdp.clickPoint(plTrigPt.x, plTrigPt.y);
+      await sleep(1400, signal);
       for (const playlistName of metadata.playlists) {
-        const selected = await cdp.evaluate(`(() => {
+        const cbInfo = await cdp.evaluate(`(() => {
           ${DEEP_DOM_PRELUDE}
+          const dlg = deepQuery("ytcp-playlist-dialog");
+          if (!dlg) return null;
           const target = ${JSON.stringify(playlistName.toLowerCase())};
-          const items = deepQueryAll("ytcp-playlist-dialog ytcp-checkbox-group, ytcp-playlist-dialog li, ytcp-playlist-dialog ytcp-checkbox-lit")
-            .filter(isVisible);
-          const match = items.find((el) => textOf(el).toLowerCase().includes(target));
-          if (!match) return false;
-          const cb = deepQuery("ytcp-checkbox-lit, tp-yt-paper-checkbox, [role='checkbox']", match) || match;
-          if (cb.getAttribute("aria-checked") !== "true") clickEl(cb);
-          return true;
+          const cbs = deepQueryAll("ytcp-checkbox-lit", dlg).filter(isVisible);
+          const rowText = (cb) => textOf(cb.closest("li") || cb.parentElement).toLowerCase();
+          const cb = cbs.find((c) => rowText(c) === target) || cbs.find((c) => rowText(c).includes(target));
+          if (!cb) return null;
+          cb.scrollIntoView({ block: "center" });
+          const checked = Boolean(cb.checked || cb.hasAttribute("checked") || cb.getAttribute("aria-checked") === "true" || deepQuery("[aria-checked='true']", cb));
+          const r = cb.getBoundingClientRect();
+          return { checked, x: r.left + r.width / 2, y: r.top + r.height / 2 };
         })()`);
-        if (!selected) warnings.push(`Playlist "${playlistName}" not found in dialog.`);
-        await sleep(300, signal);
+        if (!cbInfo) {
+          warnings.push(`Playlist "${playlistName}" not found in dialog.`);
+        } else if (!cbInfo.checked) {
+          await cdp.clickPoint(cbInfo.x, cbInfo.y);
+          await sleep(450, signal);
+        }
       }
-      await cdp.evaluate(`(() => {
+      const donePt = await cdp.evaluate(`(() => {
         ${DEEP_DOM_PRELUDE}
         const done = deepQuery("ytcp-playlist-dialog ytcp-button.done-button") ||
           deepQueryAll("ytcp-playlist-dialog ytcp-button, ytcp-playlist-dialog button")
             .find((b) => isVisible(b) && /^(done|完成)$/i.test(textOf(b)));
-        return clickEl(done);
+        if (!done || !isVisible(done)) return null;
+        const r = done.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       })()`);
+      if (donePt) await cdp.clickPoint(donePt.x, donePt.y);
       await sleep(600, signal);
     } else {
       warnings.push("Playlist dropdown trigger not found.");
@@ -754,15 +768,38 @@ export async function uploadDraft(
     return textOf(progress) || null;
   })()`);
 
-  // 13. Select Draft Visibility (PRIVATE or UNLISTED only)
+  // 13. Select Draft Visibility (PRIVATE or UNLISTED only) via trusted click + verify aria-checked
   const visRadioName = metadata.draftVisibility === "private" ? "PRIVATE" : "UNLISTED";
-  const visOk = await cdp.evaluate(`(() => {
-    ${DEEP_DOM_PRELUDE}
-    const radio = deepQuery('tp-yt-paper-radio-button[name="${visRadioName}"]');
-    return clickEl(radio);
-  })()`);
-  if (!visOk) warnings.push(`Visibility radio "${visRadioName}" not found.`);
-  await sleep(600, signal);
+  let visChecked = false;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const radioPt = await cdp.evaluate(`(() => {
+      ${DEEP_DOM_PRELUDE}
+      const radio = deepQuery('tp-yt-paper-radio-button[name="${visRadioName}"]');
+      if (!radio || !isVisible(radio)) return null;
+      radio.scrollIntoView({ block: "center" });
+      const r = radio.getBoundingClientRect();
+      return {
+        x: r.left + r.width / 2,
+        y: r.top + r.height / 2,
+        checked: radio.getAttribute("aria-checked") === "true" || radio.hasAttribute("checked"),
+      };
+    })()`);
+    if (!radioPt) break;
+    if (radioPt.checked) {
+      visChecked = true;
+      break;
+    }
+    await cdp.clickPoint(radioPt.x, radioPt.y);
+    await sleep(600, signal);
+    visChecked = await cdp.evaluate(`(() => {
+      ${DEEP_DOM_PRELUDE}
+      const radio = deepQuery('tp-yt-paper-radio-button[name="${visRadioName}"]');
+      return Boolean(radio && (radio.getAttribute("aria-checked") === "true" || radio.hasAttribute("checked")));
+    })()`);
+    if (visChecked) break;
+  }
+  if (!visChecked) warnings.push(`Visibility radio "${visRadioName}" could not be verified checked.`);
+  await sleep(400, signal);
 
   // 14. Wait for video file transfer to finish before clicking Save
   let finalProgress = checksStatus;
@@ -794,7 +831,7 @@ export async function uploadDraft(
     await sleep(3000, signal);
   }
 
-  // 15. Click Save (#done-button) via trusted click
+  // 15. Click Save (#done-button) via trusted click and wait for upload dialog to close
   const donePt = await cdp.evaluate(`(() => {
     ${DEEP_DOM_PRELUDE}
     const btn = deepQuery("#done-button");
@@ -808,15 +845,47 @@ export async function uploadDraft(
   }
   await cdp.clickPoint(donePt.x, donePt.y);
 
-  await sleep(3500, signal);
-
-  // Dismiss post-save share dialog if present
-  await cdp.evaluate(`(() => {
-    ${DEEP_DOM_PRELUDE}
-    const closeBtn = deepQuery("ytcp-video-share-dialog #close-button") ||
-      deepQuery("ytcp-video-share-dialog ytcp-icon-button");
-    return clickEl(closeBtn);
-  })()`).catch(() => {});
+  // Wait up to 20s for upload dialog to finish saving and close (or show post-save share dialog)
+  let uploadDialogClosed = false;
+  for (let t = 0; t < 20; t += 1) {
+    await sleep(1000, signal);
+    const saveState = await cdp.evaluate(`(() => {
+      ${DEEP_DOM_PRELUDE}
+      const shareClose = deepQuery("ytcp-video-share-dialog #close-button") ||
+        deepQuery("ytcp-video-share-dialog ytcp-icon-button");
+      if (shareClose && isVisible(shareClose)) {
+        const r = shareClose.getBoundingClientRect();
+        return { shareClosePt: { x: r.left + r.width / 2, y: r.top + r.height / 2 } };
+      }
+      const confirmBtn = deepQueryAll("ytcp-confirmation-dialog ytcp-button, tp-yt-paper-dialog ytcp-button")
+        .find((b) => isVisible(b) && /仍要儲存|仍要發布|save anyway|publish anyway/i.test(textOf(b)));
+      const upDlg = document.querySelector("ytcp-uploads-dialog");
+      const innerDlg = upDlg ? deepQuery("tp-yt-paper-dialog", upDlg) : null;
+      return {
+        upOpen: Boolean(innerDlg && isVisible(innerDlg)),
+        confirmPt: confirmBtn
+          ? (() => { const r = confirmBtn.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()
+          : null,
+      };
+    })()`);
+    if (saveState.shareClosePt) {
+      await cdp.clickPoint(saveState.shareClosePt.x, saveState.shareClosePt.y);
+      await sleep(800, signal);
+      uploadDialogClosed = true;
+      break;
+    }
+    if (!saveState.upOpen) {
+      uploadDialogClosed = true;
+      break;
+    }
+    if (saveState.confirmPt) {
+      await cdp.clickPoint(saveState.confirmPt.x, saveState.confirmPt.y);
+      await sleep(1200, signal);
+    }
+  }
+  if (!uploadDialogClosed) {
+    warnings.push("Upload dialog did not close within 20s after clicking Save (#done-button).");
+  }
 
   return {
     ok: true,

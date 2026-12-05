@@ -356,6 +356,62 @@ export async function syncEditPage(
     }
   }
 
+  // 4b. Playlists (exact label match first + trusted click)
+  if (Array.isArray(bundle.playlists) && bundle.playlists.length > 0) {
+    const curPlText = await cdp.evaluate(`(() => {
+      ${FAST_DOM}
+      const trig = qAll("ytcp-video-metadata-playlists ytcp-text-dropdown-trigger")[0];
+      return trig ? textOf(trig) : null;
+    })()`);
+    const missingPls =
+      curPlText === null
+        ? []
+        : bundle.playlists.filter((pl) => !curPlText.toLowerCase().includes(pl.toLowerCase()));
+    if (missingPls.length > 0) {
+      await trustedClick(
+        cdp,
+        `qAll("ytcp-video-metadata-playlists ytcp-text-dropdown-trigger")[0]`,
+        "Playlists dropdown",
+        { signal },
+      );
+      await sleep(1600, signal);
+      for (const plName of missingPls) {
+        const cbInfo = await cdp.evaluate(`(() => {
+          ${FAST_DOM}
+          const dlg = qAll("ytcp-playlist-dialog")[0];
+          if (!dlg) return null;
+          const target = ${JSON.stringify(plName.toLowerCase())};
+          const cbs = qAll("ytcp-checkbox-lit", dlg).filter(isVis);
+          const rowText = (cb) => textOf(cb.closest("li") || cb.parentElement).toLowerCase();
+          const cb = cbs.find((c) => rowText(c) === target) || cbs.find((c) => rowText(c).includes(target));
+          if (!cb) return null;
+          cb.scrollIntoView({ block: "center" });
+          const checked = Boolean(cb.checked || cb.hasAttribute("checked") || cb.getAttribute("aria-checked") === "true" || qAll("[aria-checked='true']", cb)[0]);
+          const r = cb.getBoundingClientRect();
+          return { checked, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        })()`);
+        if (!cbInfo) {
+          warnings.push(`Playlist "${plName}" not found in /edit playlist dialog.`);
+        } else {
+          if (!cbInfo.checked) {
+            await cdp.clickPoint(cbInfo.x, cbInfo.y);
+            await sleep(500, signal);
+          }
+          actions.push(`set_playlist:${plName}`);
+        }
+      }
+      await trustedClick(
+        cdp,
+        `qAll("ytcp-playlist-dialog ytcp-button.done-button")[0] || qAll("ytcp-playlist-dialog ytcp-button, ytcp-playlist-dialog button").find(b => isVis(b) && /^(done|完成)$/i.test(textOf(b)))`,
+        "Playlists Done",
+        { signal },
+      ).catch(() => {});
+      await sleep(700, signal);
+    } else if (curPlText !== null) {
+      actions.push("playlists_already_set");
+    }
+  }
+
   // 5. Save button if enabled
   const saveEnabled = await cdp.evaluate(`(() => {
     ${FAST_DOM}
@@ -377,7 +433,126 @@ export async function syncEditPage(
     actions.push("saved_edit_page");
   }
 
+  // 6. End Screen (optional idempotent import from template video on /edit)
+  const endScreenQuery = bundle.endScreenSourceVideo || null;
+  if (endScreenQuery) {
+    try {
+      const esRes = await syncEndScreenOnEditPage(cdp, { sourceVideoQuery: endScreenQuery, signal });
+      if (esRes?.action) actions.push(esRes.action);
+      if (esRes?.warning) warnings.push(esRes.warning);
+    } catch (err) {
+      warnings.push(`End screen sync failed: ${err?.message || String(err)}`);
+    }
+  }
+
   return { ok: true, videoId, actions, warnings };
+}
+
+/**
+ * Idempotently imports an End Screen layout from a template video on `/video/<id>/edit`.
+ * Skips cleanly when both "Best for viewer" and "Most recent upload" elements already exist.
+ */
+async function syncEndScreenOnEditPage(cdp, { sourceVideoQuery, signal = null } = {}) {
+  const hasLink = await cdp.evaluate(`(() => {
+    ${FAST_DOM}
+    const link = qAll("#endscreen-editor-link")[0];
+    return Boolean(link && isVis(link));
+  })()`);
+  if (!hasLink) return { warning: "End screen editor link (#endscreen-editor-link) not visible." };
+
+  await trustedClick(cdp, `qAll("#endscreen-editor-link")[0]`, "End screen editor link", { signal });
+  await sleep(2800, signal);
+
+  const existing = await cdp.evaluate(`(() => {
+    ${FAST_DOM}
+    const modal = qAll("ytve-endscreen-modal")[0] || qAll("ytve-editor")[0];
+    if (!modal) return null;
+    const txt = textOf(modal);
+    const hasBest = /最符合觀眾喜好|best for viewer/i.test(txt);
+    const hasRecent = /最新上傳的影片|most recent upload/i.test(txt);
+    const discard = qAll("#discard-button", modal)[0];
+    const r = discard && isVis(discard) ? discard.getBoundingClientRect() : null;
+    return { hasBest, hasRecent, discardPt: r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null };
+  })()`);
+  if (!existing) return { warning: "End screen modal did not open." };
+
+  if (existing.hasBest && existing.hasRecent) {
+    if (existing.discardPt) {
+      await cdp.clickPoint(existing.discardPt.x, existing.discardPt.y);
+      await sleep(700, signal);
+    }
+    return { action: "endscreen_already_set" };
+  }
+
+  await trustedClick(
+    cdp,
+    `qAll("#import-endscreen-from-video-button")[0]`,
+    "Import end screen from video",
+    { signal },
+  );
+  await sleep(2200, signal);
+
+  const findTemplateCard = () =>
+    cdp.evaluate(`(() => {
+      ${FAST_DOM}
+      const needle = ${JSON.stringify(String(sourceVideoQuery).toLowerCase())};
+      const cards = qAll("ytcp-entity-card, ytcp-video-pick-dialog-video-card, [class*='video-card']").filter(isVis);
+      const hit = cards.find((c) => textOf(c).toLowerCase().includes(needle));
+      if (!hit) return null;
+      const r = hit.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    })()`);
+
+  let cardPt = await findTemplateCard();
+  if (!cardPt) {
+    const inpPt = await cdp.evaluate(`(() => {
+      ${FAST_DOM}
+      const inp = qAll("input").filter(isVis).find((x) => /搜尋你的影片|search your videos/i.test(x.placeholder || ""));
+      if (!inp) return null;
+      const r = inp.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    })()`);
+    if (inpPt) {
+      await cdp.clickPoint(inpPt.x, inpPt.y);
+      await sleep(300, signal);
+      await cdp.insertText(String(sourceVideoQuery));
+      await sleep(2400, signal);
+      cardPt = await findTemplateCard();
+    }
+  }
+  if (!cardPt) {
+    await cdp.pressKey("Escape", { code: "Escape", windowsVirtualKeyCode: 27 }).catch(() => {});
+    return { warning: `End screen template video matching "${sourceVideoQuery}" not found.` };
+  }
+
+  await cdp.clickPoint(cardPt.x, cardPt.y);
+  await sleep(2500, signal);
+
+  const savePt = await cdp.evaluate(`(() => {
+    ${FAST_DOM}
+    const modal = qAll("ytve-endscreen-modal")[0] || qAll("ytve-editor")[0];
+    const btn = modal ? qAll("#save-button", modal)[0] : null;
+    if (!btn || !isVis(btn) || isDisabled(btn)) return null;
+    const r = btn.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  })()`);
+  if (!savePt) {
+    await cdp.pressKey("Escape", { code: "Escape", windowsVirtualKeyCode: 27 }).catch(() => {});
+    return { warning: "End screen Save button was not enabled after importing template." };
+  }
+
+  await cdp.clickPoint(savePt.x, savePt.y);
+  await sleep(1400, signal);
+  await waitForCondition(
+    () =>
+      cdp.evaluate(`(() => {
+        ${FAST_DOM}
+        const btn = qAll("ytve-endscreen-modal #save-button")[0];
+        return !btn || !isVis(btn);
+      })()`),
+    { timeoutMs: 20_000, label: "End screen modal close", signal },
+  ).catch(() => {});
+  return { action: "saved_endscreen" };
 }
 
 /**
@@ -555,7 +730,11 @@ async function commitLanguageDialogUpdate(cdp, { waitForUrlSubstring = null, tim
  * Live-verified subtitle upload flow inside the Captions Editor dialog:
  *   "上傳檔案" -> "包含時間碼" + "繼續" -> Page.fileChooserOpened -> "發布"
  */
-async function uploadSubtitleInCaptionsDialog(cdp, srtPath, { tag = "sub", signal = null } = {}) {
+async function uploadSubtitleInCaptionsDialog(
+  cdp,
+  srtPath,
+  { tag = "sub", waitForEditorOpenMs = 12_000, signal = null } = {},
+) {
   // Wait for captions dialog OR timing dialog to appear
   await waitForCondition(
     () =>
@@ -632,18 +811,33 @@ async function uploadSubtitleInCaptionsDialog(cdp, srtPath, { tag = "sub", signa
     },
   );
 
-  // Wait for top-right "發布" (#publish-button) to become enabled, OR check if default-language upload auto-closed!
+  // Wait for top-right "發布" (#publish-button) to become enabled.
+  // NOTE: For default-language uploads triggered via `#upload-default-language-button`,
+  // the small timing picker closes and the full captions editor modal opens ~2-4s later.
+  // Wait up to `waitForEditorOpenMs` before concluding the dialog auto-closed so we never
+  // miss clicking "發布" (which would leave zh-TW CC stuck in draft!).
   await sleep(1500, signal);
+  const waitStartedAt = Date.now();
+  let sawEditorOpen = false;
   const pubReady = await waitForCondition(
-    () =>
-      cdp.evaluate(`(() => {
+    async () => {
+      const probe = await cdp.evaluate(`(() => {
         ${FAST_DOM}
         const dlg = getOpenCaptionsDialog();
-        if (!dlg) return "auto_closed";
+        if (!dlg) return { open: false, ready: false };
         const b = Array.from(dlg.querySelectorAll("ytcp-button")).find(x => isVis(x) && /^(發布|publish)$/i.test(textOf(x)) && !isDisabled(x));
-        return b ? "ready" : false;
-      })()`),
-    { timeoutMs: 30_000, label: `captions Publish button (${tag})`, signal },
+        return { open: true, ready: Boolean(b) };
+      })()`);
+      if (probe.open) {
+        sawEditorOpen = true;
+        return probe.ready ? "ready" : false;
+      }
+      if (sawEditorOpen || Date.now() - waitStartedAt >= waitForEditorOpenMs) {
+        return "auto_closed";
+      }
+      return false;
+    },
+    { timeoutMs: 35_000, label: `captions Publish button (${tag})`, signal },
   );
 
   if (pubReady === "ready") {
@@ -917,10 +1111,47 @@ export async function syncTranslations(
     if (state.hasUploadDefaultButton) {
       try {
         await trustedClick(cdp, `document.querySelector("#upload-default-language-button")`, "Upload default language subtitle", { signal });
-        report.defaultSubtitle = await uploadSubtitleInCaptionsDialog(cdp, bundle.defaultSubtitlePath, {
+        const defRes = await uploadSubtitleInCaptionsDialog(cdp, bundle.defaultSubtitlePath, {
           tag: bundle.defaultLanguage,
+          waitForEditorOpenMs: 12_000,
           signal,
         });
+        // Safety fallback: if Studio saved the uploaded default .srt as a draft without opening
+        // the editor automatically, open "編輯字幕" and click "發布" so default CC is live.
+        if (defRes.mode === "auto_closed") {
+          const hasEdit = await cdp.evaluate(`(() => { ${FAST_DOM} const b = document.querySelector("#m2-editor-button"); return Boolean(b && isVis(b)); })()`);
+          if (hasEdit) {
+            await trustedClick(cdp, `document.querySelector("#m2-editor-button")`, "Edit default language subtitle", { signal });
+            const ready = await waitForCondition(
+              () =>
+                cdp.evaluate(`(() => {
+                  ${FAST_DOM}
+                  const dlg = getOpenCaptionsDialog();
+                  if (!dlg) return false;
+                  const cues = qAll("textarea, ytve-timedtext-caption-row, .caption-row", dlg).length;
+                  const pub = Array.from(dlg.querySelectorAll("ytcp-button")).find(x => isVis(x) && /^(發布|publish)$/i.test(textOf(x)) && !isDisabled(x));
+                  return cues > 0 && Boolean(pub);
+                })()`),
+              { timeoutMs: 15_000, label: "default subtitle editor cues & Publish", signal },
+            ).catch(() => false);
+            if (ready) {
+              await trustedClick(
+                cdp,
+                `(() => { const dlg = getOpenCaptionsDialog(); return dlg && Array.from(dlg.querySelectorAll("ytcp-button")).find(x => isVis(x) && /^(發布|publish)$/i.test(textOf(x)) && !isDisabled(x)); })()`,
+                `Default Captions Publish (${bundle.defaultLanguage})`,
+                { signal },
+              );
+              await waitForCondition(
+                () => cdp.evaluate(`(() => { ${FAST_DOM} return !getOpenCaptionsDialog(); })()`),
+                { timeoutMs: 25_000, label: "default subtitle editor close", signal },
+              ).catch(() => {});
+              defRes.mode = "published_via_editor";
+            } else {
+              await cdp.pressKey("Escape", { code: "Escape", windowsVirtualKeyCode: 27 }).catch(() => {});
+            }
+          }
+        }
+        report.defaultSubtitle = defRes;
       } catch (err) {
         report.defaultSubtitle = { ok: false, error: err?.message || String(err) };
         if (runtimeHome) {
