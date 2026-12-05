@@ -32,6 +32,8 @@ scope:
   - apps/web/components/admin-video-explainer-family.test.tsx
   - apps/web/components/admin-video-request-image-model.test.tsx
   - apps/web/app/api/video/automation/backup
+  - docs/videos/long-form/review.json
+  - docs/videos/long-form/review.md
 ---
 
 # Retire worker explainer presets
