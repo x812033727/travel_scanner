@@ -179,3 +179,52 @@ test("agent entrypoints and curio-episode skill point to Google Drive SSOT (_STA
     assert.match(text, /npm run vdrive -- pull-rules/, `${rel} must document npm run vdrive -- pull-rules`);
   }
 });
+
+// Rule and lesson files whose only source is Google Drive `_規則/` (2026-12-06). The repo keeps a
+// pointer stub at each path so old links still land somewhere; PR #2248 edited these repo copies
+// instead of Drive, and the two drifted apart. Each stub must stay short and name its Drive file.
+const DRIVE_ONLY_STUBS = {
+  "docs/videos/explainer-series/FLOW-PRODUCTION-RULES.md": "解說系列共用/FLOW-PRODUCTION-RULES.md",
+  "docs/videos/explainer-series/README.md": "解說系列共用/README.md",
+  "docs/videos/history-curiosity/CURIO-FLOW-CHECKLIST.md": "奇聞檔案局/CURIO-FLOW-CHECKLIST.md",
+  "docs/videos/history-curiosity/README.md": "奇聞檔案局/README.md",
+  "docs/videos/history-curiosity/look.md": "奇聞檔案局/look.md",
+  "docs/videos/lessons/curio.md": "奇聞檔案局/curio-lessons.md",
+  "docs/videos/lessons/explainer.md": "解說系列共用/explainer-lessons.md",
+  "docs/videos/lessons/shared.md": "通用/shared-lessons.md",
+  "docs/videos/lessons/shorts.md": "短劇與漫劇/shorts-lessons.md",
+  "docs/videos/lessons/sothatswhy.md": "原來如此事務所/sothatswhy-lessons.md",
+  "docs/videos/lessons/tai-nainai.md": "短劇與漫劇/tai-nainai-lessons.md",
+  "docs/videos/lessons/zhong-tian-qu-qi.md": "短劇與漫劇/zhong-tian-qu-qi-lessons.md",
+  "docs/videos/lessons/zhong-tian-qu-qi-r2.md": "種田娶妻打天下（真人版）/zhongtian-live-lessons.md",
+  "docs/videos/so-thats-why/CURRENT.md": "原來如此事務所/CURRENT.md",
+  "docs/videos/so-thats-why/look.md": "原來如此事務所/look.md",
+  "docs/videos/so-thats-why/thumbnails.md": "原來如此事務所/thumbnails.md",
+  "docs/videos/so-thats-why/series-sheets/README.md": "原來如此事務所/series-sheets-README.md",
+  "docs/videos/so-thats-why/dialogue-pilot-20261103/README.md": "原來如此事務所/dialogue-pilot-README.md",
+};
+const MAX_STUB_BYTES = 1024;
+
+test("Drive-only rule and lesson files stay pointer stubs (rules live in Drive _規則/)", () => {
+  for (const [rel, driveRel] of Object.entries(DRIVE_ONLY_STUBS)) {
+    const text = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    const bytes = Buffer.byteLength(text, "utf8");
+    const body = text.split("\n").filter((line) => line.trim() && !line.startsWith("# "));
+    const hint = `${rel} is a pointer to Drive _規則/${driveRel}; edit the rule there with \`npm run vdrive -- push-rule\`, not in the repo.`;
+    assert.ok(bytes <= MAX_STUB_BYTES, `${hint} (${bytes} bytes > ${MAX_STUB_BYTES})`);
+    assert.equal(body.length, 1, `${hint} (expected one line under the title, found ${body.length})`);
+    assert.ok(text.includes(`AI/備份/AI劇/_規則/${driveRel}`), `${hint} (stub must name its Drive path)`);
+    assert.match(text, /npm run vdrive -- (pull-rules|push-rule)/, hint);
+  }
+});
+
+test("docs/videos/lessons/ holds only Drive pointer stubs", () => {
+  const extra = trackedDocsVideos().filter(
+    (file) => file.startsWith("docs/videos/lessons/") && !(file in DRIVE_ONLY_STUBS),
+  );
+  assert.deepEqual(extra, [], "New lessons go to Drive _規則/ with `npm run vdrive -- push-rule`, not docs/videos/lessons/.");
+});
+
+test("docs/videos/rules-sync (repo -> Drive push) stays retired", () => {
+  assert.equal(fs.existsSync(path.join(ROOT, "docs", "videos", "rules-sync")), false);
+});

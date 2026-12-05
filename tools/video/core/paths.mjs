@@ -12,7 +12,21 @@ export const WORKDIR_ENV = "VIDEO_WORKDIR";
 export const videosDir = (root = ROOT) => path.join(root, "docs", "videos");
 export const docDir = (slug, root = ROOT) => path.join(videosDir(root), slug);
 export const videoFile = (slug, root = ROOT) => path.join(docDir(slug, root), "video.json");
-export const lexiconFile = (root = ROOT) => path.join(videosDir(root), "lexicon.json");
+export const LEXICON_ENV = "VIDEO_LEXICON";
+/** Where `npm run vdrive -- pull-rules` leaves the Drive pronunciation lexicon (`_規則/通用/lexicon.json`). */
+export const driveLexiconFile = (root = ROOT) => path.join(root, ".cache", "video-drive", "rules", "_規則", "通用", "lexicon.json");
+/** The repository seed, kept for CI and machines that have not pulled the Drive rules. */
+export const repoLexiconFile = (root = ROOT) => path.join(videosDir(root), "lexicon.json");
+
+/**
+ * The shared pronunciation lexicon. Google Drive `_規則/通用/lexicon.json` is its source of truth
+ * (Route B), so: VIDEO_LEXICON when set, else the pulled Drive copy when present, else the repo seed.
+ */
+export function lexiconFile(root = ROOT, { env = process.env, exists = existsSync } = {}) {
+  if (env[LEXICON_ENV]) return path.resolve(env[LEXICON_ENV]);
+  const pulled = driveLexiconFile(root);
+  return exists(pulled) ? pulled : repoLexiconFile(root);
+}
 export const contentPackFile = (slug, root = ROOT) => path.join(root, "apps", "api", "app", "guides", "content", `${slug}.json`);
 
 export class UsageError extends Error {}

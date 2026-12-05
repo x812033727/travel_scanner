@@ -178,3 +178,30 @@ for (const [platform, code] of [["linux", "EPERM"], ["darwin", "EBUSY"], ["win32
     assert.equal(readFileSync(file, "utf8"), OLD);
   });
 }
+
+test("lexiconFile prefers VIDEO_LEXICON, then the pulled Drive copy, then the repo seed", async () => {
+  const { lexiconFile, driveLexiconFile, repoLexiconFile } = await import("./paths.mjs");
+  const { mkdirSync } = await import("node:fs");
+  const root = tempDir("video-lexicon-root-");
+  assert.equal(lexiconFile(root, { env: {} }), path.join(root, "docs", "videos", "lexicon.json"));
+  assert.equal(lexiconFile(root, { env: {} }), repoLexiconFile(root));
+
+  const pulled = driveLexiconFile(root);
+  assert.equal(pulled, path.join(root, ".cache", "video-drive", "rules", "_規則", "通用", "lexicon.json"));
+  mkdirSync(path.dirname(pulled), { recursive: true });
+  writeFileSync(pulled, '{"schema_version":1,"terms":{}}');
+  assert.equal(lexiconFile(root, { env: {} }), pulled);
+
+  const override = path.join(tempDir("video-lexicon-env-"), "lexicon.json");
+  assert.equal(lexiconFile(root, { env: { VIDEO_LEXICON: override } }), override);
+  assert.equal(lexiconFile(root, { env: { VIDEO_LEXICON: "" } }), pulled, "an empty VIDEO_LEXICON is unset");
+});
+
+test("lexiconFile reads the environment by default", async () => {
+  const { lexiconFile } = await import("./paths.mjs");
+  const saved = process.env.VIDEO_LEXICON;
+  const override = path.join(tempDir("video-lexicon-env-"), "custom.json");
+  process.env.VIDEO_LEXICON = override;
+  try { assert.equal(lexiconFile(tempDir("video-lexicon-root-")), override); }
+  finally { if (saved === undefined) delete process.env.VIDEO_LEXICON; else process.env.VIDEO_LEXICON = saved; }
+});

@@ -118,7 +118,7 @@ the owner's Google account can read every dump. The plan's `crypt` remote and ow
 
 rclone is not installed on the host: it runs from `travel-scanner-video-worker:local` with
 `/etc/travel-scanner/rclone-videos` mounted read-only (copied inside the container, because
-rclone rewrites the token on refresh), like `docs/videos/rules-sync/sync.mjs`. A run Drive
+rclone rewrites the token on refresh). A run Drive
 already has is skipped, so a night the upload missed is taken the next day. The settings are the
 `OFFSITE_*` lines in `backup.env`; an empty `OFFSITE_REMOTE` turns it off.
 

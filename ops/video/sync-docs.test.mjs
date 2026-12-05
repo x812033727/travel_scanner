@@ -7,7 +7,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { syncDocs } from "./sync-docs.mjs";
+import { DRIVE_LEXICON_PATH, fetchDriveLexicon, syncDocs } from "./sync-docs.mjs";
 
 const cli = fileURLToPath(new URL("./sync-docs.mjs", import.meta.url));
 
@@ -294,4 +294,71 @@ test("the startup CLI syncs explicit paths and exits nonzero when the seed is mi
   assert.notEqual(failed.status, 0);
   assert.ok(failed.stderr.trim(), "startup failure includes a diagnostic");
   assert.deepEqual(await tree(target), before);
+});
+
+const lexiconJson = (terms) => `${JSON.stringify({ schema_version: 1, terms }, null, 2)}\n`;
+
+test("a Drive lexicon is merged over the volume's: Drive readings win, worker-only terms stay", async (t) => {
+  const { seed, target } = await fixture(t);
+  await put(seed, "lexicon.json", lexiconJson({ seed: null }));
+  await put(target, "lexicon.json", lexiconJson({ AI: "A I", WorkerOnly: "沃克" }));
+  syncDocs(seed, target, { driveLexicon: { schema_version: 1, terms: { AI: "A.I.", Gemini: "傑米奈" } } });
+  assert.deepEqual(JSON.parse(await readFile(path.join(target, "lexicon.json"), "utf8")), {
+    schema_version: 1, terms: { AI: "A.I.", WorkerOnly: "沃克", Gemini: "傑米奈" },
+  });
+  assert.deepEqual(Object.keys(await tree(target)), ["lexicon.json"], "no staging file is left behind");
+});
+
+test("a Drive lexicon also replaces a fresh seed copy, and a malformed one is refused", async (t) => {
+  const { seed, target } = await fixture(t);
+  await put(seed, "lexicon.json", lexiconJson({ seed: null }));
+  syncDocs(seed, target, { driveLexicon: { schema_version: 1, terms: { Drive: null } } });
+  assert.deepEqual(JSON.parse(await readFile(path.join(target, "lexicon.json"), "utf8")).terms, { seed: null, Drive: null });
+  assert.throws(() => syncDocs(seed, target, { driveLexicon: { schema_version: 1, terms: { bad: 3 } } }), /Drive lexicon/);
+});
+
+test("without a Drive lexicon the seed behaviour is unchanged", async (t) => {
+  const { seed, target } = await fixture(t);
+  await put(seed, "lexicon.json", lexiconJson({ seed: null }));
+  syncDocs(seed, target);
+  assert.deepEqual(await tree(target), await tree(seed));
+});
+
+test("fetchDriveLexicon reads the rules lexicon through a private copy of the backup remote", async (t) => {
+  const { root } = await fixture(t);
+  const conf = path.join(root, "rclone.conf");
+  await writeFile(conf, "[videobackup]\ntype = drive\n");
+  const calls = [];
+  const run = (command, args) => {
+    calls.push({ command, args, config: args[args.indexOf("--config") + 1] });
+    return { status: 0, stdout: `﻿${lexiconJson({ Claude: null })}`, stderr: "" };
+  };
+  const result = fetchDriveLexicon({ env: { VIDEO_BACKUP_RCLONE_CONFIG: conf }, run, tmp: root });
+  assert.deepEqual(result, { lexicon: { schema_version: 1, terms: { Claude: null } } });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].command, "rclone");
+  assert.deepEqual(calls[0].args.slice(0, 2), ["cat", `videobackup:${DRIVE_LEXICON_PATH}`]);
+  assert.notEqual(calls[0].config, conf, "rclone never writes the mounted config");
+  assert.deepEqual((await readdir(root)).filter((name) => name.startsWith("video-lexicon-")), [], "the private copy is removed");
+
+  const custom = fetchDriveLexicon({ env: { VIDEO_BACKUP_RCLONE_CONFIG: conf, VIDEO_BACKUP_REMOTE: "other" }, run, tmp: root });
+  assert.ok(custom.lexicon);
+  assert.equal(calls[1].args[1], `other:${DRIVE_LEXICON_PATH}`);
+});
+
+test("fetchDriveLexicon reports, never throws, when Drive is unavailable", async (t) => {
+  const { root } = await fixture(t);
+  const conf = path.join(root, "rclone.conf");
+  await writeFile(conf, "[videobackup]\n");
+  const env = { VIDEO_BACKUP_RCLONE_CONFIG: conf };
+  assert.match(fetchDriveLexicon({ env: {} }).problem, /VIDEO_BACKUP_RCLONE_CONFIG/);
+  assert.match(fetchDriveLexicon({ env: { VIDEO_BACKUP_RCLONE_CONFIG: path.join(root, "none") } }).problem, /no rclone config/);
+  const failing = () => ({ status: 3, stdout: "", stderr: "NOTICE: x\nERROR: directory not found\n" });
+  assert.match(fetchDriveLexicon({ env, run: failing, tmp: root }).problem, /directory not found/);
+  const missing = () => ({ error: new Error("spawn rclone ENOENT") });
+  assert.match(fetchDriveLexicon({ env, run: missing, tmp: root }).problem, /ENOENT/);
+  const garbage = () => ({ status: 0, stdout: "<html>", stderr: "" });
+  assert.match(fetchDriveLexicon({ env, run: garbage, tmp: root }).problem, /not JSON/);
+  const wrong = () => ({ status: 0, stdout: JSON.stringify({ terms: {} }), stderr: "" });
+  assert.match(fetchDriveLexicon({ env, run: wrong, tmp: root }).problem, /schema_version/);
 });

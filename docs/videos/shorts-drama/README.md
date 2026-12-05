@@ -2,7 +2,7 @@
 
 每一部無語音（零台詞）Shorts 短劇都適用的共用規則、分鏡與審劇本規範、成片品管流程與教訓。各系列自己的角色設定、固定笑點公式與集數規劃放在 [`series/`](series/) 底下的個別區；做過的集數學到的跨系列與單系列教訓統一放在 [`../lessons/shorts.md`](../lessons/shorts.md)。
 
-這整個資料夾與 [`../lessons/shorts.md`](../lessons/shorts.md) 會由 [`../rules-sync/`](../rules-sync/README.md) 每小時自動同步到雲端硬碟 `AI/備份/AI劇/_共用規則/`、`AI劇/Shorts/_規則與教訓/` 與各系列的 `_規則與教訓/`。**正本只有這份 repo**，改規則或補教訓一律改在 repo。
+**規則與教訓的正本在 Google 雲端硬碟 `AI/備份/AI劇/_規則/短劇與漫劇/`**（`shorts-README.md`、`shorts-WRITING.md`、`shorts-REVIEW.md`、`shorts-PRODUCTION-ROUTES.md`、`shorts-lessons.md`），開工前 `npm run vdrive -- pull-rules shorts`，改規則用 `npm run vdrive -- push-rule`。舊的 repo→雲端每小時同步（`docs/videos/rules-sync`）已在 2026-12-06 移除；這個資料夾的 `.md` 可能比雲端舊，兩邊不同時以雲端為準。
 
 | 檔案 | 內容 |
 | --- | --- |
@@ -23,7 +23,7 @@
 | **《網美小豬》** | `influencer-piglet` | 粉紅小豬粉粉 × 水豚男友 | 1.2 秒唯美網美照 → **拉遠揭曉超陽春假景＋苦力水豚男友** → 成品照破綻或男友失誤反轉 | [`series/influencer-piglet.md`](series/influencer-piglet.md) |
 | **《社畜地獄》** | `shechu-hell` | 黃金獵犬員工阿金 × 胖橘貓老闆喵總 | 狗員工想做正常上班事 → **貓老闆用貓的天性搗亂**（推東西下桌、追紅點、躲紙箱、睡鍵盤）→ 無奈定格 | [`series/shechu-hell.md`](series/shechu-hell.md) |
 
-新增一個零台詞 Shorts 系列時：複製 [`series/_template.md`](series/_template.md) 為 `series/<series-slug>.md`，寫明角色定妝錨點、固定五拍公式、專屬 AI 避險與前三支試片分鏡，並登記進上表、[`preflight.mjs`](preflight.mjs) 與 [`../rules-sync/manifest.tsv`](../rules-sync/manifest.tsv)。
+新增一個零台詞 Shorts 系列時：複製 [`series/_template.md`](series/_template.md) 為 `series/<series-slug>.md`，寫明角色定妝錨點、固定五拍公式、專屬 AI 避險與前三支試片分鏡，並登記進上表 與 [`preflight.mjs`](preflight.mjs)，系列規則推到雲端 `_規則/短劇與漫劇/`（`npm run vdrive -- push-rule`）。
 
 ---
 
