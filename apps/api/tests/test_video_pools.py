@@ -20,7 +20,7 @@ from app.i18n import ERROR_DETAILS
 from app.models import User
 from app.problems import AppError, app_error_handler
 from app.video_pools import catalog
-from app.video_pools.router import router
+from app.video_pools.router import current_bundle, router
 from app.video_pools.schemas import (
     CorePage,
     EpisodePage,
@@ -50,6 +50,9 @@ def _app(role: str | None = "viewer", *, authenticated: bool = True) -> FastAPI:
         yield mock
 
     application.dependency_overrides[get_session] = session
+    # The image's bundle, as the API serves it until the worker reports one from Drive
+    # (test_video_pool_sync.py covers that path).
+    application.dependency_overrides[current_bundle] = catalog.load_bundle
     if authenticated:
         user = User(id=uuid4(), email="pools-reader@example.com", password_hash="unused")
         user.__dict__["_admin_roles_cache"] = frozenset({role} if role else ())

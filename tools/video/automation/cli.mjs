@@ -13,7 +13,8 @@
 import { parseArgs } from "node:util";
 
 import { resolveWorkBase, ROOT, stopRequested, UsageError } from "../core/paths.mjs";
-import { backupRound } from "./backup.mjs";
+import { syncRound } from "../pool-admin/sync.mjs";
+import { backupRound, CONFIG_ENV } from "./backup.mjs";
 import { branchMirrorRound, mirrorOn } from "./branch-mirror.mjs";
 import { restoreVideo } from "./restore.mjs";
 import { AutomationError, automationClient } from "./client.mjs";
@@ -68,11 +69,30 @@ export async function backupAfterRound(ctx, { mirror = true } = {}) {
   try {
     const { lines, gate } = await backupRound(ctx, { client: ctx.backupClient, rclone: ctx.backupRclone });
     for (const line of lines) ctx.stdout.write(`${line}\n`);
+    await poolSyncAfterBackup(ctx);
     if (mirror) await branchMirrorAfterBackup(ctx);
     return gate;
   } catch (error) {
     ctx.stdout.write(`backup: stopped by an error (${error.message}); the tidy keeps every video on YouTube\n`);
     return { unknown: error.message };
+  }
+}
+
+/**
+ * The admin's topic pools read from Google Drive after the backup (pool-admin/sync.mjs; owner,
+ * 2026-12-06), so the pools tab follows Drive within a round, or BACKUP_EVERY_MS in a long one.
+ * Only where the backup's rclone file is set (the host's worker), or `ctx.poolSync` in the tests.
+ * It only reads Drive and never stops the worker; a STOP file skips it like the backup.
+ */
+export async function poolSyncAfterBackup(ctx) {
+  const round = ctx.poolSync ?? (ctx.env?.[CONFIG_ENV] ? syncRound : null);
+  if (!round) return;
+  try {
+    if (stopRequested(resolveWorkBase({ env: ctx.env, root: ctx.root, home: ctx.home }))) return;
+    const { lines } = await round(ctx);
+    for (const line of lines) ctx.stdout.write(`${line}\n`);
+  } catch (error) {
+    ctx.stdout.write(`pool sync: stopped by an error (${error.message})\n`);
   }
 }
 
