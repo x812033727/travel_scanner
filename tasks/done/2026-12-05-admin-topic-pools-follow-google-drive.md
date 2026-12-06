@@ -1,13 +1,13 @@
 ---
 id: 2026-12-05-admin-topic-pools-follow-google-drive
 title: Admin topic pools follow Google Drive
-status: review
+status: done
 priority: P2
 area: api
 owner: claude-opus-5-5
 claimed_at: 2026-12-05T17:31:10Z
 created_at: 2026-12-05T16:38:11Z
-completed_at:
+completed_at: 2026-12-06T06:57:36Z
 branch: claude/backend-pool-sync-plan-535036
 depends_on: []
 scope:
@@ -40,7 +40,7 @@ topics (`2026-12-03-curio-3178`) and 原來如此 10,583, while the admin showed
 - [x] The pools tab says where its data came from, when Drive was last read, the last error, and
       has a 「立即從雲端同步」 button (`content.manage`).
 - [x] The worker reads Drive every round without anyone running anything (after each backup).
-- [ ] After deploy, the admin shows 3,178 / 10,583 (or newer) within about 10 minutes.
+- [x] After deploy, the admin shows 3,178 / 10,583 (or newer) within about 10 minutes.
 
 ## Steps
 
@@ -50,7 +50,7 @@ topics (`2026-12-03-curio-3178`) and 原來如此 10,583, while the admin showed
 - [x] Sync row and button in `admin-video-pools.tsx`, copy in five locales.
 - [x] Call `syncRound` from `backupAfterRound` in `tools/video/automation/cli.mjs`
       (`poolSyncAfterBackup`: only where `VIDEO_BACKUP_RCLONE_CONFIG` is set; skipped on STOP).
-- [ ] Deploy, then check the pools tab.
+- [x] Deploy, then check the pools tab.
 
 ## How to verify
 
@@ -63,6 +63,8 @@ docker compose exec video-worker node tools/video/pool-admin/sync.mjs --dry-run
 ```
 
 ## Notes
+
+- 2026-12-06 done: #2255 merged (db4f03ef9) and deployed in 28e6d1e34 (migration 0151 applied). The video worker first crash-looped on an unreadable rclone.conf (fixed by `chmod 640` with the owner's OK, and #2256 so it cannot stop the worker again). Its first round sent curio `2026-12-05-curio-3208` (3,208 selected) and so-thats-why `2026-11-26-pool-9071` (10,583 selected), checked against the Drive files. Review fixes before merge: bundles parsed off the event loop, merged-bundle size cap, first-row race, a "sync now" made during a round kept for the next one.
 
 - Drive layout (2026-12-06): `AI劇/奇聞檔案局/_共用/製作檔/題庫-奇聞檔案局-latest/admin-bundle/pools.json`
   and `AI劇/原來如此事務所/_共用/製作檔/題庫-原來如此事務所-latest/pools.json`. Each file holds both

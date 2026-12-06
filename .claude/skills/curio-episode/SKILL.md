@@ -51,11 +51,36 @@ npm run vdrive -- status                 # 確認偵測到的雲端後端（本�
      --path "<9大分類>/<代碼>/製作檔/<slug>" \
      --from work/video-episodes/<slug>
    ```
-2. **推上網站後台審核與上架**：
+2. **推上網站後台審核與上架**（`--drive-path` 填 `push-episode` 印出的雲端資料夾，例如 `奇聞檔案局/H/H14/製作檔/curio-h14`）：
    ```bash
-   node tools/video/cli.mjs import --from <import_pkg>
+   node tools/video/cli.mjs import --from <import_pkg> --drive-path "<push-episode 印出的資料夾>"
    ```
    待站主在後台核准與勾選語言後，再執行 `--languages` 與 `--publish --clips ... --recordings ...`。
+   - 帶了 `--drive-path`，主機的影片備份就不會再把這集複製一次（2026-12-06 起，#2254）。收據綁著這集當下的成片與語言審核：之後重出成片或補送語言，收據就失效、主機會照舊備份，要省這份就重跑 `push-episode` 再帶 `--drive-path` 匯入一次。
+   - 匯入成功但收據送不上（例如網站還沒部署）只會警告，主機照舊備份，不必重跑匯入。
+3. **後台不再發起這兩個系列**：2026-12-06 起漫劇請求表單與 API 都拒收 `cute-mystery`（奇聞）與 `cute-cartoon`（原來如此）的新請求，奇聞與原來如此只在對話裡做完再匯入；舊的請求與系列照常可讀。品牌故事（`story`）的主機產線不受影響。
+
+---
+
+## 三之一、題庫與後台題目池（雲端是正本，後台自動跟上）
+
+後台 `/admin/videos?tab=pools` 讀的是雲端題庫，不是 repo（2026-12-06 起，#2255；repo 的 `docs/videos/*/pool` 已凍結）：
+
+- **放哪裡**：奇聞放 `AI劇/奇聞檔案局/_共用/製作檔/題庫-奇聞檔案局-latest/admin-bundle/pools.json`，原來如此放 `AI劇/原來如此事務所/_共用/製作檔/題庫-原來如此事務所-latest/pools.json`（同層沒有 `admin-bundle/` 時才讀它）。每個檔只取自己那個系列，另一個系列照舊。
+- **多久上去**：主機影片工人每輪備份後用 rclone 看兩個檔的 md5，有變才下載、驗證、上傳，約 10 分鐘內後台就是新版。題目池分頁頂端顯示同步時間、各系列版本、來源檔與上次錯誤；急的話按「立即從雲端同步」，下一輪就會整個重讀。
+- **驗證失敗**（不是合法的 pool bundle、系列不對、合起來超過大小上限）時後台保留上一版並顯示原因，修好雲端的檔再同步即可。
+- 改題庫不用開 PR，也不用部署。
+
+## 三之二、念法字典
+
+`lint` 與配音讀 `docs/videos/lexicon.json`，雲端正本是 `_規則/通用/lexicon.json`。開工先拉雲端再併進本機：
+
+```bash
+npm run vdrive -- pull-rules curio
+node tools/video/cli.mjs lexicon-pull      # 雲端的念法優先，只在本機的新詞保留並列出來
+```
+
+新詞要留給下一位，用 `npm run vdrive -- push-rule docs/videos/lexicon.json --target 通用/lexicon.json --note "<新增哪些詞>"` 推回雲端（同第四節，要站主同意）。主機影片工人每次開機也會把雲端字典併進它自己的那份。
 
 ---
 

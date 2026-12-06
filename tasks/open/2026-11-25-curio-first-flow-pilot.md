@@ -28,7 +28,7 @@ wraps up.
 
 - [ ] Select one high-potential《奇聞檔案局》episode with the owner and complete full-video
       3-reader blind script audit (all 3 >= 8.5, 0 problems) + `cli.mjs lint --file` (0 errors/warnings).
-- [ ] Execute per `docs/videos/history-curiosity/CURIO-FLOW-CHECKLIST.md`:
+- [ ] Execute per Drive `AI/備份/AI劇/_規則/奇聞檔案局/CURIO-FLOW-CHECKLIST.md` (`npm run vdrive -- pull-rules curio`; the repo file is only a pointer since #2253):
       - 3.5-head `ada-canon-v2.png` + 70-yr-deceased historical char sheet in isolated Character Flow
         project; unmanned historical/artifact scenes (45%–65%) in isolated Unmanned project.
       - Archive two reusable text-free seal outros (`curio-outro-closed` & `curio-outro-open`) to
