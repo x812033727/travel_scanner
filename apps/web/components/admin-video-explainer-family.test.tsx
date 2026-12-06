@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AdminBootstrap } from "@/lib/admin-operations";
 import { EXPLAINER_PRESETS, isExplainerPreset } from "@/lib/video-presets";
@@ -76,28 +76,12 @@ describe("the explainer family of style presets", () => {
     }
   });
 
-  // Each explainer preset is written from its own series' prompts
-  // (tools/video/automation/explainer-series.mjs), so the request form offers all three.
-  it("offers the three explainer presets in the request form, the two cute ones among them", () => {
+  // 奇聞檔案局 (cute-mystery) and 原來如此事務所 (cute-cartoon) are made locally and imported
+  // since 2026-12 (the API refuses a new request for them), so the request form offers
+  // flat-explainer as its only explainer; old requests in either cute preset keep their label.
+  it("offers flat-explainer as the request form's only explainer preset, the cute ones retired", () => {
     mount();
-    expect(styleOptions(openForm("新的漫劇"))).toEqual(["cinematic-3d", "anime-2d", "ink-wash", "flat-explainer", "cute-cartoon", "cute-mystery", "custom"]);
-  });
-
-  it.each(["cute-mystery", "cute-cartoon"])("gives %s the explainer's 8 to 20 minutes and files it under its own preset", async (preset) => {
-    const { posts } = mount();
-    const form = within(openForm("新的漫劇"));
-    fireEvent.change(form.getByRole("textbox", { name: "故事前提（必填）" }), { target: { value: "瑪麗·賽勒斯特號上的人去了哪裡？" } });
-    const minutes = form.getByRole("spinbutton") as HTMLInputElement;
-    expect([minutes.value, minutes.min, minutes.max]).toEqual(["3", "1", "8"]);
-    fireEvent.change(form.getByRole("combobox", { name: "風格" }), { target: { value: preset } });
-    expect([minutes.value, minutes.min, minutes.max]).toEqual(["10", "8", "20"]);
-    expect(form.getByLabelText("8–20 分鐘")).toBe(minutes);
-    fireEvent.click(form.getByRole("button", { name: "排進製作" }));
-    await waitFor(() => expect(posts).toHaveLength(1));
-    expect(posts[0]).toMatchObject({ style_preset: preset, target_minutes: 10 });
-    // This harness has no settings to read, so no model is shown or sent: the server stores the
-    // preset's own (admin-video-request-image-model.test.tsx files it with a catalogue).
-    expect(Object.hasOwn(posts[0], "image_model")).toBe(false);
+    expect(styleOptions(openForm("新的漫劇"))).toEqual(["cinematic-3d", "anime-2d", "ink-wash", "flat-explainer", "custom"]);
   });
 
   it("offers a series and a binge series the story presets only", () => {

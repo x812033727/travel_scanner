@@ -1,11 +1,11 @@
 ---
 id: 2026-10-13-dub-narrator-only-explainer-dramas-tool
 title: Dub narrator-only explainer dramas: tool, server and language panel
-status: review
+status: open
 priority: P2
 area: tools
-owner: claude-opus-5.5-dub-narrated-drama
-claimed_at: 2026-10-13T12:50:27Z
+owner:
+claimed_at:
 created_at: 2026-10-13T12:46:40Z
 completed_at:
 branch: claude/dub-narrated-drama

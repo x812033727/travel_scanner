@@ -8,6 +8,12 @@
 這份會自動同步到雲端硬碟 `AI劇/奇聞檔案局/_規則與教訓/教訓/教訓.md`（docs/videos/rules-sync）。
 之前的教訓：`.agents/skills/curio-episode/references/w03-lessons.md`。
 
+## 2026-12-04 · curio-w01／w03–w07／b01–b03／h24／w42 · 10 集 v2 重製＋37 檔上架包防漏與 VPS 清道夫教訓
+完成 Steps 1–3 共 10 集 v2 腳本重製（`W01/W03–W07/B01–B03/H24`）及 `W42` 上架包補齊，核心踩坑已整理為解說雙系列共用規則：
+- **所有奇聞成片在 `/admin/videos` 必為完整 37 檔上架包**（補齊 9 語 `description.<lang>.txt`＋8 張外語縮圖 `thumbnail.<lang>.jpg`，絕不可停在舊版 `importPublish` 的 20 檔）；重製曾綁定舊版 YouTube 影片之集數（如 `W01`、`W03`）須留意 VPS 清道夫會清掉已綁定影片的磁碟檔案，推完必驗 `diskMissing=0`。
+- **乾淨版片尾 V5（`10416c2f...`，21.000s）＋`tpad` 零掉幀＋8 語直接實聽盲審（`>= 9.0/10, 0 Blocker`）** 成為每集硬門檻；日／印／泰／韓／越文發音防呆與 9 語說明欄 `<= 4,850` UTF-8 bytes 壓限已永久寫入共用管線。
+- 完整細節見 `docs/videos/lessons/explainer.md`（2026-12-04）；已升為規則：`docs/videos/explainer-series/FLOW-PRODUCTION-RULES.md`、`docs/videos/history-curiosity/CURIO-FLOW-CHECKLIST.md`。
+
 ## 2026-11-19 · 站主定：開場鉤子禁疊「問題菜單」、開頭不放片頭
 - **標題照黑貓公式，工具會檢查**：大家認得的名字放前面、一個利害或意外的字、數字（原來如此有用才加）、一個問號、後綴前 30 字內、重點在前 18 字（手機截斷處）、不跟縮圖大字重複（`narrative.mjs` `titleProblems`）。舊集改標題的交付表在 `docs/videos/packaging-refresh-20261111/`，由站主在 Studio 或主機指令換。
 - **前 300 秒觀眾審查（硬性關卡）**：警告擋不住，所以配音前加一關：三位獨立讀者用三種觀眾身分（路人、滑手機的人、挑剔的老觀眾）讀前 300 秒，三位都 ≥ 8.5、不滑走、沒有任何問題才可以 `tts`。預設由製作中的 AI 自己派三個全新子代理（`--record`，不花站台額度，作者不能當讀者）；要多一層保險就用 `--ask` 讓站台的模型跑。多人比一人好：每個身分抓的問題不一樣。

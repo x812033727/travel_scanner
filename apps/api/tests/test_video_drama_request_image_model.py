@@ -120,37 +120,38 @@ async def _post(body: dict[str, Any]) -> Any:
 
 
 @pytest.mark.asyncio
-async def test_a_cute_request_is_refused_at_filing_when_the_site_has_no_minimax_key(
+async def test_a_named_model_is_refused_at_filing_when_the_site_has_no_key_for_its_vendor(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     create, load = _filing(
         monkeypatch, Settings(hotspot_guide_gemini_api_key="g", minimax_api_key="")
     )
-    refused = await _post({"premise": QUESTION, "style_preset": "cute-cartoon"})
-    assert refused.status_code == 409, refused.text
-    assert refused.json()["code"] == "video_drama_image_model_not_configured"
-    assert "minimax" in refused.json()["detail"] and "image-01" in refused.json()["detail"]
     named = await _post(
         {"premise": QUESTION, "style_preset": "flat-explainer", "image_model": "image-01"}
     )
-    assert named.status_code == 409
+    assert named.status_code == 409, named.text
     assert named.json()["code"] == "video_drama_image_model_not_configured"
+    assert "minimax" in named.json()["detail"] and "image-01" in named.json()["detail"]
     create.assert_not_awaited()
-    assert load.await_count == 2
+    assert load.await_count == 1
 
 
 @pytest.mark.asyncio
-async def test_a_cute_request_is_filed_with_image_01_when_the_site_has_the_key(
+async def test_a_cute_request_is_refused_before_any_key_is_read(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    create, _load = _filing(
+    """奇聞檔案局 and 原來如此事務所 are made locally and imported since 2026-12: a request for
+    either is refused whatever the keys, and nothing is filed."""
+    create, load = _filing(
         monkeypatch, Settings(hotspot_guide_gemini_api_key="g", minimax_api_key="m")
     )
-    filed = await _post({"premise": QUESTION, "style_preset": "cute-cartoon"})
-    assert filed.status_code == 201, filed.text
-    payload = create.await_args.args[2]
-    assert (payload.style_preset, payload.image_model) == ("cute-cartoon", "image-01")
-    assert payload.target_minutes == 10
+    for preset in ("cute-cartoon", "cute-mystery"):
+        refused = await _post({"premise": QUESTION, "style_preset": preset})
+        assert refused.status_code == 422, refused.text
+        assert refused.json()["code"] == "video_drama_preset_made_locally"
+        assert "vdrive" in refused.json()["detail"] and "import" in refused.json()["detail"]
+    create.assert_not_awaited()
+    load.assert_not_awaited()
 
 
 @pytest.mark.asyncio

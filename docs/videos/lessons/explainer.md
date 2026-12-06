@@ -7,6 +7,32 @@
 
 這份會自動同步到雲端硬碟兩個系列的 `_規則與教訓/教訓/解說系列共用教訓.md`（docs/videos/rules-sync）。
 
+## 2026-12-04 · curio-w01／w03–w07／b01–b03／h24／w42 · 10 集 v2 重製＋37 檔完整上架包＋8 語實聽盲審與防刪檔教訓
+完成 10 集奇聞 v2 重製（`W01/W03–W07/B01–B03/H24`）並在站主點檢 `/admin/videos` 抓出「上架包沒完整」後，將實戰攔截的六類關鍵問題收斂為雙系列共用規則：
+- **後台 `/admin/videos` 必推「37 檔完整上架包」並實測 VPS 磁碟 `diskMissing=0`（站主 2026-12-04 抓出）**：
+  1. `cli.mjs import --publish`（`importPublish`）原生僅上傳 20 檔（缺 **9 份多語說明欄 `description.<lang>.txt`** 與 **8 張外語縮圖 `thumbnail.<lang>.jpg`**），導致 `curio-w42-kaldi` 下載整包不完整。所有新集與重製集推完 `importPublish` 後，一律須補齊並核定完整 **37 檔上架包**（`final.mp4` + 9 縮圖 + 9 說明欄 `.txt` + 9 字幕 `.srt` + 8 配音 `.m4a` + 含 `thumbnails`/`descriptions` 鍵的 `metadata.json`）。
+  2. **重製已上過 YouTube 的舊集（如 `W01`、`W03`）必防 VPS 清道夫刪檔**：若專案仍綁舊版 `youtube_video_id`，VPS review-store sweeper 會判定「已上架」而把剛推上去的 37 個檔全數清成 `0` 檔（`diskMissing=37/37`）。重製並需重新下載／重上的集數，上架前須先確認是否解除舊 YouTube 綁定，推完必對照 VPS 磁碟確認 **37/37 實檔存在**。
+- **說明欄上限是「5,000 UTF-8 bytes」，不是 5,000 字元**：`import.mjs` 與 YouTube Data API v3 同時卡 `Buffer.byteLength(desc, "utf8") <= 5000`；中文、日文、韓文、泰文每字佔 3 bytes，`B02` 中文僅 4,112 字元就高達 5,299 bytes 而被拒收。9 語說明欄一律壓在 **`<= 4,850` UTF-8 bytes**（含標題 `.txt` `<= 4,900` B）；超出時優先縮短來源標題並刪除**中段**次要來源，確保開頭與結尾高潮核心來源（如 2026 裁罰／最新進展）不被截掉。9 語標題同步硬驗 **`<= 100` 字元**，全形 `｜` 僅用於 `zh-TW`/`ja`，其餘 7 語統一 ASCII ` | `。
+- **獨立 6 維盲審必須「直接實聽多語 WAV」（不能只看 `fit-report` 與文字稿）**：實聽 `dubs/<lang>/fit/*.wav` 加上 20ms 靜音包絡檢查，在發布前攔截大量 `over2=0` 卻聽感崩壞的 MiniMax 誤讀，全部已寫入共用 `dub_normalize.mjs`：
+  - **日文（`ja`）**：(a) 所有小數轉全假名（`22.7 -> にじゅうにてんなな`、`0.87 -> れいてん、はちなな`）；(b) 分數規則（`3分の1 -> さんぶんのいち`）必排在分鐘規則 `jaMinutes` 之前，防唸成 `さんぷんの1`；(c) `超 -> ごえ` 必排在 `円`/`倍` 轉換之後，防 `2600億円超`/`70倍超` 唸成 `ちょう`；(d) 避免把純平假名日期黏在一起或用 `・ニチ`（MiniMax 會反轉成 `び`/`ひ`/`つき`/`げつ` 或在 `に・ち` 中間插 260ms 斷音），`11月`/`12月` 採 `ジュウイチガツ`/`12月`，高危詞（`要となる`、`負傷者`、`に上って`、`半月後`、`1組`、`4割`、`タイムズ紙`、`乱す`→`妨げる`、`金の厨子`→`黄金の厨子`、`せんひゃく` 加頓號防濁化 `せんびゃく`）須先單句試聽確認零誤讀、零句中停頓再混音。
+  - **印尼文（`id`）**：英文同源月份＋4 位數年份（如 `April 2009`）一律展開成完整印尼語年份（`April tahun dua ribu sembilan`），防 MiniMax 突然切成破英文。
+  - **泰文（`th`）**：`กษัตริย์`（國王）靜音尾音會被誤唸成 `กษัต-ตรี`，統一正規化為 `กะสัด`；並抽聽檢查句尾長詞是否偶發 300ms+ 句中截斷（微調連接詞如補 `โดย` 重錄即解）。
+  - **韓／越文（`ko`/`vi`）與西語縮圖（`es`）**：型號前導零（`DA 001`、`DC01`）需顯性寫讀音防吞零；西語縮圖大數避寫易與長尺度 $10^{12}$ 混淆的 `B`，改寫明確萬／百萬標示（如 `466.200M`）。未經站主明確同意，外語配音額度不足時一律暫停回報，**嚴禁靜默切換成 Gemini**。
+- **乾淨版片尾 V5＋`tpad` 精準齊幀**：全面採用無廣告干擾之乾淨版片尾 V5（hash `10416c2f489e1e05b3698f1b7891fa0459953701f7deded2a575e0e59b40cf6b`，`630` 幀 / `21.000s`，零「訂閱/按讚/開啟小鈴鐺」UI 雜訊），每段組裝濾鏡加 `tpad=stop_mode=clone:stop_duration=4,trim=end_frame=<frames>`，確保母片與 8 語音軌誤差 `0` 幀。
+- **縮圖安全寬度、DP 排程與安全詞防呆**：`heimao-left` 左側文字區限縮在 `left: 40px; max-width: 480px; sub font-size: 32px` 內，確保外語副標尾端與角色髮絲／肩膀保持明顯留白；Flow DP 選鏡時將 `MUST` 固定鎖死數上限設為 `K - 10`（如 `35/45`），保留 ≥ 10 個彈性槽位以滿足「單章不連超 3 靜圖」紅線；靜圖提示詞嚴禁出現字面敏感詞（連否定句 `"zero gore or violence"` 都會觸發安全掃描器誤殺）。
+- **雙層零缺口備份＋三重驗證才准清本機空間**：每集須同步備份 `製作檔/<slug>/`（含 `SHA256SUMS` + `SHA256SUMS.extra` 補齊 `metadata.json` 與原始 `flow-clips/`）與頂層 `<CODE>/` 交付檔（重製前舊版先移入 `_舊版/pre-v2-remake-<YYYYMMDD>/`）；清理本機暫存前必確認 **(1) Drive 全部清單 0 缺檔、(2) DriveFS `active_uploads: 0`、(3) `/admin/videos` 37 檔 `diskMissing=0`**，且絕不動 `_shared`／`_templates`／`_branding`。
+- 已升為規則：`docs/videos/explainer-series/FLOW-PRODUCTION-RULES.md`、`docs/videos/history-curiosity/CURIO-FLOW-CHECKLIST.md`、`curio-flow/_shared/dub_normalize.mjs`、`curio-flow/_shared/publish_full_remake.mjs`。
+
+## 2026-11-25 · sothatswhy-p02-cloud-rain-flow · 首支 Google Flow 動靜混剪長片實戰教訓與去 GitHub 化定案
+站主核定首支 Google Flow 動畫化試作長片 P02（39 支 Flow 動態＋40 張 1376×768 厚塗靜圖，468 點、0 重拍，獨立盲審 9.03/10），並將實戰踩坑與架構優化收斂為雙系列共用新規則：
+- **先 0 點數 `Nano Banana 2.1` 生圖 QA 才花 12 點生片＋雙專案隔離**：有角色鏡與無人科普／歷史空景分置兩個 Flow 專案，避免人物參考圖污染純物理或空景畫面；全部首尾格先 0 點數出圖、人工逐張驗過構圖（防站上書桌／陽台護欄、防所長耳筆、防小問戴眼鏡、防水壺壺嘴無透明氣態間隙）才進 `Omni 1.2 Flash`，並下載 0 額外點數 720p 原檔後製 Lanczos 升 1080p30＋`-an` 去原聲。
+- **Flow 安全過濾詞與 16:9 比例靜默重置陷阱**：小問影片提示詞寫 `"8-year-old / girl / child / bare face / thrusts"` 會觸發未成年過濾，一律改寫 `"the cute 2D cartoon mascot character in a navy coat with yellow hood"`（奇聞 H/G/F 軸亦避開血腥／暴力直擊詞）；在 Flow 從 Video 切回 Image 時比例常靜默跳回 `1:1`，每次生圖必確認寬銀幕並程式驗 `1376×768`。
+- **多鏡位剪輯與 P03+ 留存紅線**：依 Unique Story Beats 切鏡；`> 7.5s` 長 Flow 鏡自動切「全景＋`1.24x` 關鍵動作慢放特寫＋尾格運鏡」，`> 6.5s / > 9.5s` 靜圖切 2–3 段交替 `beat-motion-v5`；依盲審回饋新增紅線：**單章不連超 3 顆靜圖、單靜圖規劃 ≤ 8 秒**。
+- **逐句 CPS 自動巡檢＋MiniMax 日文單位避雷＋`TP=-1.5` 裕度**：中文配音合成後掃描每句字速（`< 3.5` 或 `> 7.0` 必抽聽），成功攔截 Gemini `p088` 雙重朗讀；日文 MiniMax 把 `500トンも` 誤唸為 `500もんも`，含數字＋外來語量詞需抽聽或加平假名／空白防呆；混音雙階段 `loudnorm` 設 `TP=-1.5` 可預留 AAC 編碼裕度，確保雙引擎 `loudnorm` 與 `ebur128` 穩定落在 `-14.0 ± 1.0 LUFS`、`TP ≤ -1.0 dBTP`。
+- **`heimao-left` 本機字體鎖定**：離線算圖 `templates.mjs` HTML 時若未將 `https://video.local/...` 改指本機 `@fontsource-variable/noto-sans-*`，數字會退回系統襯線體；鎖定本機字體後 9 語系（含先前爆框的 `vi`）全數過關。
+- **成片盲審後定稿腳本直存雲端、0 GitHub Commit**：盤點發現 `docs/videos/` 已膨脹至 `1.58 GB`（前 4 大項題庫池與舊劇 PNG 佔 `1.40 GB`）。自本集起新集盲審定稿腳本、`i18n`、審片報告一律直存雲端 `製作檔/<slug>/腳本定稿/` 並透過 `cli.mjs import` 上後台，不再進 GitHub。
+- 已升為規則：`docs/videos/explainer-series/FLOW-PRODUCTION-RULES.md`、`docs/videos/history-curiosity/CURIO-FLOW-CHECKLIST.md`、`docs/videos/explainer-series/README.md`、`docs/videos/so-thats-why/CURRENT.md`、`docs/videos/history-curiosity/README.md`。
+
 ## 2026-11-18 · 奇聞檔案局／原來如此事務所 · 縮圖全面升級正宗黑猫研究院（`@qiqiqushi0`）滿版置頂雙行粗黑邊＋「巨型代表物×戲劇衝突／反應」公式
 站主連看兩系列縮圖後指出：「縮圖可能要思考一下應該要放題目的代表性標誌或圖形或物品，如果真的沒有再用現在這樣，不然好像縮圖沒有甚麼魅力而且每一部都長得差不多」「可以參考黑貓研究所」「試試看用黑貓那樣全版的圖再放字看看」。實際抓取拆解黑猫研究院（`@qiqiqushi0`）高點閱原片縮圖（泡麵計時器、SEIKO 石英革命、充電器安規標誌）並對比我們原先的左字右圖分割版（`layout: "e"`／`subject: "right"`）與暗調全版圖後，確認三個決定點擊率的關鍵差異並定案為兩系列統一規格：
 - **版型全面改採滿版置頂雙行粗黑邊（`thumbnail.data.layout: "heimao"`／`"heimao-left"`，禁設 `subject`）**：取消分割側欄、底部黑漸層、印章與膠囊；置頂第一行 `headline` 用純亮黃 `#FFE600`＋`22px` 圓角純黑外框（**單行不換行、≤ 10 單位**；外語濃縮在 ≤ 約 20 拉丁字元以保手機 `320px` 寬度字高 `≥ 24 px`），第二行 `sub` 用純白 `#FFFFFF`＋`15px` 純黑外框（**單行 ≤ 14 字**，外語零孤字換行），大標與副標嚴禁破梗答案。當巨型主體衝入右上角天空時改用 `"heimao-left"` 置頂靠左。

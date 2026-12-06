@@ -1,11 +1,11 @@
 ---
 id: 2026-10-24-manga-sticker-drama-pace-visible-camera
 title: 貼圖漫劇（manga）節奏：看得見的運鏡、2–3.5 秒一切、停頓與音效、說書人聲音——照兩支十萬點閱參考片量出來的差距改
-status: review
+status: open
 priority: P1
 area: tools
-owner: claude-fable-5-1-manga-pace
-claimed_at: 2026-10-24T15:38:07Z
+owner:
+claimed_at:
 created_at: 2026-10-24T15:30:00Z
 completed_at:
 branch: claude/vibrant-satoshi-a86eb7

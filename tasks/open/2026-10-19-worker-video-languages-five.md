@@ -1,11 +1,11 @@
 ---
 id: 2026-10-19-worker-video-languages-five
 title: Video worker makes es, pt, id, vi, th captions, titles and dubs
-status: review
+status: open
 priority: P2
 area: tools
-owner: claude-opus-5.5-worker-dubs-five
-claimed_at: 2026-10-20T05:30:03Z
+owner:
+claimed_at:
 created_at: 2026-10-19T23:53:40Z
 completed_at:
 branch: claude/worker-video-dubs-five

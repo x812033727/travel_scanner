@@ -183,6 +183,21 @@ describe("AdminVideoReviews", () => {
     expect(screen.queryByRole("button", { name: "重試這支影片" })).toBeNull();
   });
 
+  // 奇聞檔案局 and 原來如此事務所 are made locally and imported since 2026-12: only the host worker
+  // answers a retry, so a blocked imported or hand-pushed video offers none.
+  it.each([
+    ["imported", { checklist: [{ key: "blocked", label: "卡住，需要人處理：匯入的影片", done: false }, { key: "imported", label: "外部匯入", done: true }] }, []],
+    ["hand-pushed", { checklist: [{ key: "blocked", label: "卡住，需要人處理：手動推送", done: false }] }, [{ ...final, payload: { ...final.payload, hand_pushed: true } }]],
+  ])("offers no retry for a blocked %s video, which the worker did not make", async (_kind, fields, reviews) => {
+    const blocked = { ...summary, stage: "blocked", pending: 0, ...fields };
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => Promise.resolve(Response.json(String(input).endsWith("/admin/videos?shorts=exclude") ? [blocked] : { ...blocked, reviews }))));
+    window.history.replaceState(null, "", "/?video=ai-model-choice");
+    render(<AdminOperationsProvider bootstrap={bootstrap(["content.read", "content.manage"])}><AdminVideoReviews /></AdminOperationsProvider>);
+    expect(await screen.findByText(fields.checklist[0].label)).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "影片卡住了" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "重試這支影片" })).toBeNull();
+  });
+
   it("offers to drop a video linked to YouTube too, saying YouTube itself is left alone", async () => {
     const linked = { ...summary, youtube_video_id: "efSy-Jxq-s8" };
     const posts: string[] = [];

@@ -119,5 +119,7 @@ test("heimao thumbnails warn when line 1 hides the subject behind a nameless dem
   for (const good of ["本能寺**誰喊的？**", "真田幸村**叫錯了？**", "QR 髒了**照樣能掃？**", "杜比**憑什麼躺賺？**", "宮本武藏**沒遲到？**"]) {
     assert.deepEqual(heimaoSubjectWarnings({ slug: "curio-s14", format: "drama", thumbnail: thumb(good) }), [], good);
   }
+  assert.equal(heimaoSubjectWarnings({ slug: "curio-w31", format: "drama", thumbnail: thumb("這件事竟賺18%", "impact-right") }).length, 1, "impact-right also warns on nameless openings");
+  assert.deepEqual(heimaoSubjectWarnings({ slug: "curio-w31", format: "drama", thumbnail: thumb("免費送吐司", "impact-right") }), []);
   assert.deepEqual(heimaoSubjectWarnings({ slug: "daily-ai-20261120", format: "drama", thumbnail: thumb("這句話**根本沒寫？**") }), [], "other series are untouched");
 });

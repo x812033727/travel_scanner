@@ -520,7 +520,12 @@ async def create_drama_request(
     worker that will never take it. Refused too when the request names an image model (an
     explainer's own, or the ``image-01`` a cute preset is given) whose vendor has no key on the
     site: the first picture would fail after the planning and the script were paid for. A
-    request that names none follows the settings' model and is not looked up here."""
+    request that names none follows the settings' model and is not looked up here. Refused
+    first for 奇聞檔案局 and 原來如此事務所 (``cute-mystery``/``cute-cartoon``), which are now made
+    locally and imported (series.WORKER_RETIRED_PRESETS)."""
+    retired = drama_series.retired_preset_refusal(payload.style_preset)
+    if retired is not None:
+        raise _series_refused(retired)
     row = await service.settings_row(session)
     if not row.drama_enabled:
         raise AppError(

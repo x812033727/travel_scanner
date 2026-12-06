@@ -1,11 +1,11 @@
 ---
 id: 2026-10-29-daily-ai-news-brief-video-format
 title: Daily AI news brief video: format and one-week trial
-status: in-progress
+status: open
 priority: P2
 area: tools
-owner: claude-opus-5-5
-claimed_at: 2026-10-29T04:05:06Z
+owner:
+claimed_at:
 created_at: 2026-10-29T04:04:37Z
 completed_at:
 branch: claude/daily-news-brief
