@@ -122,6 +122,8 @@ export async function syncRound(ctx = {}, { rclone: runner, client: given, dryRu
   let rclone = runner;
   let scratch;
   const updated = [];
+  // The admin's "sync now" this round saw; echoed back so only that one is marked answered.
+  let answered;
   try {
     if (!rclone) {
       const environment = rcloneEnvironment({ env });
@@ -132,6 +134,7 @@ export async function syncRound(ctx = {}, { rclone: runner, client: given, dryRu
     const root = String(env[DRIVE_ROOT_ENV] || DEFAULT_DRIVE_ROOT).replace(/^\/+|\/+$/g, '');
     const state = await client.state();
     const held = state.source_hashes ?? {};
+    if (state.requested_at) answered = state.requested_at;
     const sources = [];
     for (const source of SOURCES) sources.push(await locate(rclone, remote, root, source));
     for (const source of sources) {
@@ -160,12 +163,13 @@ export async function syncRound(ctx = {}, { rclone: runner, client: given, dryRu
       updated.push(source.key);
     }
     if (!updated.length) say('Drive unchanged since the last sync');
-    await report(updated.length ? { status: 'updated', updated, sources } : { status: 'unchanged', sources });
+    const round = updated.length ? { status: 'updated', updated, sources } : { status: 'unchanged', sources };
+    await report(answered ? { ...round, answered } : round);
     return { lines, status: updated.length ? 'updated' : 'unchanged' };
   } catch (error) {
     const message = String(error.message ?? error).slice(0, 2000);
     // A series sent before the error stays sent; the next round sends only what is still behind.
-    await report({ status: 'failed', error: message });
+    await report(answered ? { status: 'failed', error: message, answered } : { status: 'failed', error: message });
     say(`failed: ${message}`);
     return { lines, status: 'failed' };
   } finally {

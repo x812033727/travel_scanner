@@ -309,6 +309,9 @@ class SyncReport(BaseModel):
     updated: Annotated[list[SeriesKey], Field(max_length=2)] = []
     sources: Annotated[list[SyncSource], Field(max_length=2)] = []
     error: Annotated[str, StringConstraints(max_length=2000)] | None = None
+    # The admin's "sync now" this round saw (WorkerSyncState.requested_at), echoed back so a
+    # newer one made while the round ran is kept for the next round.
+    answered: datetime | None = None
 
     @model_validator(mode="after")
     def _fits_its_status(self) -> Self:
@@ -324,6 +327,7 @@ class WorkerSyncState(BaseModel):
 
     source_hashes: dict[str, str]
     requested: bool
+    requested_at: datetime | None = None
 
 
 class SyncView(BaseModel):

@@ -6,6 +6,7 @@ import base64
 import gzip
 import json
 from collections.abc import AsyncIterator
+from datetime import timedelta
 from types import SimpleNamespace
 from typing import Any
 from uuid import uuid4
@@ -13,6 +14,7 @@ from uuid import uuid4
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy.exc import IntegrityError
 
 from app.auth.service import current_user
 from app.db import get_session
@@ -21,6 +23,7 @@ from app.problems import AppError, app_error_handler
 from app.video_pools import admin_sync, catalog
 from app.video_pools.models import VideoPoolSync
 from app.video_pools.router import router
+from app.video_pools.schemas import SeriesBundle
 from app.video_speech.admin_api import video_tool
 
 URL = "/api/v1/admin/video-pools"
@@ -46,6 +49,12 @@ class FakeSession:
         column = statement.selected_columns[0].key
         return getattr(self.row, column) if self.row is not None else None
 
+    async def flush(self) -> None:
+        return None
+
+    async def rollback(self) -> None:
+        return None
+
     async def commit(self) -> None:
         self.commits += 1
 
@@ -53,6 +62,7 @@ class FakeSession:
 @pytest.fixture(autouse=True)
 def _fresh_cache(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(admin_sync, "_cache", None)
+    monkeypatch.setattr(admin_sync, "_image_cache", None)
 
 
 def _app(db: FakeSession, *, role: str | None = "content", tool: bool = True) -> FastAPI:
@@ -137,7 +147,11 @@ async def test_a_series_from_drive_replaces_only_that_series() -> None:
         both = await client.get(URL)
         sync = await client.get(f"{URL}/drive-sync")
     assert answer.status_code == 200
-    assert answer.json() == {"source_hashes": {"curio": HASH}, "requested": False}
+    assert answer.json() == {
+        "source_hashes": {"curio": HASH},
+        "requested": False,
+        "requested_at": None,
+    }
     assert _revision(overview, "curio") == "2026-12-03-curio-3178"
     assert _revision(overview, "so-thats-why") == image["so-thats-why"]
     assert themes.status_code == 200
@@ -174,12 +188,62 @@ async def test_sync_now_is_answered_by_the_next_round() -> None:
         before = await client.get(WORKER)
         asked = await client.post(f"{URL}/drive-sync")
         waiting = await client.get(WORKER)
-        await client.post(WORKER, json={"status": "unchanged"})
+        seen = waiting.json()["requested_at"]
+        await client.post(WORKER, json={"status": "unchanged", "answered": seen})
         after = await client.get(WORKER)
-    assert before.json() == {"source_hashes": {}, "requested": False}
+    idle = {"source_hashes": {}, "requested": False, "requested_at": None}
+    assert before.json() == idle
     assert asked.status_code == 200 and asked.json()["requested_at"]
-    assert waiting.json()["requested"] is True
-    assert after.json() == {"source_hashes": {}, "requested": False}
+    assert waiting.json()["requested"] is True and seen
+    assert after.json() == idle
+
+
+async def test_a_sync_now_made_during_a_round_waits_for_the_next_one() -> None:
+    db = FakeSession()
+    async with _client(_app(db)) as client:
+        await client.post(f"{URL}/drive-sync")
+        seen = (await client.get(WORKER)).json()["requested_at"]
+        # The owner asks again while the round is reading Drive ...
+        assert db.row is not None
+        db.row.requested_at = db.row.requested_at + timedelta(seconds=5)
+        await client.post(WORKER, json={"status": "unchanged", "answered": seen})
+        kept = await client.get(WORKER)
+        # ... and a round that saw no request answers none.
+        await client.post(WORKER, json={"status": "unchanged"})
+        still = await client.get(WORKER)
+    assert kept.json()["requested"] is True
+    assert still.json()["requested"] is True
+
+
+async def test_the_first_row_survives_two_writers_creating_it() -> None:
+    class RacingSession(FakeSession):
+        def __init__(self) -> None:
+            super().__init__()
+            self.winner = VideoPoolSync(id=1)
+            self.raced = False
+
+        async def get(self, model: Any, ident: int, **_: Any) -> VideoPoolSync | None:
+            return self.winner if self.raced else None
+
+        async def flush(self) -> None:
+            self.raced = True
+            raise IntegrityError("INSERT", {}, Exception("duplicate key"))
+
+    db = RacingSession()
+    row = await admin_sync._row_for_update(db)  # type: ignore[arg-type]
+    assert row is db.winner
+
+
+async def test_a_merged_bundle_past_the_limit_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    db = FakeSession()
+    single = SeriesBundle.model_validate_json(json.dumps(_series())).model_dump_json().encode()
+    async with _client(_app(db)) as client:
+        assert (await client.get(URL)).status_code == 200  # the image is read under the old cap
+        monkeypatch.setattr(catalog, "MAX_BUNDLE_BYTES", len(single) + 4096)
+        response = await client.post(f"{WORKER}/curio", json=_upload(single))
+    assert response.status_code == 422
+    assert response.json()["code"] == "video_pools_bundle_invalid"
+    assert db.row is None
 
 
 @pytest.mark.parametrize(

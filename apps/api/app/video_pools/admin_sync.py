@@ -12,6 +12,7 @@ reads only the 64-character hash unless the version changed.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import binascii
 import gzip
@@ -22,7 +23,9 @@ from datetime import UTC, datetime
 
 from pydantic import ValidationError
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from app.models import User, VideoToolToken
 from app.problems import AppError
@@ -43,6 +46,9 @@ logger = logging.getLogger(__name__)
 
 # The newest Drive bundle this process has parsed: (sha256 of the JSON, the bundle).
 _cache: tuple[str, PoolBundle] | None = None
+# The image's packaged bundle, which never changes while the process lives.
+_image_cache: PoolBundle | None = None
+_parse_lock = asyncio.Lock()
 
 
 def _now() -> datetime:
@@ -66,10 +72,33 @@ async def _row(session: AsyncSession) -> VideoPoolSync | None:
 
 async def _row_for_update(session: AsyncSession) -> VideoPoolSync:
     row = await session.get(VideoPoolSync, SYNC_ROW_ID, with_for_update=True)
+    if row is not None:
+        return row
+    # The first write ever: an admin "sync now" and a worker report may both try to create the
+    # row. The loser rolls back (nothing else is pending this early) and locks the winner's.
+    session.add(VideoPoolSync(id=SYNC_ROW_ID))
+    try:
+        await session.flush()
+    except IntegrityError:
+        await session.rollback()
+    row = await session.get(VideoPoolSync, SYNC_ROW_ID, with_for_update=True)
     if row is None:
-        row = VideoPoolSync(id=SYNC_ROW_ID)
-        session.add(row)
+        raise AppError(503, "video_pools_unavailable", "題目池同步狀態暫時無法寫入，請稍後再試")
     return row
+
+
+async def _image_bundle() -> PoolBundle:
+    """The image's packaged bundle, read once per process off the event loop (about 1 s)."""
+    global _image_cache
+    if _image_cache is None:
+        async with _parse_lock:
+            if _image_cache is None:
+                _image_cache = await run_in_threadpool(catalog.load_bundle)
+    return _image_cache
+
+
+def _parse_stored(packed: bytes) -> PoolBundle:
+    return PoolBundle.model_validate_json(_inflate(packed))
 
 
 async def current_bundle(session: AsyncSession) -> PoolBundle:
@@ -79,20 +108,25 @@ async def current_bundle(session: AsyncSession) -> PoolBundle:
         select(VideoPoolSync.bundle_sha256).where(VideoPoolSync.id == SYNC_ROW_ID)
     )
     if not sha:
-        return catalog.load_bundle()
+        return await _image_bundle()
     if _cache is not None and _cache[0] == sha:
         return _cache[1]
     packed = await session.scalar(
         select(VideoPoolSync.bundle_gzip).where(VideoPoolSync.id == SYNC_ROW_ID)
     )
-    try:
-        bundle = PoolBundle.model_validate_json(_inflate(packed or b""))
-    except (OSError, ValueError, ValidationError, zlib.error) as exc:
-        logger.error("Stored Drive pool bundle is unreadable (%s)", type(exc).__name__)
-        raise AppError(
-            503, "video_pools_unavailable", "雲端題目池資料包無法讀取，請到題目池分頁重新同步"
-        ) from exc
-    _cache = (sha, bundle)
+    # One parse per process per version, off the event loop: requests that arrive together
+    # while it runs wait for it rather than each parsing the same ~10 MB again.
+    async with _parse_lock:
+        if _cache is not None and _cache[0] == sha:
+            return _cache[1]
+        try:
+            bundle = await run_in_threadpool(_parse_stored, packed or b"")
+        except (OSError, ValueError, ValidationError, zlib.error) as exc:
+            logger.error("Stored Drive pool bundle is unreadable (%s)", type(exc).__name__)
+            raise AppError(
+                503, "video_pools_unavailable", "雲端題目池資料包無法讀取，請到題目池分頁重新同步"
+            ) from exc
+        _cache = (sha, bundle)
     return bundle
 
 
@@ -138,6 +172,7 @@ async def worker_state(session: AsyncSession) -> WorkerSyncState:
     return WorkerSyncState(
         source_hashes=dict(row.source_hashes or {}) if row else {},
         requested=bool(row and row.requested_at),
+        requested_at=row.requested_at if row else None,
     )
 
 
@@ -191,6 +226,13 @@ async def upload_series(
     series = _decode_series(key, upload)
     bundle = _merged(await current_bundle(session), series)
     content = bundle.model_dump_json().encode()
+    if len(content) > catalog.MAX_BUNDLE_BYTES:
+        # Stored, it would fail every later read in every process, and this upload with it.
+        raise AppError(
+            422,
+            "video_pools_bundle_invalid",
+            "兩個系列合起來超過題目池資料包的大小上限，請先精簡題庫",
+        )
     sha = hashlib.sha256(content).hexdigest()
     row = await _row_for_update(session)
     # Stored re-packed at a fixed level, so the same JSON always gives the same bytes.
@@ -216,10 +258,11 @@ async def record_report(
     row.error = report.error if report.status == "failed" else None
     if report.sources:
         _merge_sources(row, report.sources)
-    # A request is answered by the round that ends after it, failed included: the error says
-    # why, and the owner can ask again.
-    row.requested_at = None
-    row.requested_by = None
+    # A request is answered by the round that saw it, failed included: the error says why, and
+    # the owner can ask again. One made while the round was running waits for the next round.
+    if row.requested_at is not None and report.answered == row.requested_at:
+        row.requested_at = None
+        row.requested_by = None
     logger.info("Video pool sync round from %s: %s", tool.name, report.status)
     await session.commit()
     return await worker_state(session)

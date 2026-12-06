@@ -84,10 +84,13 @@ test('an unchanged Drive downloads nothing and only says it was checked', async 
 test('"sync now" from the admin downloads again even when Drive looks the same', async () => {
   const first = fakeSite();
   await syncRound({ env }, { rclone: fakeRclone(drive()).run, client: first.client });
-  const site = fakeSite({ source_hashes: held(first), requested: true });
+  const site = fakeSite({ source_hashes: held(first), requested: true, requested_at: '2026-12-06T01:02:03Z' });
   const { status } = await syncRound({ env }, { rclone: fakeRclone(drive()).run, client: site.client });
   assert.equal(status, 'updated');
   assert.equal(site.uploads.length, 2);
+  // The request it saw is echoed back, so a newer one made meanwhile is kept for the next round.
+  assert.equal(site.reports[0].answered, '2026-12-06T01:02:03Z');
+  assert.equal(first.reports[0].answered, undefined);
 });
 
 test('only the series whose Drive file changed is sent', async () => {
