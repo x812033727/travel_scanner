@@ -17,6 +17,7 @@ import { CommunityProvider } from "@/components/community/provider";
 import { getCommunityState } from "@/lib/community/server";
 import { getDiscoveryStatus } from "@/lib/discovery-status.server";
 import { AnalyticsProvider } from "@/components/analytics-provider";
+import { GoogleAdsTag } from "@/components/google-ads-tag";
 import { PrivateRouteIsolation } from "@/components/private-route-isolation";
 import { ThirdPartyAudience } from "@/components/third-party-audience";
 import { TravelpayoutsDrive } from "@/components/travelpayouts-drive";
@@ -34,6 +35,7 @@ import { getSiteVisibility } from "@/lib/site-visibility.server";
 import { NAVIGATION_HISTORY_BOOTSTRAP_SCRIPT } from "@/lib/navigation-history";
 import { TEXT_SIZE_BOOTSTRAP_SCRIPT } from "@/lib/text-size";
 import { THEME_BOOTSTRAP_SCRIPT } from "@/lib/theme";
+import { isGoogleAdsTagOrigin } from "@/lib/google-ads-tag";
 import { isTravelpayoutsDriveOrigin } from "@/lib/travelpayouts-drive";
 import { getUsageCatalog } from "@/lib/usage-catalog.server";
 import "../globals.css";
@@ -49,6 +51,7 @@ type Props = Readonly<{
   ads?: AdsenseConfig | null;
 }>;
 
+const googleAdsTagEnabled = isGoogleAdsTagOrigin(siteUrl);
 const travelpayoutsDriveEnabled = isTravelpayoutsDriveOrigin(siteUrl);
 
 export function generateStaticParams() {
@@ -152,6 +155,7 @@ export default async function LocaleLayout({ children, params, ads }: Props) {
           <DiscoveryStatusProvider initialEnabled={discovery.enabled}>
             <UsageCatalogProvider state={usageCatalog}>
               <AnalyticsProvider>
+                <GoogleAdsTag enabled={googleAdsTagEnabled} />
                 <TravelpayoutsDrive enabled={travelpayoutsDriveEnabled} />
                 {/* Drive and GA4's gtag.js stay off private pages; this keeps a private page
                     out of a document either of them already ran in. */}

@@ -273,3 +273,28 @@ test("the Heimao layouts ('heimao' and 'heimao-left') hold both Curio and So Tha
   assert.equal(over.ok, false);
   assert.match(over.detail, /counts 12 characters.*at most 10 on one top line/);
 });
+
+test("the Impact layouts ('impact-right' and 'impact-left') hold both Curio and So That's Why headlines to up to 8 units on 1–2 lines", async () => {
+  const { HEADLINE_IMPACT, IMPACT_HEADLINE_MAX } = await import("./thumbnail.mjs");
+  assert.equal(IMPACT_HEADLINE_MAX, 8);
+  assert.equal(headlineRule(null, "impact-right"), HEADLINE_IMPACT);
+  assert.equal(headlineRule("sothatswhy", "impact-right"), HEADLINE_IMPACT, "impact overrides series column rule");
+  assert.equal(headlineRule(null, "impact-left"), HEADLINE_IMPACT);
+  assert.equal(headlineRule("sothatswhy", "impact-left"), HEADLINE_IMPACT);
+
+  const bytes = jpegBytes(1280, 720, 2000);
+  const zh = thumbnailChecks({ bytes, headline: "免費送吐司", layout: "impact-right" });
+  assert.equal(zh.ok, true, zh.detail);
+  const stw = thumbnailChecks({ bytes, headline: "賣破2億把", series: "sothatswhy", layout: "impact-left" });
+  assert.equal(stw.ok, true, stw.detail);
+  const en = thumbnailChecks({ bytes, headline: "FREE TOAST\nEVERY CUP", locale: "en", layout: "impact-right" });
+  assert.equal(en.ok, true, en.detail);
+
+  const threeLines = thumbnailChecks({ bytes, headline: "一\n二\n三", layout: "impact-right" });
+  assert.equal(threeLines.ok, false);
+  assert.match(threeLines.detail, /at most 2 headline lines/);
+
+  const over = thumbnailChecks({ bytes, headline: "一二三四五六七八九", layout: "impact-right" });
+  assert.equal(over.ok, false);
+  assert.match(over.detail, /counts 9 characters.*at most 8 on the panel/);
+});

@@ -1,11 +1,11 @@
 ---
 id: 2026-11-01-import-publish-sends-an-upload-package
 title: import --publish sends an upload package before the languages batch, which then can never be sent
-status: in-progress
+status: open
 priority: P2
 area: tools
-owner: claude-opus-5.5-zt-e033
-claimed_at: 2026-11-01T07:01:41Z
+owner:
+claimed_at:
 created_at: 2026-11-01T06:55:16Z
 completed_at:
 branch:

@@ -25,6 +25,7 @@ import { stateTone } from "@/components/admin-video-shorts-data";
 import { SlidesRequests } from "@/components/admin-video-slides-requests";
 import { DiscussionThread, scriptSubject } from "@/components/admin-video-thread";
 import { UnlinkYoutube } from "@/components/admin-video-unlink-youtube";
+import { AdminVideoAdsCard } from "@/components/admin-video-ads";
 import { syncRunning, useYoutubeConnection, YoutubeChannelCard, type YoutubeConnection, YoutubeLinkHint, YoutubePublishForm, YoutubeSyncPanel } from "@/components/admin-video-youtube";
 import { Button, Tabs } from "@/components/community/ui";
 import { useAdminQueryState, useAdminQueryValue } from "@/lib/admin-workspace-navigation";
@@ -38,11 +39,21 @@ import { videoDramasCopy } from "@/lib/video-dramas-copy";
 // episodes) is admin-video-series.tsx; this file holds the tutorial list, the video page and the tabs.
 export { REFRESH_MS, fileUrl };
 
+/**
+ * A video made outside the host worker: imported by `node tools/video/cli.mjs import` (its
+ * checklist carries `imported`) or pushed by hand (a review says `hand_pushed`), as 奇聞檔案局
+ * and 原來如此事務所 are since 2026-12. Only the worker answers a retry, so none is offered.
+ */
+export function madeOutsideWorker(project: Project): boolean {
+  return project.checklist.some((item) => item.key === "imported")
+    || project.reviews.some((review) => review.payload?.hand_pushed === true);
+}
+
 function RetryVideo({ project, canManage, onRequested }: { project: Project; canManage: boolean; onRequested: () => void }) {
   const t = useTranslations("admin.videoReviews");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  if (!isBlocked(project) || project.dropped_at) return null;
+  if (!isBlocked(project) || project.dropped_at || madeOutsideWorker(project)) return null;
   const pending = Boolean(project.retry_request_id && project.retry_request_id !== project.retry_acknowledged_id);
   const retry = async () => {
     setBusy(true);
@@ -631,7 +642,7 @@ export function AdminVideoReviews() {
       {tab === "plans" && <AdminVideoPlans />}
       {tab === "pools" && <AdminVideoPools />}
       {tab === "scripts" && <AdminVideoDramas />}
-      {tab === "settings" && <><div className="mt-6"><YoutubeChannelCard /></div><AdminVideoSettings /></>}
+      {tab === "settings" && <><div className="mt-6 grid gap-6"><YoutubeChannelCard /><AdminVideoAdsCard /></div><AdminVideoSettings /></>}
     </Tabs>
   </div>;
 }

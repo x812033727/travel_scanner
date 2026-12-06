@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { backupRound, contentsOf, DRIVE_LOOKUPS_PER_ROUND, drivePath, MANIFEST_FILE, planFiles, prefixUnder, STATE_FILE, verdictOf, videoDir } from "./backup.mjs";
+import { backupRound, contentsOf, DRIVE_LOOKUPS_PER_ROUND, drivePath, MANIFEST_FILE, planFiles, prefixUnder, STATE_FILE, vdrivePath, verdictOf, videoDir } from "./backup.mjs";
 import { clearedLine, roundLines, tidyRound } from "./tidy.mjs";
 
 const NOW = new Date("2026-10-20T03:00:00Z");
@@ -736,4 +736,25 @@ test("a backed-up video the site has no Drive ids for gets its folder's and fina
   for (let i = 0; i < DRIVE_LOOKUPS_PER_ROUND + 5; i += 1) mkdirSync(path.join(box.drive, "奇聞檔案局", `curio-m${i}`), { recursive: true });
   await backupRound(ctxFor(box), { client: many.client, rclone: fakeRclone(box.drive).run });
   assert.equal(many.drive.length, DRIVE_LOOKUPS_PER_ROUND);
+});
+
+test("a video vdrive push-episode already put on Drive is neither fetched nor copied again, and the tidy may clear it (2026-12)", async () => {
+  const box = sandbox();
+  video(box.work, "curio-h14");
+  video(box.work, "curio-h15");
+  const pushed = { vdrive: { path: "AI劇/奇聞檔案局/H/H14/製作檔/curio-h14", sums_sha256: "a".repeat(64), files: 37 }, review_package: { review_id: "r", content_sha256: "b".repeat(64) }, needs_drive_ids: true, backup: { state: "done" } };
+  const site = fakeSite({ videos: [target("curio-h14", pushed), target("curio-h15")] });
+  const rclone = fakeRclone(box.drive);
+  const fetched = [];
+  const ctx = { ...ctxFor(box), fetchReviewPackage: async ({ video: each }) => { fetched.push(each.slug); return null; } };
+  const { gate } = await backupRound(ctx, { client: site.client, rclone: rclone.run });
+  assert.deepEqual(fetched, [], "its package is not fetched from the review store");
+  assert.ok(!rclone.calls.some((args) => args.some((arg) => String(arg).includes("curio-h14"))), "nothing of it is copied or looked up");
+  assert.ok(rclone.calls.some((args) => args.some((arg) => String(arg).includes("curio-h15"))), "the worker's own video is backed up as before");
+  assert.ok(!site.drive.some((each) => each.slug === "curio-h14"), "no Drive ids are read for it");
+  assert.deepEqual(gate.verdicts.get("curio-h14"), { ok: true, why: "in Drive by vdrive push-episode (AI劇/奇聞檔案局/H/H14/製作檔/curio-h14)" });
+  assert.equal(existsSync(path.join(box.work, "curio-h14", STATE_FILE)), false, "no backup state is started for it");
+  assert.equal(vdrivePath({ vdrive: { path: "" } }), null);
+  assert.equal(vdrivePath({ vdrive: null }), null);
+  assert.equal(vdrivePath({}), null);
 });

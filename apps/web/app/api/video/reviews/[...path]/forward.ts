@@ -26,7 +26,10 @@ const RANGE = /^bytes=\d*-\d*$/;
 // The languages a skipped dub may be asked again for (DubLocale in apps/api/app/video_reviews).
 const DUB_LOCALE = /^(?:en|ja|ko|es|pt|id|vi|th)$/;
 
-type Route = { kind: "project" | "review" | "decision" | "languages" | "file" | "download" | "dub-retry"; maxBytes: number };
+type Route = {
+  kind: "project" | "review" | "decision" | "languages" | "file" | "download" | "dub-retry" | "youtube";
+  maxBytes: number;
+};
 
 /** Which pipeline route a path and method are, or null for anything else. */
 export function reviewRoute(path: string[], method: string): Route | null {
@@ -36,6 +39,7 @@ export function reviewRoute(path: string[], method: string): Route | null {
   if (rest.length === 1 && rest[0] === "reviews" && method === "POST") return { kind: "review", maxBytes: JSON_MAX_BYTES };
   if (rest.length === 3 && rest[0] === "reviews" && UUID.test(rest[1]) && rest[2] === "decision" && method === "POST") return { kind: "decision", maxBytes: JSON_MAX_BYTES };
   if (rest.length === 1 && rest[0] === "languages" && method === "PUT") return { kind: "languages", maxBytes: JSON_MAX_BYTES };
+  if (rest.length === 1 && rest[0] === "youtube" && method === "POST") return { kind: "youtube", maxBytes: JSON_MAX_BYTES };
   if (rest.length === 2 && rest[0] === "files" && SHA256.test(rest[1]) && method === "PUT") return { kind: "file", maxBytes: PART_MAX_BYTES };
   if (rest.length === 2 && rest[0] === "files" && SHA256.test(rest[1]) && method === "GET") return { kind: "download", maxBytes: 0 };
   // Since 2026-11-01 the tool may ask for a skipped dub again on its maker's behalf (tool_retry_dub).

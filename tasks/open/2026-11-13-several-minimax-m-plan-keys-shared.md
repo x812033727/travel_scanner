@@ -1,11 +1,11 @@
 ---
 id: 2026-11-13-several-minimax-m-plan-keys-shared
 title: Several MiniMax M Plan keys shared out by busy and quota
-status: in-progress
+status: open
 priority: P2
 area: api
-owner: claude-opus-session-41c1d91a
-claimed_at: 2026-11-13T07:01:42Z
+owner:
+claimed_at:
 created_at: 2026-11-13T07:01:25Z
 completed_at:
 branch: claude/minimax-key-pool

@@ -28,6 +28,10 @@ const ANALYTICS_CONNECT_SOURCES = [
   "https://*.google-analytics.com",
   "https://*.analytics.google.com",
   "https://*.googletagmanager.com",
+  "https://*.googleadservices.com",
+  "https://googleads.g.doubleclick.net",
+  "https://www.google.com",
+  "https://www.google.com.tw",
 ];
 const TRAVELPAYOUTS_DRIVE_SOURCES = [
   "https://emrldtp.cc",

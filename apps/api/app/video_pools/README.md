@@ -1,14 +1,33 @@
 # Admin topic pools
 
 `GET /api/v1/admin/video-pools` and its `/{series}/themes`, `/{series}/themes/{id}` and
-`/{series}/expansions` and `/{series}/episodes` children require `content.read` and read the immutable
-`data/pools.json` inside the API image. The video admin opens them through
-`/zh-TW/admin/videos?tab=pools`. Viewing changes nothing: themes are editorial candidates
-(`EDITORIAL_THEMES_NOT_SCRIPTS`), not approved scripts or production requests.
+`/{series}/expansions` and `/{series}/episodes` children require `content.read`. The video admin
+opens them through `/zh-TW/admin/videos?tab=pools`. Viewing changes nothing: themes are editorial
+candidates (`EDITORIAL_THEMES_NOT_SCRIPTS`), not approved scripts or production requests.
 
-The bundle is generated from the two topic pools under `docs/videos/history-curiosity/pool`
-and `docs/videos/so-thats-why/pool` (themes with independent audience scores and their
-improvement rounds, manifest counts, expansion batches and checkpoints):
+## Where the data comes from: Google Drive (since 2026-12)
+
+Since Route B (2026-11-25) the pools are grown in local sessions and uploaded to Google Drive, each
+with its admin bundle in the series' `題庫-<系列>-latest` folder (`admin-bundle/pools.json` for
+奇聞檔案局, `pools.json` for 原來如此事務所). The video worker reads them with rclone every round
+(`tools/video/pool-admin/sync.mjs`, about every 10 minutes) and, when a file's md5 changed or the
+owner pressed 「立即從雲端同步」, sends that series to the API:
+
+| Route | Who | What |
+| --- | --- | --- |
+| `GET /admin/video-pools/drive-sync` | `content.read` | where the shown pools came from, last sync and check, last error |
+| `POST /admin/video-pools/drive-sync` | `content.manage` | ask the worker to read Drive again on its next round |
+| `GET /admin/video-pools/drive-sync/worker` | video tool token | the per-series fingerprints held, and whether a sync was asked for |
+| `POST /admin/video-pools/drive-sync/worker/{series}` | video tool token | one series (gzip JSON in base64), validated and swapped into the bundle |
+| `POST /admin/video-pools/drive-sync/worker` | video tool token | the end of the round: `updated`, `unchanged` or `failed` with the reason |
+
+The worker reaches the tool routes through `apps/web/app/api/video/pools/sync`. The bundle is kept
+gzip-compressed in the single `video_pool_sync` row (migration 0151) and parsed once per process per
+version. One series per request keeps each upload far under the API's 5 MiB body limit.
+
+Until the first report arrives, the API serves the image's `data/pools.json`, the bundle generated
+from the legacy repo pools under `docs/videos/history-curiosity/pool` and
+`docs/videos/so-thats-why/pool` (frozen since 2026-11-24):
 
 ```sh
 node tools/video/pool-admin/bundle.mjs build
@@ -18,8 +37,8 @@ node --test tools/video/pool-admin/bundle.test.mjs
 
 Either pool's `cli.mjs build` rewrites the bundle as well, so it never lags a rebuilt pool;
 `npm run test:tools` fails when the committed bundle differs from the pools. Deployment ships
-it through the API Dockerfile `COPY . .`; no migration or import step is needed. A missing
-or invalid bundle returns `503 video_pools_unavailable` without a partial or stale answer.
+it through the API Dockerfile `COPY . .`. A missing or invalid bundle returns
+`503 video_pools_unavailable` without a partial or stale answer.
 
 `status` filters themes: `producible` (long and passed the material review and the 6.5
 audience bar), `reserve` (long but held back), `short`, or `all`. `category`, `min_score`
@@ -31,5 +50,5 @@ joined to the pool topics they came from) with their live upload state: it looks
 slugs up in `video_projects` and prefers the site's `youtube_video_id` (ignoring dropped
 projects), falling back to the catalog's recorded id. `status` is `published` (has a YouTube id,
 the default), `unpublished` or `all`; `q` matches titles, episode codes, slugs and topic IDs.
-This is the only pool endpoint that reads the database. Regenerating the episode catalog
+Besides the Drive bundle, this is the only pool endpoint that reads the database. Regenerating the episode catalog
 (`docs/videos/ai-drama-drive/catalog.py`) changes the bundle too: run `bundle.mjs build` after it.

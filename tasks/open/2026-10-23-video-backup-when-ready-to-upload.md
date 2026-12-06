@@ -1,11 +1,11 @@
 ---
 id: 2026-10-23-video-backup-when-ready-to-upload
 title: Back up a video once it is ready to upload, not only after YouTube
-status: in-progress
+status: open
 priority: P2
 area: api
-owner: claude-opus-5-5
-claimed_at: 2026-10-23T12:41:14Z
+owner:
+claimed_at:
 created_at: 2026-10-23T12:41:05Z
 completed_at:
 branch: claude/backup-file-planning-2137f2

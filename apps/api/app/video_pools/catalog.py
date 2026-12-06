@@ -38,10 +38,10 @@ MAX_BUNDLE_BYTES = 16 * 1024 * 1024
 
 
 def load_bundle() -> PoolBundle:
-    """Read the image's immutable pool bundle, failing closed on missing or invalid data.
+    """Read the image's packaged pool bundle, failing closed on missing or invalid data.
 
-    The bundle is generated from docs/videos by tools/video/pool-admin/bundle.mjs; the API
-    never reads repository documents, host directories or the database for it.
+    It is the fallback until the video worker has reported the pools from Google Drive
+    (admin_sync.current_bundle); the API never reads repository documents or host directories.
     """
     try:
         with BUNDLE_PATH.open("rb") as source:
@@ -62,8 +62,7 @@ def _series(bundle: PoolBundle, key: SeriesKey) -> SeriesBundle:
     return next(series for series in bundle.series if series.key == key)
 
 
-def overview() -> PoolOverview:
-    bundle = load_bundle()
+def overview(bundle: PoolBundle) -> PoolOverview:
     return PoolOverview(
         series=[
             SeriesOverview(
@@ -100,6 +99,7 @@ def _summary(theme: ThemeDetail) -> ThemeSummary:
 
 
 def list_themes(
+    bundle: PoolBundle,
     key: SeriesKey,
     *,
     status: ThemeStatus = "producible",
@@ -110,7 +110,7 @@ def list_themes(
     page: int = 1,
     page_size: int = 25,
 ) -> ThemePage:
-    series = _series(load_bundle(), key)
+    series = _series(bundle, key)
     query = (q or "").strip().casefold()
     in_status = [theme for theme in series.themes if _status_matches(theme, status)]
     matches = [
@@ -156,6 +156,7 @@ def _core_in_status(core: CoreSummary, status: CoreStatus, minimum: float) -> bo
 
 
 def list_cores(
+    bundle: PoolBundle,
     key: SeriesKey,
     *,
     status: CoreStatus = "passing",
@@ -167,7 +168,7 @@ def list_cores(
     page_size: int = 25,
 ) -> CorePage:
     """Single-episode cores: selected topics that stand alone and sit in no theme."""
-    series = _series(load_bundle(), key)
+    series = _series(bundle, key)
     query = (q or "").strip().casefold()
     in_status = [
         core for core in series.cores if _core_in_status(core, status, series.audience_min)
@@ -205,16 +206,16 @@ def list_cores(
     )
 
 
-def theme_detail(key: SeriesKey, theme_id: str) -> ThemeDetail:
-    series = _series(load_bundle(), key)
+def theme_detail(bundle: PoolBundle, key: SeriesKey, theme_id: str) -> ThemeDetail:
+    series = _series(bundle, key)
     for theme in series.themes:
         if theme.id == theme_id:
             return theme
     raise AppError(404, "video_pool_theme_not_found", "找不到這個題案")
 
 
-def expansions(key: SeriesKey) -> ExpansionPage:
-    series = _series(load_bundle(), key)
+def expansions(bundle: PoolBundle, key: SeriesKey) -> ExpansionPage:
+    series = _series(bundle, key)
     return ExpansionPage(
         expansions=list(reversed(series.expansions)), checkpoints=list(reversed(series.checkpoints))
     )
@@ -222,6 +223,7 @@ def expansions(key: SeriesKey) -> ExpansionPage:
 
 async def episodes(
     session: AsyncSession,
+    bundle: PoolBundle,
     key: SeriesKey,
     *,
     status: EpisodeStatus = "published",
@@ -232,7 +234,7 @@ async def episodes(
     A slug the site knows wins over the catalog's recorded id; the first listed slug is the
     current version, so its upload is preferred over an older recut's.
     """
-    series = _series(load_bundle(), key)
+    series = _series(bundle, key)
     slugs = sorted({slug for episode in series.episodes for slug in episode.slugs})
     projects: dict[str, Any] = {}
     if slugs:

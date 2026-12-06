@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import { flowMcpCopy } from "@/lib/flow-mcp-copy";
 import { runpodCopy } from "@/lib/runpod-copy";
+import { videoAdsCopy } from "@/lib/video-ads-copy";
 
 export type VideoToolToken = {
   id: string;
@@ -20,6 +21,10 @@ export type VideoToolToken = {
   runpod_access?: boolean;
   // May also call the host Google Flow & Flow Music MCP gateway through this site.
   flow_access?: boolean;
+  // May read Google Ads automation health, organic YouTube picks, reports, and audit logs.
+  ads_read_access?: boolean;
+  // May call guardrail-enforced Google Ads automation write endpoints.
+  ads_operate_access?: boolean;
 };
 
 export type VideoToolPairing = {
@@ -60,12 +65,15 @@ export function VideoToolTokens({ canManage }: { canManage: boolean }) {
   // The RunPod & Flow MCP words live outside admin.json (lib/runpod-copy.ts says why).
   const runpod = runpodCopy(locale).tokens;
   const flowMcp = flowMcpCopy(locale);
+  const videoAds = videoAdsCopy(locale).tokens;
   const dateTime = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }), [locale]);
   const [tokens, setTokens] = useState<VideoToolToken[] | null>(null);
   const [name, setName] = useState("");
   const [colabAccess, setColabAccess] = useState(false);
   const [runpodAccess, setRunpodAccess] = useState(false);
   const [flowAccess, setFlowAccess] = useState(false);
+  const [adsReadAccess, setAdsReadAccess] = useState(false);
+  const [adsOperateAccess, setAdsOperateAccess] = useState(false);
   const [created, setCreated] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -138,7 +146,14 @@ export function VideoToolTokens({ canManage }: { canManage: boolean }) {
     try {
       const result = await api<VideoToolToken & { token: string }>(ENDPOINT, {
         method: "POST",
-        body: JSON.stringify({ name: name.trim() || t("namePlaceholder"), colab_access: colabAccess, runpod_access: runpodAccess, flow_access: flowAccess }),
+        body: JSON.stringify({
+          name: name.trim() || t("namePlaceholder"),
+          colab_access: colabAccess,
+          runpod_access: runpodAccess,
+          flow_access: flowAccess,
+          ads_read_access: adsReadAccess || adsOperateAccess,
+          ads_operate_access: adsOperateAccess,
+        }),
       });
       setCreated(result.token);
       setCopied(false);
@@ -146,6 +161,8 @@ export function VideoToolTokens({ canManage }: { canManage: boolean }) {
       setColabAccess(false);
       setRunpodAccess(false);
       setFlowAccess(false);
+      setAdsReadAccess(false);
+      setAdsOperateAccess(false);
       await load();
     } catch (problem) {
       setError(problem instanceof ApiError ? problem.message : t("loadFailed"));
@@ -227,10 +244,14 @@ export function VideoToolTokens({ canManage }: { canManage: boolean }) {
       <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={colabAccess} onChange={(event) => setColabAccess(event.target.checked)} className="h-4 w-4" />{t("colabAccessLabel")}</label>
       <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={runpodAccess} onChange={(event) => setRunpodAccess(event.target.checked)} className="h-4 w-4" />{runpod.runpodAccessLabel}</label>
       <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={flowAccess} onChange={(event) => setFlowAccess(event.target.checked)} className="h-4 w-4" />{flowMcp.flowAccessLabel}</label>
+      <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={adsReadAccess || adsOperateAccess} onChange={(event) => setAdsReadAccess(event.target.checked)} className="h-4 w-4" />{videoAds.adsReadLabel}</label>
+      <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={adsOperateAccess} onChange={(event) => { setAdsOperateAccess(event.target.checked); if (event.target.checked) setAdsReadAccess(true); }} className="h-4 w-4" />{videoAds.adsOperateLabel}</label>
       <button type="submit" disabled={busy} className="flex min-h-11 items-center gap-2 rounded-xl bg-[var(--teal)] px-4 text-sm font-semibold text-white disabled:opacity-50">{busy && <LoaderCircle size={15} className="animate-spin" />}{busy ? t("creating") : t("create")}</button>
       <p className="basis-full text-xs leading-5 text-[var(--muted)]">{t("colabAccessHelp")}</p>
       <p className="basis-full text-xs leading-5 text-[var(--muted)]">{runpod.runpodAccessHelp}</p>
       <p className="basis-full text-xs leading-5 text-[var(--muted)]">{flowMcp.flowAccessHelp}</p>
+      <p className="basis-full text-xs leading-5 text-[var(--muted)]">{videoAds.adsReadHelp}</p>
+      <p className="basis-full text-xs leading-5 text-[var(--muted)]">{videoAds.adsOperateHelp}</p>
     </form>}
 
     {error && <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{error}</p>}
@@ -239,7 +260,7 @@ export function VideoToolTokens({ canManage }: { canManage: boolean }) {
     {tokens && tokens.length > 0 && <ul className="mt-4 divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-white">
       {tokens.map((token) => <li key={token.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
         <div className="min-w-0">
-          <p className="font-semibold">{token.name}{token.colab_access && <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-900">{t("colabBadge")}</span>}{token.runpod_access && <span className="ml-2 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-900">{runpod.runpodBadge}</span>}{token.flow_access && <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900">{flowMcp.flowBadge}</span>}{token.revoked_at && <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-[var(--muted)]">{t("revoked")}</span>}</p>
+          <p className="font-semibold">{token.name}{token.colab_access && <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-900">{t("colabBadge")}</span>}{token.runpod_access && <span className="ml-2 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-900">{runpod.runpodBadge}</span>}{token.flow_access && <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900">{flowMcp.flowBadge}</span>}{token.ads_read_access && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">{videoAds.adsReadBadge}</span>}{token.ads_operate_access && <span className="ml-2 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-900">{videoAds.adsOperateBadge}</span>}{token.revoked_at && <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-[var(--muted)]">{t("revoked")}</span>}</p>
           <p className="mt-0.5 text-xs text-[var(--muted)]">{t("prefix")} <code>{token.token_prefix}…</code> · {t("createdAt")} {dateTime.format(new Date(token.created_at))} · {t("lastUsed")} {token.last_used_at ? dateTime.format(new Date(token.last_used_at)) : t("never")}</p>
         </div>
         {canManage && !token.revoked_at && (confirming === token.id

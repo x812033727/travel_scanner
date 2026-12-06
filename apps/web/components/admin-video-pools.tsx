@@ -341,9 +341,54 @@ function Expansions({ series, copy }: { series: Series; copy: Copy }) {
   </div>;
 }
 
-/** The packaged topic pools: producible themes with audience scores, and how each pool grew. Read-only. */
+export type PoolSync = {
+  source: "drive" | "image"; synced_at: string | null; checked_at: string | null; status: "unchanged" | "updated" | "failed" | null;
+  error: string | null; requested_at: string | null; revisions: Record<string, string>; sources: { key: Series; path: string }[];
+};
+
+/**
+ * Where the pools on this page come from: the bundles the worker last read from Google Drive
+ * (apps/api/app/video_pools/admin_sync.py), or the deploy's until it has. "Sync now" only asks the
+ * worker to read Drive again on its next round.
+ */
+function DriveSync({ copy, locale }: { copy: Copy; locale: string }) {
+  const sync = useLoad<PoolSync>("/admin/video-pools/drive-sync", (value) => value.source === "drive" || value.source === "image");
+  const [asked, setAsked] = useState<PoolSync>();
+  const [sending, setSending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const data = asked ?? sync.data;
+  if (!data) return null;
+  const when = (value: string | null) => (value ? new Date(value).toLocaleString(locale) : copy.sync.never);
+  const request = async () => {
+    setSending(true);
+    setFailed(false);
+    try {
+      setAsked(await api<PoolSync>("/admin/video-pools/drive-sync", { method: "POST" }));
+    } catch {
+      setFailed(true);
+    } finally {
+      setSending(false);
+    }
+  };
+  return <div className="grid gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 text-sm" data-testid="pool-drive-sync">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <AdminStatusPill status={data.status === "failed" ? "failed" : data.source === "drive" ? "ok" : "warning"}>{data.source === "drive" ? "Google Drive" : copy.sync.never}</AdminStatusPill>
+      <span>{data.source === "drive" ? videoPoolsText(copy.sync.drive, { synced: when(data.synced_at), checked: when(data.checked_at) }) : copy.sync.image}</span>
+      <Button secondary onClick={request} disabled={sending || Boolean(data.requested_at)}>{sending ? copy.sync.sending : copy.sync.button}</Button>
+    </div>
+    {data.requested_at && <p className="text-[var(--muted)]">{copy.sync.requested}</p>}
+    {data.status === "failed" && data.error && <p className="break-words text-[var(--danger,#b42318)] [overflow-wrap:anywhere]">{videoPoolsText(copy.sync.failed, { error: data.error })}</p>}
+    {failed && <p className="text-[var(--danger,#b42318)]" role="alert">{copy.sync.sendFailed}</p>}
+    {data.sources.length > 0 && <details className="text-xs text-[var(--muted)]"><summary className="cursor-pointer">{copy.sync.sources}</summary>
+      <ul className="mt-1 grid gap-1">{data.sources.map((source) => <li key={source.key} className="break-all font-mono">{copy.series[source.key]}：{source.path}</li>)}</ul>
+    </details>}
+  </div>;
+}
+
+/** The topic pools, as last read from Google Drive: producible themes with audience scores, and how each pool grew. Read-only. */
 export function AdminVideoPools() {
-  const copy = videoPoolsCopy(useLocale());
+  const locale = useLocale();
+  const copy = videoPoolsCopy(locale);
   const [seriesValue] = useAdminQueryValue("pool_series", "curio", isSeries);
   const series = seriesValue as Series;
   const [view] = useAdminQueryValue("pool_view", "themes", isView);
@@ -355,6 +400,7 @@ export function AdminVideoPools() {
       <p className="mt-2 max-w-3xl text-sm leading-7 text-[var(--muted)]">{copy.description}</p>
       <p className="mt-1 text-sm text-[var(--muted)]">{copy.readOnly}</p>
     </header>
+    <DriveSync copy={copy} locale={locale} />
     <AdminFilterBar>
       <label className="grid min-w-0 gap-1 text-sm font-semibold">{copy.seriesLabel}
         <select value={series} onChange={(event) => updateAdminQuery({ pool_series: event.target.value === "curio" ? "" : event.target.value, pool_status: "", pool_core_status: "", pool_category: "", pool_min: "", pool_q: "", pool_page: "" })} className={selectClass}>

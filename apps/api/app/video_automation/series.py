@@ -218,6 +218,28 @@ def require_production_series(series: VideoDramaSeries) -> None:
         )
 
 
+# 奇聞檔案局 (cute-mystery) and 原來如此事務所 (cute-cartoon) left the host worker in 2026-12:
+# they are made in local sessions, pushed to Drive with `npm run vdrive -- push-episode` and
+# imported with `node tools/video/cli.mjs import` as hand_pushed projects. A new request, or a
+# one-off switched to one of them, would queue work the worker no longer does, so both are
+# refused; series and requests filed before stay readable. A brand story keeps its look
+# {"preset": "cute-mystery"} with style_preset "custom" and is not touched by this.
+WORKER_RETIRED_PRESETS: tuple[str, ...] = ("cute-mystery", "cute-cartoon")
+
+
+def retired_preset_refusal(preset: str | None) -> SeriesRefused | None:
+    """The refusal for a preset the worker no longer makes, or None."""
+    if preset not in WORKER_RETIRED_PRESETS:
+        return None
+    series = "奇聞檔案局" if preset == "cute-mystery" else "原來如此事務所"
+    return SeriesRefused(
+        422,
+        "video_drama_preset_made_locally",
+        f"{series}（{preset}）已改在本機製作：用 npm run vdrive -- push-episode 上傳到雲端，"
+        "再用 node tools/video/cli.mjs import 匯入，不再由主機工人接單",
+    )
+
+
 # An illustrated explainer (docs/videos/so-thats-why/) is a one-off in one of EXPLAINER_PRESETS:
 # its bible is a question's, with no cast, and its outline carries the answer, the reasons and
 # the sources.
@@ -1451,6 +1473,11 @@ def patch_problem(
                 "video_series_explainer_fixed",
                 "故事聖經已經寫了，不能換成另一個解說系列的風格；要換請撤回這部再重新發起",
             )
+        if changes["style_preset"] != series.style_preset:
+            # Moving a one-off into a series now made locally would queue it for the worker.
+            retired = retired_preset_refusal(changes["style_preset"])
+            if retired is not None:
+                return retired
     if not is_story(series):
         if changes.get("look") is not None:
             return SeriesRefused(422, "video_series_story_only", "共用畫風只有品牌故事作品才有")

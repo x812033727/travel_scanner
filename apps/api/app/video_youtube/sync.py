@@ -60,6 +60,7 @@ from app.video_youtube.requests import (
     as_dict,
     caption_languages,
     captioned,
+    formatted_title,
     insert_body,
     language_key,
     locale_of_role,
@@ -353,9 +354,12 @@ async def request_sync(
         if payload.description is not None
         else str(package.metadata.get("description") or "")
     )
-    # Checked as YouTube will get it: with the captions tag the request bodies add.
+    # Checked as YouTube will get it: clean when caption_tag is false, else with the captions tag.
     problem = text_problem(
-        captioned(title, narration_language(package.metadata), story=package.story), description
+        formatted_title(
+            title, narration_language(package.metadata), package.metadata, story=package.story
+        ),
+        description,
     )
     if problem:
         raise Refused(422, "video_youtube_text_invalid", problem)

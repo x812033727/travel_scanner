@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as drive } from "./[slug]/drive/route";
 import { POST as report } from "./[slug]/report/route";
+import { POST as vdrive } from "./[slug]/vdrive/route";
 import { GET as config } from "./config/route";
 import { GET as index } from "./index/route";
 import { POST as lock } from "./lock/route";
@@ -26,6 +27,7 @@ describe("video backup proxy", () => {
       return Response.json({ ok: true });
     }));
     const body = JSON.stringify({ state: "pending", folder: "奇聞檔案局/curio-h01", tier: "basic" });
+    const vdriveBody = JSON.stringify({ path: "AI劇/奇聞檔案局/H/H01/製作檔/curio-h01", files: 37 });
     const driveBody = JSON.stringify({ folder: "奇聞檔案局/curio-h01", folder_id: "1zQO3SHsHCs7jHTjWtcodlXT9nJDG2DCv" });
     const answers = await Promise.all([
       config(new NextRequest(`${BASE}/config`, { headers: auth })),
@@ -43,19 +45,25 @@ describe("video backup proxy", () => {
         new NextRequest(`${BASE}/curio-h01/drive`, { method: "POST", headers: json, body: driveBody }),
         { params: Promise.resolve({ slug: "curio-h01" }) },
       ),
+      vdrive(
+        new NextRequest(`${BASE}/curio-h01/vdrive`, { method: "POST", headers: json, body: vdriveBody }),
+        { params: Promise.resolve({ slug: "curio-h01" }) },
+      ),
     ]);
-    expect(answers.map((response) => response.status)).toEqual([200, 200, 200, 200, 200, 200]);
+    expect(answers.map((response) => response.status)).toEqual([200, 200, 200, 200, 200, 200, 200]);
     const paths = calls.map((call) => `${call.method} ${new URL(call.url).pathname}`).sort();
     expect(paths).toEqual([
       "GET /api/v1/video/automation/backup/config",
       "GET /api/v1/video/automation/backup/index",
       "POST /api/v1/video/automation/backup/curio-h01/drive",
       "POST /api/v1/video/automation/backup/curio-h01/report",
+      "POST /api/v1/video/automation/backup/curio-h01/vdrive",
       "POST /api/v1/video/automation/backup/lock",
       `POST /api/v1/video/automation/backup/test/${ID}`,
     ]);
     expect(calls.find((call) => call.url.endsWith("/report"))?.body).toBe(body);
     expect(calls.find((call) => call.url.endsWith("/drive"))?.body).toBe(driveBody);
+    expect(calls.find((call) => call.url.endsWith("/vdrive"))?.body).toBe(vdriveBody);
   });
 
   it("refuses a stray slug or id, and a request without a video tool token, before the API", async () => {

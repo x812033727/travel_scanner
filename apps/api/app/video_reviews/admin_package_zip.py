@@ -115,16 +115,19 @@ class _Sink:
         return out
 
 
-def stream_zip(files: list[tuple[str, Path]]) -> Iterator[bytes]:
+def stream_zip(files: list[tuple[str, Path]], *, prefix: str = "") -> Iterator[bytes]:
     """The archive's bytes, a megabyte or so at a time, stored (not deflated) and zip64 when a
-    file needs it."""
+    file needs it. When ``prefix`` is set, every entry lives under ``<prefix>/<name>`` so
+    extracting multiple upload packages into the same folder cannot overwrite earlier files."""
     sink = _Sink()
     stamp = datetime.now(UTC).timetuple()[:6]
+    folder = prefix.strip("/")
     target = cast(IO[bytes], sink)
     with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED, allowZip64=True) as archive:
         for name, path in files:
             size = path.stat().st_size
-            info = zipfile.ZipInfo(name, date_time=stamp)
+            entry_name = f"{folder}/{name}" if folder else name
+            info = zipfile.ZipInfo(entry_name, date_time=stamp)
             info.compress_type = zipfile.ZIP_STORED
             info.file_size = size
             entry = archive.open(info, "w", force_zip64=size >= 1 << 31)

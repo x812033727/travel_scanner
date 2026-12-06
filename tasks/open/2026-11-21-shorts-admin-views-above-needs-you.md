@@ -1,11 +1,11 @@
 ---
 id: 2026-11-21-shorts-admin-views-above-needs-you
 title: Shorts admin: views above needs-you, upload package on the Short final card
-status: review
+status: open
 priority: P1
 area: web
-owner: claude-opus-5-5-shorts-package
-claimed_at: 2026-11-21T15:58:15Z
+owner:
+claimed_at:
 created_at: 2026-11-21T15:54:51Z
 completed_at:
 branch: claude/shorts-admin-upload-package

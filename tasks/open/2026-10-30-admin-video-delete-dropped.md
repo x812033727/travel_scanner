@@ -1,11 +1,11 @@
 ---
 id: 2026-10-30-admin-video-delete-dropped
 title: Delete a dropped video from /admin/videos
-status: review
+status: open
 priority: P1
 area: api
-owner: claude-opus-5-5-delete-dropped
-claimed_at: 2026-10-30T19:32:22Z
+owner:
+claimed_at:
 created_at: 2026-10-30T19:27:26Z
 completed_at:
 branch: claude/vigorous-mclaren-46921c
