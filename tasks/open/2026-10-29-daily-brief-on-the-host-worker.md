@@ -1,11 +1,11 @@
 ---
 id: 2026-10-29-daily-brief-on-the-host-worker
 title: Daily brief on the host worker: daily request, Jev gates, eight-language captions and dubs
-status: in-progress
+status: open
 priority: P1
 area: api
-owner: claude-opus-5-5
-claimed_at: 2026-10-29T09:42:05Z
+owner:
+claimed_at:
 created_at: 2026-10-29T09:41:55Z
 completed_at:
 branch: claude/daily-news-brief

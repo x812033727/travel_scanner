@@ -1,11 +1,11 @@
 ---
 id: 2026-10-25-fixprompts-look-blocked-sheet-prompt
 title: 退件的設定圖沒有重畫：fixPrompts 後 look 階段的種子已用完就直接 blocked；沒有人形的角色要能在設定集給 sheet_prompt
-status: review
+status: open
 priority: P2
 area: tools
-owner: claude-fable-vigilant-golick
-claimed_at: 2026-10-25T16:00:12Z
+owner:
+claimed_at:
 created_at: 2026-10-25T15:55:44Z
 completed_at:
 branch: claude/vigilant-golick-332ac3
