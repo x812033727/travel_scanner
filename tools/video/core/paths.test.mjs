@@ -179,29 +179,18 @@ for (const [platform, code] of [["linux", "EPERM"], ["darwin", "EBUSY"], ["win32
   });
 }
 
-test("lexiconFile prefers VIDEO_LEXICON, then the pulled Drive copy, then the repo seed", async () => {
-  const { lexiconFile, driveLexiconFile, repoLexiconFile } = await import("./paths.mjs");
+test("lexiconFile is the shelf beside every video, whatever the Drive pull cache or environment holds", async () => {
+  const { docDir, driveLexiconFile, lexiconFile } = await import("./paths.mjs");
   const { mkdirSync } = await import("node:fs");
   const root = tempDir("video-lexicon-root-");
-  assert.equal(lexiconFile(root, { env: {} }), path.join(root, "docs", "videos", "lexicon.json"));
-  assert.equal(lexiconFile(root, { env: {} }), repoLexiconFile(root));
-
+  const shelf = path.join(path.dirname(docDir("any-video", root)), "lexicon.json");
+  assert.equal(lexiconFile(root), shelf);
   const pulled = driveLexiconFile(root);
   assert.equal(pulled, path.join(root, ".cache", "video-drive", "rules", "_規則", "通用", "lexicon.json"));
   mkdirSync(path.dirname(pulled), { recursive: true });
   writeFileSync(pulled, '{"schema_version":1,"terms":{}}');
-  assert.equal(lexiconFile(root, { env: {} }), pulled);
-
-  const override = path.join(tempDir("video-lexicon-env-"), "lexicon.json");
-  assert.equal(lexiconFile(root, { env: { VIDEO_LEXICON: override } }), override);
-  assert.equal(lexiconFile(root, { env: { VIDEO_LEXICON: "" } }), pulled, "an empty VIDEO_LEXICON is unset");
-});
-
-test("lexiconFile reads the environment by default", async () => {
-  const { lexiconFile } = await import("./paths.mjs");
   const saved = process.env.VIDEO_LEXICON;
-  const override = path.join(tempDir("video-lexicon-env-"), "custom.json");
-  process.env.VIDEO_LEXICON = override;
-  try { assert.equal(lexiconFile(tempDir("video-lexicon-root-")), override); }
+  process.env.VIDEO_LEXICON = path.join(root, "elsewhere.json");
+  try { assert.equal(lexiconFile(root), shelf, "lint, tts and writers read and write one file; Drive comes in through lexicon-pull"); }
   finally { if (saved === undefined) delete process.env.VIDEO_LEXICON; else process.env.VIDEO_LEXICON = saved; }
 });

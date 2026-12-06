@@ -12,21 +12,17 @@ export const WORKDIR_ENV = "VIDEO_WORKDIR";
 export const videosDir = (root = ROOT) => path.join(root, "docs", "videos");
 export const docDir = (slug, root = ROOT) => path.join(videosDir(root), slug);
 export const videoFile = (slug, root = ROOT) => path.join(docDir(slug, root), "video.json");
-export const LEXICON_ENV = "VIDEO_LEXICON";
-/** Where `npm run vdrive -- pull-rules` leaves the Drive pronunciation lexicon (`_規則/通用/lexicon.json`). */
-export const driveLexiconFile = (root = ROOT) => path.join(root, ".cache", "video-drive", "rules", "_規則", "通用", "lexicon.json");
-/** The repository seed, kept for CI and machines that have not pulled the Drive rules. */
-export const repoLexiconFile = (root = ROOT) => path.join(videosDir(root), "lexicon.json");
-
 /**
- * The shared pronunciation lexicon. Google Drive `_規則/通用/lexicon.json` is its source of truth
- * (Route B), so: VIDEO_LEXICON when set, else the pulled Drive copy when present, else the repo seed.
+ * The working pronunciation lexicon: the one file every reader (lint, tts, the shelf beside each
+ * video.json) and every writer (lexicon additions, story snapshots) uses. On the worker it is the
+ * docs volume, merged from Drive at startup (ops/video/sync-docs.mjs); on a checkout it is the
+ * repository seed until `node tools/video/cli.mjs lexicon-pull` merges the pulled Drive copy in.
+ * Google Drive `_規則/通用/lexicon.json` is the source of truth (Route B): a term added here at run
+ * time reaches Drive only through `npm run vdrive -- push-rule`.
  */
-export function lexiconFile(root = ROOT, { env = process.env, exists = existsSync } = {}) {
-  if (env[LEXICON_ENV]) return path.resolve(env[LEXICON_ENV]);
-  const pulled = driveLexiconFile(root);
-  return exists(pulled) ? pulled : repoLexiconFile(root);
-}
+export const lexiconFile = (root = ROOT) => path.join(videosDir(root), "lexicon.json");
+/** Where `npm run vdrive -- pull-rules` leaves the Drive lexicon; read only by lexicon-pull, never written. */
+export const driveLexiconFile = (root = ROOT) => path.join(root, ".cache", "video-drive", "rules", "_規則", "通用", "lexicon.json");
 export const contentPackFile = (slug, root = ROOT) => path.join(root, "apps", "api", "app", "guides", "content", `${slug}.json`);
 
 export class UsageError extends Error {}

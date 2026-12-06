@@ -92,3 +92,13 @@ node --test tools/video-drive-boundary.test.mjs tools/video/core/paths.test.mjs 
   - `elementary/profile`, `adult_english/pipeline`
   - `tts/check` "a second transcript…" also fails with the original `paths.mjs` restored.
   None of them come from this change.
+
+## Review follow-up (2026-12-06)
+
+- `lexiconFile(root)` is one working lexicon again: `docs/videos/lexicon.json`, which is the docs volume on the worker. Every reader uses it: lint, tts, `loadProject`'s shelf, `videoLexicon`. So does every writer: `mergeSharedLexicon` and story snapshots.
+  - The pull cache and `VIDEO_LEXICON` are no longer read implicitly. They split readers from writers, and run-time terms written into `.cache` were lost on the next pull.
+- Drive comes in explicitly, with one merge function, `mergeDriveLexicon` in `core/lexicon.mjs`:
+  - Rules: Drive wins, working-only terms are kept, unknown keys are dropped, and `validateLexicon` must accept the Drive copy.
+  - On the worker: `sync-docs.mjs` at startup.
+  - On a checkout: `node tools/video/cli.mjs lexicon-pull`, after `npm run vdrive -- pull-rules common`. It lists the working-only terms that still need `npm run vdrive -- push-rule`.
+- `sync-docs.mjs` imports `validateLexicon` and `mergeDriveLexicon` from `tools/video/core/lexicon.mjs`; the image copies `tools/video` next to `ops/video`. Its weaker `lexiconProblem` is gone.

@@ -331,6 +331,24 @@ test("a Drive lexicon also replaces a fresh seed copy, and a malformed one is re
   assert.throws(() => syncDocs(seed, target, { driveLexicon: { schema_version: 1, terms: { bad: 3 } } }), /Drive lexicon/);
 });
 
+test("the worker refuses a Drive lexicon lint would refuse, keeps its own, and drops unknown keys", async (t) => {
+  const { root, seed, target } = await fixture(t);
+  await put(seed, "lexicon.json", lexiconJson({ seed: null }));
+  await put(target, "lexicon.json", `${JSON.stringify({ schema_version: 1, terms: { Own: null }, note: "old" })}\n`);
+  const before = await readFile(path.join(target, "lexicon.json"), "utf8");
+  for (const terms of [{ "8B": null }, { Empty: "" }, { Blank: "   " }]) {
+    const lexicon = { schema_version: 1, terms };
+    assert.throws(() => syncDocs(seed, target, { driveLexicon: lexicon }), /Drive lexicon is invalid/);
+    const conf = path.join(root, "rclone.conf");
+    await writeFile(conf, "[videobackup]\ntype = drive\n");
+    const run = () => ({ status: 0, stdout: JSON.stringify(lexicon), stderr: "" });
+    assert.match(fetchDriveLexicon({ env: { VIDEO_BACKUP_RCLONE_CONFIG: conf }, run, tmp: root }).problem, /Latin letter|spoken form/);
+  }
+  assert.equal(await readFile(path.join(target, "lexicon.json"), "utf8"), before, "a refused Drive copy changes nothing");
+  syncDocs(seed, target, { driveLexicon: { schema_version: 1, terms: { Drive: null }, extra: { leaks: true } } });
+  assert.deepEqual(JSON.parse(await readFile(path.join(target, "lexicon.json"), "utf8")), { schema_version: 1, terms: { Own: null, Drive: null } });
+});
+
 test("without a Drive lexicon the seed behaviour is unchanged", async (t) => {
   const { seed, target } = await fixture(t);
   await put(seed, "lexicon.json", lexiconJson({ seed: null }));

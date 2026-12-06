@@ -2,7 +2,7 @@
 
 每一部無語音（零台詞）Shorts 短劇都適用的共用規則、分鏡與審劇本規範、成片品管流程與教訓。各系列自己的角色設定、固定笑點公式與集數規劃放在 [`series/`](series/) 底下的個別區；做過的集數學到的跨系列與單系列教訓統一放在 [`../lessons/shorts.md`](../lessons/shorts.md)。
 
-**規則與教訓的正本在 Google 雲端硬碟 `AI/備份/AI劇/_規則/短劇與漫劇/`**（`shorts-README.md`、`shorts-WRITING.md`、`shorts-REVIEW.md`、`shorts-PRODUCTION-ROUTES.md`、`shorts-lessons.md`），開工前 `npm run vdrive -- pull-rules shorts`，改規則用 `npm run vdrive -- push-rule`。舊的 repo→雲端每小時同步（`docs/videos/rules-sync`）已在 2026-12-06 移除；這個資料夾的 `.md` 可能比雲端舊，兩邊不同時以雲端為準。
+**這份 README 的正本是 Google 雲端硬碟 `AI/備份/AI劇/_規則/短劇與漫劇/shorts-README.md`**；同資料夾的其他正本：`WRITING.md` → `AI/備份/AI劇/_規則/短劇與漫劇/shorts-WRITING.md`、`REVIEW.md` → `AI/備份/AI劇/_規則/短劇與漫劇/shorts-REVIEW.md`、`PRODUCTION-ROUTES.md` → `AI/備份/AI劇/_規則/短劇與漫劇/shorts-PRODUCTION-ROUTES.md`、教訓 → `AI/備份/AI劇/_規則/短劇與漫劇/shorts-lessons.md`，開工前 `npm run vdrive -- pull-rules shorts`，改規則用 `npm run vdrive -- push-rule`。舊的 repo→雲端每小時同步（`docs/videos/rules-sync`）已在 2026-12-06 移除；這個資料夾的 `.md` 可能比雲端舊，兩邊不同時以雲端為準。
 
 | 檔案 | 內容 |
 | --- | --- |

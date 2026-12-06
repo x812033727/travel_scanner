@@ -218,6 +218,18 @@ test("Drive-only rule and lesson files stay pointer stubs (rules live in Drive _
   }
 });
 
+test("repo pointers to Drive _規則/ name a file, not just a folder", () => {
+  const pointers = [...Object.keys(DRIVE_ONLY_STUBS), "docs/videos/shorts-drama/README.md"];
+  for (const rel of pointers) {
+    const text = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    const named = [...text.matchAll(/`AI\/備份\/AI劇\/_規則\/([^`]*)`/g)].map((match) => match[1]);
+    assert.ok(named.length > 0, `${rel} names its Drive original`);
+    for (const target of named) {
+      assert.match(target, /[^/]\.(md|json)$/, `${rel} points at the Drive folder _規則/${target}; name the file that holds its content`);
+    }
+  }
+});
+
 test("docs/videos/lessons/ holds only Drive pointer stubs", () => {
   const extra = trackedDocsVideos().filter(
     (file) => file.startsWith("docs/videos/lessons/") && !(file in DRIVE_ONLY_STUBS),

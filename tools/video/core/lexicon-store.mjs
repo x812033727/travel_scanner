@@ -2,8 +2,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { emptyLexicon, isProposableTerm } from "./lexicon.mjs";
-import { docDir, lexiconFile, readJson, stopRequested, videosDir } from "./paths.mjs";
+import { emptyLexicon, isProposableTerm, mergeDriveLexicon } from "./lexicon.mjs";
+import { docDir, driveLexiconFile, lexiconFile, readJson, stopRequested, videosDir } from "./paths.mjs";
 import { acquireProjectLease } from "./project-lease.mjs";
 import { planInitialStoryLexicon, planStoryLexiconRevision, readStoryLexicon, STORY_LEXICON_DIRECTORY, StoryLexiconError } from "./story-lexicon.mjs";
 
@@ -58,6 +58,22 @@ function additionsTo(lexicon, additions) {
   return { next, added };
 }
 
+/**
+ * Merge the Drive lexicon `pull-rules` left in .cache into the working lexicon (lexiconFile), under
+ * the shared writer lease. The pull cache is never written: it is replaced on the next pull.
+ */
+export function pullDriveLexicon(root, { source = driveLexiconFile(root) } = {}) {
+  if (!existsSync(source)) fail("DRIVE_LEXICON_NOT_PULLED");
+  const drive = JSON.parse(readFileSync(source, "utf8").replace(/^﻿/, ""));
+  return withLexiconWriter(root, () => {
+    const file = lexiconFile(root);
+    const merged = mergeDriveLexicon(readJson(file, emptyLexicon()), drive);
+    if (merged.added.length || merged.changed.length || !existsSync(file)) durable(file, json(merged.lexicon));
+    return { file, source, ...merged };
+  });
+}
+
+/** Run-time additions land in the working lexicon; push them to Drive with `npm run vdrive -- push-rule`. */
 export function mergeSharedLexicon(root, additions) {
   return withLexiconWriter(root, () => {
     const file = lexiconFile(root);
@@ -70,6 +86,7 @@ export function mergeSharedLexicon(root, additions) {
 /** Read-only legacy compatibility; a pending transaction never falls back. */
 export function videoLexicon({ root, slug, dir = docDir(slug, root), workdir, requireSnapshot = false }) {
   pending(dir, workdir);
+  // The shelf beside the video is lexiconFile(root) for every video under videosDir(root).
   const value = readStoryLexicon({ slug, storyDir: dir, sharedFile: path.join(path.dirname(dir), "lexicon.json") });
   if (requireSnapshot && value.mode !== "snapshot") fail("STORY_LEXICON_MIGRATION_REQUIRED");
   return value;
