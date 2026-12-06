@@ -394,3 +394,16 @@ test("fetchDriveLexicon reports, never throws, when Drive is unavailable", async
   const wrong = () => ({ status: 0, stdout: JSON.stringify({ terms: {} }), stderr: "" });
   assert.match(fetchDriveLexicon({ env, run: wrong, tmp: root }).problem, /schema_version/);
 });
+
+test("an unreadable rclone config is reported, never thrown, so the worker still starts", async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), "sync-docs-unreadable-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  // A directory where the config file should be: copying it throws, like EACCES on the host did.
+  const conf = path.join(root, "rclone.conf");
+  await mkdir(conf);
+  let ran = false;
+  const result = fetchDriveLexicon({ env: { VIDEO_BACKUP_RCLONE_CONFIG: conf }, run: () => { ran = true; }, tmp: root });
+  assert.equal(ran, false);
+  assert.match(result.problem, /rclone\.conf/);
+  assert.equal(result.lexicon, undefined);
+});
