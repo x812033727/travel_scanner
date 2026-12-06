@@ -122,6 +122,22 @@ class DriveIdsIn(BaseModel):
     final_file_id: DriveId | None = None
 
 
+class VdriveReceiptIn(BaseModel):
+    """Where `npm run vdrive -- push-episode` put a locally made video's files on Drive, sent by
+    `node tools/video/cli.mjs import --drive-path` (drive_links.py vdrive_receipt). The worker's
+    backup then leaves the video alone: its package is on Drive already, checked file by file
+    against SHA256SUMS when it was pushed."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # The folder push-episode printed (`-> <series>/<path>`), relative to the Drive root it
+    # writes under (AI/備份/AI劇/).
+    path: str = Field(min_length=1, max_length=500)
+    # The SHA-256 of the SHA256SUMS file push-episode wrote there, and how many files it lists.
+    sums_sha256: Sha256 | None = None
+    files: int | None = Field(default=None, ge=1)
+
+
 class BackupView(BaseModel):
     slug: str
     title: str
@@ -152,6 +168,9 @@ class BackupView(BaseModel):
     # ids for this folder (drive_links.py); None until then.
     drive_folder_url: str | None = None
     drive_final_url: str | None = None
+    # The Drive folder `vdrive push-episode` filled for a locally made video, which the worker
+    # does not back up again (drive_links.py vdrive_receipt); None for every other video.
+    vdrive_path: str | None = None
 
 
 class StatusView(BaseModel):
@@ -232,6 +251,9 @@ class WorkerVideo(BaseModel):
     # Backed up, and the site has no Drive ids for its folder yet: the worker reads and reports
     # them (POST {slug}/drive), whether or not the host still has the video's files.
     needs_drive_ids: bool = False
+    # Pushed to Drive by `vdrive push-episode` and imported (drive_links.py vdrive_receipt): the
+    # worker neither fetches its package nor copies it again. None for every other video.
+    vdrive: dict[str, object] | None = None
 
 
 class WorkerProbe(BaseModel):

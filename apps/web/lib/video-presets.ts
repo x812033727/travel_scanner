@@ -19,7 +19,8 @@ export const PRESET_IMAGE_MODEL: Readonly<Record<string, string>> = { "cute-cart
 // the default but is still planned and written from the story prompts, so under a cute default
 // its script gets the cute look, loses its cast and is refused by lint. Whether the select should
 // offer them at all is ticket 2026-10-11-settings-default-style-offers-explainer-presets; the
-// request form does offer them (admin-video-series.tsx REQUEST_PRESETS).
+// request form no longer offers them either: both series are made locally and imported since
+// 2026-12 (admin-video-series.tsx REQUEST_PRESETS).
 export const DEFAULT_STYLE_HELD_PRESETS: readonly string[] = ["cute-cartoon", "cute-mystery"];
 
 /** The presets the default-style select offers: the held ones left out, the saved value always kept. */

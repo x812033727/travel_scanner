@@ -31,6 +31,7 @@ from app.video_backup.schemas import (
     SettingsIn,
     SettingsView,
     StatusView,
+    VdriveReceiptIn,
     WorkerConfig,
 )
 from app.video_speech.admin_api import VideoTool
@@ -123,3 +124,12 @@ async def report_drive_ids(
     """The Drive ids of a backed-up video's folder and final.mp4, for the admin's links."""
     _ = tool
     return await status.record_drive_ids(session, slug, payload)
+
+
+@tool_router.post("/{slug}/vdrive", response_model=BackupView)
+async def report_vdrive_receipt(
+    slug: Slug, payload: VdriveReceiptIn, tool: VideoTool, session: Session
+) -> BackupView:
+    """Where `vdrive push-episode` put a locally made video on Drive (`import --drive-path`);
+    the worker's backup skips the video from then on."""
+    return await status.record_vdrive_receipt(session, tool, slug, payload)

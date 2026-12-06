@@ -1,11 +1,11 @@
 ---
 id: 2026-11-22-shorts-hand-upload-exclusive
 title: Hand-uploaded Shorts: keep them off the site's calendar, package from publish review, record the link
-status: review
+status: open
 priority: P1
 area: api
-owner: claude-opus-5-5-shorts-hand-upload
-claimed_at: 2026-11-22T02:40:00Z
+owner:
+claimed_at:
 created_at: 2026-11-22T02:31:21Z
 completed_at:
 branch: claude/fervent-jang-97f73d

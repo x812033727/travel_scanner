@@ -373,6 +373,43 @@ async def test_the_owner_files_a_request_only_while_the_drama_route_is_on(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("preset", "series_name"), [("cute-mystery", "奇聞檔案局"), ("cute-cartoon", "原來如此事務所")]
+)
+async def test_a_request_for_a_locally_made_explainer_series_is_refused(
+    monkeypatch: pytest.MonkeyPatch, preset: str, series_name: str
+) -> None:
+    """Both series are made in local sessions, pushed with vdrive and imported since 2026-12;
+    the worker takes no new request for them, even with the drama route on."""
+    settings_row = AsyncMock(return_value=VideoAutomationSettings(id=1, drama_enabled=True))
+    monkeypatch.setattr(settings_service, "settings_row", settings_row)
+    create = AsyncMock()
+    monkeypatch.setattr(drama_series, "create_one_off", create)
+    async with AsyncClient(
+        transport=ASGITransport(app=_app(_owner())), base_url="http://t"
+    ) as client:
+        refused = await client.post(ADMIN, json={"premise": "p", "style_preset": preset})
+    assert refused.status_code == 422, refused.text
+    body = refused.json()
+    assert body["code"] == "video_drama_preset_made_locally"
+    assert series_name in body["detail"] and "push-episode" in body["detail"]
+    create.assert_not_awaited()
+
+
+def test_an_old_cute_request_still_loads_and_a_one_off_cannot_switch_into_one() -> None:
+    """Rows filed before stay readable; a one-off may keep its cute preset on any edit but no
+    other one-off may move into it."""
+    old = service.request_view(_row(style_preset="cute-mystery"))
+    assert old.style_preset == "cute-mystery" and old.status == "queued"
+    drama = VideoDramaSeries(kind="one-off", style_preset="cinematic-3d", target_minutes=3)
+    moved = drama_series.patch_problem(drama, {"style_preset": "cute-cartoon"})
+    assert moved is not None and moved.code == "video_drama_preset_made_locally"
+    kept = VideoDramaSeries(kind="one-off", style_preset="cute-mystery", target_minutes=10)
+    assert drama_series.patch_problem(kept, {"style_preset": "cute-mystery"}) is None
+    assert drama_series.patch_problem(kept, {"title": "新標題"}) is None
+
+
+@pytest.mark.asyncio
 async def test_the_worker_takes_the_next_request_starts_it_and_reports_it_done(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
