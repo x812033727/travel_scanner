@@ -267,3 +267,73 @@ class EpisodePage(PoolModel):
     total: int
     published: int
     unpublished: int
+
+
+# --- The Google Drive sync (admin_sync.py, migration 0151) ---------------------------------
+
+SyncStatusValue = Literal["unchanged", "updated", "failed"]
+# One series packed and in base64: each was about 2 MB gzip (2.6 MB base64) in 2026-12, so one
+# series a request stays under the API's 5 MiB body limit where both together would not.
+MAX_SERIES_B64_CHARS = 4 * 1024 * 1024
+Series64 = Annotated[str, StringConstraints(min_length=1, max_length=MAX_SERIES_B64_CHARS)]
+
+
+class SyncSource(BaseModel):
+    """The Drive file a series came from, and what Drive reported about it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    key: SeriesKey
+    path: Annotated[str, StringConstraints(min_length=1, max_length=500)]
+    md5: Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{32}$")] | None = None
+    size: Annotated[int, Field(ge=0)] | None = None
+    modified: Annotated[str, StringConstraints(max_length=40)] | None = None
+
+
+class SeriesUpload(BaseModel):
+    """One series from Drive (tools/video/pool-admin/sync.mjs), gzip JSON in base64."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    source_hash: Sha256
+    source: SyncSource
+    series_gzip_b64: Series64
+
+
+class SyncReport(BaseModel):
+    """The end of the worker's round: the series it uploaded, or why it could not read Drive."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: SyncStatusValue
+    updated: Annotated[list[SeriesKey], Field(max_length=2)] = []
+    sources: Annotated[list[SyncSource], Field(max_length=2)] = []
+    error: Annotated[str, StringConstraints(max_length=2000)] | None = None
+
+    @model_validator(mode="after")
+    def _fits_its_status(self) -> Self:
+        if (self.status == "updated") != bool(self.updated):
+            raise ValueError("an updated round names the series it uploaded, and only it does")
+        if self.status == "failed" and not self.error:
+            raise ValueError("a failed round says why")
+        return self
+
+
+class WorkerSyncState(BaseModel):
+    """What the worker needs before it reads Drive: what the site holds and whether to force."""
+
+    source_hashes: dict[str, str]
+    requested: bool
+
+
+class SyncView(BaseModel):
+    """The sync line above the pools in the admin."""
+
+    source: Literal["drive", "image"]
+    synced_at: datetime | None
+    checked_at: datetime | None
+    status: SyncStatusValue | None
+    error: str | None
+    requested_at: datetime | None
+    revisions: dict[str, str]
+    sources: list[SyncSource]
