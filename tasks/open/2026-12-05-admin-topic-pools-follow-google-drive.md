@@ -1,7 +1,7 @@
 ---
 id: 2026-12-05-admin-topic-pools-follow-google-drive
 title: Admin topic pools follow Google Drive
-status: in-progress
+status: review
 priority: P2
 area: api
 owner: claude-opus-5-5
