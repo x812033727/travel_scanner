@@ -132,7 +132,7 @@ const LEGACY_EPISODE_DIRS = new Set([
 ]);
 
 // Shrink-only ceiling for tracked binary media files under docs/videos/.
-const MAX_LEGACY_BINARY_FILES = 349;
+const MAX_LEGACY_BINARY_FILES = 246; // 349 until the topic pools left GitHub (2026-12-06)
 
 function trackedDocsVideos() {
   const raw = execFileSync("git", ["ls-files", "-z", "--", "docs/videos"], {
@@ -170,6 +170,16 @@ test("gitignore blocks local Drive rule cache and episode draft workdirs", () =>
   const gitignore = fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8");
   assert.match(gitignore, /^\.cache\/video-drive\/$/m);
   assert.match(gitignore, /^work\/video-episodes\/$/m);
+});
+
+test("the topic pools are Drive-only: never tracked again, ignored as local working copies", () => {
+  // 2026-12-06: the pools left GitHub (Drive 題庫-<系列>-latest is the only copy, and the admin
+  // follows it through the video worker). A session may copy one back to grow it, never commit it.
+  const pools = ["docs/videos/history-curiosity/pool/", "docs/videos/so-thats-why/pool/"];
+  const tracked = trackedDocsVideos().filter((file) => pools.some((pool) => file.startsWith(pool)));
+  assert.deepEqual(tracked.slice(0, 5), [], "Topic pools live on Google Drive; upload the pool there instead.");
+  const gitignore = fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8");
+  for (const pool of pools) assert.ok(gitignore.split(/\r?\n/).includes(`/${pool}`), `.gitignore must list /${pool}`);
 });
 
 test("agent entrypoints and curio-episode skill point to Google Drive SSOT (_START-HERE.md & vdrive)", () => {

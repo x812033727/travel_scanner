@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { assemble, normalizeUrl, urlsIn, readPool, similarityPairs, validateEditorial, CATEGORIES, classifyCandidate, DIR, ROOT, POOL_PARTS, splitPool, readSavedPool, writePool } from './core.mjs';
+const NO_POOL = !fs.existsSync(path.join(ROOT, DIR, 'manifest.json')) && 'the pool lives on Google Drive (原來如此事務所/_共用/製作檔/題庫-原來如此事務所-latest); copy it into docs/videos/so-thats-why/pool to run this';
 import { readBaseline, compareBaseline, validateBaseline, validateCheckpoints, sourceImpact } from './history.mjs';
 import { openStore, ingest, assertSnapshot, search, lookup } from './store.mjs';
 import { validateThemes, renderHtml, renderProducible, readingsForCandidate } from './render.mjs';
@@ -86,7 +87,7 @@ test('index import is idempotent, atomic, and retains earlier revisions', () => 
   } finally { db.close(); }
 });
 
-test('immutable first 1000 baseline remains readable with raw rows, aliases and themes', () => {
+test('immutable first 1000 baseline remains readable with raw rows, aliases and themes', { skip: NO_POOL }, () => {
   const baseline = readBaseline();
   assert.equal(baseline.pool.counts.selected_candidates, 1000);
   assert.equal(baseline.pool.raw_records.length, 1224);
@@ -95,7 +96,7 @@ test('immutable first 1000 baseline remains readable with raw rows, aliases and 
   assert.equal(baseline.pool.candidates.filter((row) => row.selected).length, 1000);
 });
 
-test('immutable second revision has 2000 distinct candidates without rewriting baseline records', () => {
+test('immutable second revision has 2000 distinct candidates without rewriting baseline records', { skip: NO_POOL }, () => {
   const pool = readBaseline(ROOT, 'checkpoint-2000.json').pool;
   const selected = pool.candidates.filter((row) => row.selected);
   assert.equal(pool.revision, '2026-11-01-pool-2000');
@@ -114,7 +115,7 @@ test('immutable second revision has 2000 distinct candidates without rewriting b
   }
 });
 
-test('immutable third revision preserves 2328 selections and all previous raw records', () => {
+test('immutable third revision preserves 2328 selections and all previous raw records', { skip: NO_POOL }, () => {
   const baseline = readBaseline(ROOT, 'checkpoint-2328.json');
   assert.equal(baseline.pool.revision, '2026-11-01-pool-2328');
   assert.equal(baseline.pool.raw_records.length, 2661);
@@ -124,7 +125,7 @@ test('immutable third revision preserves 2328 selections and all previous raw re
   assert.equal(baseline.pool.dedup.aliases.L042, 'L041');
 });
 
-test('immutable fourth revision preserves 2449 selections, source aliases and timed themes', () => {
+test('immutable fourth revision preserves 2449 selections, source aliases and timed themes', { skip: NO_POOL }, () => {
   const baseline = readBaseline(ROOT, 'checkpoint-2449.json');
   assert.equal(baseline.pool.revision, '2026-11-01-pool-2449');
   assert.equal(baseline.pool.raw_records.length, 2790);
@@ -135,7 +136,7 @@ test('immutable fourth revision preserves 2449 selections, source aliases and ti
   assert.equal(baseline.themes.episodes.find((episode) => episode.id === 'G37').body_seconds, 220);
 });
 
-test('immutable fourteenth revision preserves a retired core as a sourced variant', () => {
+test('immutable fourteenth revision preserves a retired core as a sourced variant', { skip: NO_POOL }, () => {
   const baseline = readBaseline(ROOT, 'checkpoint-2921.json');
   const previous = readBaseline(ROOT, 'checkpoint-2897.json');
   assert.equal(baseline.pool.raw_records.length, 3287);
@@ -152,7 +153,7 @@ test('immutable fourteenth revision preserves a retired core as a sourced varian
   assert.deepEqual(baseline.themes.episodes.slice(0, 147), previous.themes.episodes);
 });
 
-test('immutable thirteenth revision separates unused source provenance from selected material', () => {
+test('immutable thirteenth revision separates unused source provenance from selected material', { skip: NO_POOL }, () => {
   const baseline = readBaseline(ROOT, 'checkpoint-2897.json');
   assert.equal(baseline.pool.raw_records.length, 3262);
   assert.equal(baseline.pool.counts.selected_candidates, 2897);
@@ -169,7 +170,7 @@ test('immutable thirteenth revision separates unused source provenance from sele
   assert.ok(!baseline.themes.episodes.some((episode) => episode.candidate_ids.includes('C13003')));
 });
 
-test('immutable twelfth revision keeps a merged animal example within its shorter theme', () => {
+test('immutable twelfth revision keeps a merged animal example within its shorter theme', { skip: NO_POOL }, () => {
   const baseline = readBaseline(ROOT, 'checkpoint-2870.json');
   assert.equal(baseline.pool.raw_records.length, 3235);
   assert.equal(baseline.pool.counts.selected_candidates, 2870);
@@ -185,7 +186,7 @@ test('immutable twelfth revision keeps a merged animal example within its shorte
   assert.ok(baseline.pool.candidates.find((row) => row.id === 'A12006').selected);
 });
 
-test('immutable eleventh revision keeps the landform alias and shorter reviewed themes', () => {
+test('immutable eleventh revision keeps the landform alias and shorter reviewed themes', { skip: NO_POOL }, () => {
   const baseline = readBaseline(ROOT, 'checkpoint-2837.json');
   assert.equal(baseline.pool.raw_records.length, 3201);
   assert.equal(baseline.pool.counts.selected_candidates, 2837);
@@ -201,7 +202,7 @@ test('immutable eleventh revision keeps the landform alias and shorter reviewed 
   }
 });
 
-test('immutable tenth revision preserves source revisions and unpadded decision themes', () => {
+test('immutable tenth revision preserves source revisions and unpadded decision themes', { skip: NO_POOL }, () => {
   const baseline = readBaseline(ROOT, 'checkpoint-2797.json');
   assert.equal(baseline.pool.raw_records.length, 3160);
   assert.equal(baseline.pool.counts.selected_candidates, 2797);
@@ -217,7 +218,7 @@ test('immutable tenth revision preserves source revisions and unpadded decision 
   assert.ok(baseline.pool.candidates.find((row) => row.id === 'F10008')?.selected);
 });
 
-test('immutable ninth revision preserves the shorter chocolate draft and removed theme branches', () => {
+test('immutable ninth revision preserves the shorter chocolate draft and removed theme branches', { skip: NO_POOL }, () => {
   const baseline = readBaseline(ROOT, 'checkpoint-2757.json');
   assert.equal(baseline.pool.raw_records.length, 3115);
   assert.equal(baseline.pool.counts.selected_candidates, 2757);
@@ -234,7 +235,7 @@ test('immutable ninth revision preserves the shorter chocolate draft and removed
   }
 });
 
-test('immutable eighth revision preserves source refresh aliases and the Btrfs variant budget', () => {
+test('immutable eighth revision preserves source refresh aliases and the Btrfs variant budget', { skip: NO_POOL }, () => {
   const baseline = readBaseline(ROOT, 'checkpoint-2711.json');
   assert.equal(baseline.pool.raw_records.length, 3069);
   assert.equal(baseline.pool.counts.selected_candidates, 2711);
@@ -247,7 +248,7 @@ test('immutable eighth revision preserves source refresh aliases and the Btrfs v
   assert.equal(storage.chapters.filter((chapter) => chapter.candidate_ids.includes('I3039')).reduce((total, chapter) => total + chapter.seconds, 0), 60);
 });
 
-test('immutable seventh revision preserves 2667 topics and the reviewed narration budget', () => {
+test('immutable seventh revision preserves 2667 topics and the reviewed narration budget', { skip: NO_POOL }, () => {
   const baseline = readBaseline(ROOT, 'checkpoint-2667.json');
   assert.equal(baseline.pool.raw_records.length, 3017);
   assert.equal(baseline.pool.counts.selected_candidates, 2667);
@@ -259,7 +260,7 @@ test('immutable seventh revision preserves 2667 topics and the reviewed narratio
   assert.deepEqual(lossless.candidate_ids, ['M5004', 'M5009']);
 });
 
-test('immutable sixth revision preserves 2609 topics and the shortened lossless treatment', () => {
+test('immutable sixth revision preserves 2609 topics and the shortened lossless treatment', { skip: NO_POOL }, () => {
   const baseline = readBaseline(ROOT, 'checkpoint-2609.json');
   assert.equal(baseline.pool.raw_records.length, 2959);
   assert.equal(baseline.pool.counts.selected_candidates, 2609);
@@ -271,7 +272,7 @@ test('immutable sixth revision preserves 2609 topics and the shortened lossless 
   assert.equal(baseline.pool.candidates.find((row) => row.id === 'J6016').selected, false);
 });
 
-test('immutable fifth revision preserves 2546 selected topics and canonical audio variants', () => {
+test('immutable fifth revision preserves 2546 selected topics and canonical audio variants', { skip: NO_POOL }, () => {
   const baseline = readBaseline(ROOT, 'checkpoint-2546.json');
   assert.equal(baseline.pool.raw_records.length, 2895);
   assert.equal(baseline.pool.counts.selected_candidates, 2546);
@@ -282,7 +283,7 @@ test('immutable fifth revision preserves 2546 selected topics and canonical audi
   assert.equal(baseline.themes.episodes.find((episode) => episode.id === 'G60').body_seconds, 135);
 });
 
-test('current expansion preserves all checkpoints and requires usable editorial fields on new records', () => {
+test('current expansion preserves all checkpoints and requires usable editorial fields on new records', { skip: NO_POOL }, () => {
   const pool = readPool();
   const previous = readBaseline(ROOT, 'checkpoint-2000.json');
   assert.deepEqual(validateBaseline(readBaseline(), pool).changed_baseline_raw_ids, []);
@@ -419,7 +420,7 @@ test('themes cannot reference excluded records or masquerade as approved scripts
   assert.ok(!renderProducible(pool, { episodes: [theme] }).includes('</script><script>alert(1)</script>'));
 });
 
-test('every committed candidate and theme carries one of the 7 Drive categories', () => {
+test('every committed candidate and theme carries one of the 7 Drive categories', { skip: NO_POOL }, () => {
   assert.equal(CATEGORIES.length, 7);
   assert.equal(classifyCandidate({ id: 'LEG-S46', domain: 'science', question: '為什麼煮義大利麵要在水裡加鹽？' }), '飲食與廚房科學');
   assert.equal(classifyCandidate({ id: 'L60-001', domain: '動物社會資訊與群體決策', question: '文化學習' }), '生物動物與植物');
@@ -463,7 +464,7 @@ test('the pool is written as three files and reads back as the same object', () 
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
-test('the committed pool export is internally consistent and each file is < 45 MB', () => {
+test('the committed pool export is internally consistent and each file is < 45 MB', { skip: NO_POOL }, () => {
   const pool = readSavedPool();
   for (const name of ['pool.json', ...Object.values(POOL_PARTS)]) assert.ok(fs.statSync(path.join(ROOT, DIR, name)).size < 45 * 1024 * 1024, `${name} is near GitHub's 50 MB warning; split it further`);
   assert.equal(pool.counts.high_similarity_pending, 0);
