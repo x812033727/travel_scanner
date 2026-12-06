@@ -1,7 +1,7 @@
 ---
 id: 2026-12-06-video-skills-and-board-follow-drive
 title: Video skills and board follow Drive (pools sync, rules, retired worker presets)
-status: in-progress
+status: review
 priority: P2
 area: tools
 owner: claude-opus-5-5
@@ -40,12 +40,12 @@ from the admin's drama request form, and import without `--drive-path`.
 
 ## Definition of done
 
-- [ ] curio-episode says how the admin pools update (Drive bundle → video worker → admin, and the
+- [x] curio-episode says how the admin pools update (Drive bundle → video worker → admin, and the
       "立即從雲端同步" button), how to pull and push the pronunciation lexicon, and that import takes
       `--drive-path` so the host backup does not copy the episode again.
-- [ ] Skill lines that sent readers to stubbed rule or lesson files point at the Drive `_規則/` files.
-- [ ] The three plan tickets are archived; tickets whose work moved to Drive say so.
-- [ ] `npm run test:tools` (skill mirror parity) and `npm run check:tasks` pass.
+- [x] Skill lines that sent readers to stubbed rule or lesson files point at the Drive `_規則/` files.
+- [x] The three plan tickets are archived; tickets whose work moved to Drive say so.
+- [x] `npm run test:tools` (skill mirror parity) and `npm run check:tasks` pass.
 
 ## Notes
 
