@@ -21,6 +21,8 @@ scope:
   - apps/api/tests/test_video_backup.py
   - tools/video-drive-boundary.test.mjs
   - apps/api/app/video_pools/README.md
+  - .agents/skills/brand-story/SKILL.md
+  - .claude/skills/brand-story/SKILL.md
 ---
 
 # Topic pools leave GitHub: Drive is the only copy
