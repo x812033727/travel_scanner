@@ -48,6 +48,10 @@ export function fetchDriveLexicon({ env = process.env, run = spawnSync, tmp = os
     const problems = validateLexicon(lexicon);
     if (problems.length) return { problem: `${source}: ${problems.slice(0, 3).map((each) => `${each.path || "(file)"} ${each.message}`).join("; ")}` };
     return { lexicon };
+  } catch (error) {
+    // Anything else (an unreadable mounted config, a full /tmp) must not stop the worker either:
+    // worker.sh exits when this script fails, and the image's lexicon is still good.
+    return { problem: `${mounted}: ${error.code ?? error.message}` };
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
