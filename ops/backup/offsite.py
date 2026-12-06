@@ -18,9 +18,8 @@ Owner decision 2026-11-11: the dumps go to Drive **unencrypted**, with the same 
 the video backups use (``videobackup``, rooted at ``AI/備份``), under ``主機/資料庫/nightly``.
 The encrypted config bundle (``config.tar.age``) goes along when ``backup.py`` kept one.
 
-rclone is not installed on the host; it runs from the video worker image, the same way
-``docs/videos/rules-sync/sync.mjs`` does: the config directory is mounted read-only and copied
-inside the container, because rclone rewrites the token when it refreshes it.
+rclone is not installed on the host; it runs from the video worker image: the config directory
+is mounted read-only and copied inside the container, because rclone rewrites the token when it refreshes it.
 
 ``/var/lib/travel-scanner-backup/last.json`` gains ``offsite`` (last success: time, remote,
 runs, bytes) and ``offsite_failure``. Exit codes: 0 success (also: nothing to do), 1 failure,
