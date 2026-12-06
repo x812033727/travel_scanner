@@ -296,6 +296,20 @@ test("the startup CLI syncs explicit paths and exits nonzero when the seed is mi
   assert.deepEqual(await tree(target), before);
 });
 
+test("the startup CLI with no arguments syncs the image defaults, as the Dockerfile and worker.sh run it", async (t) => {
+  const { root } = await fixture(t);
+  const env = { ...process.env };
+  delete env.VIDEO_BACKUP_RCLONE_CONFIG;
+  const run = spawnSync(process.execPath, [cli], { cwd: root, encoding: "utf8", env });
+  assert.ifError(run.error);
+  assert.doesNotMatch(run.stderr, /argument must be of type|Received an instance of/, "no-argument run must pass the default paths");
+  assert.match(run.stderr, /Drive lexicon not pulled/, "a missing rclone config only falls back to the seed");
+  if (run.status !== 0) {
+    // Outside the image /opt/mokaair is absent: the failure must name the default seed, not an argument.
+    assert.match(run.stderr, /docs-seed.videos/);
+  }
+});
+
 const lexiconJson = (terms) => `${JSON.stringify({ schema_version: 1, terms }, null, 2)}\n`;
 
 test("a Drive lexicon is merged over the volume's: Drive readings win, worker-only terms stay", async (t) => {

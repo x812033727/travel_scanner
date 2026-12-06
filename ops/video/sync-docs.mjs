@@ -200,7 +200,8 @@ if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === imp
     const drive = fetchDriveLexicon();
     if (drive.problem) console.error(`video-worker: Drive lexicon not pulled, keeping the image seed: ${drive.problem}`);
     else console.error(`video-worker: lexicon merged from Drive ${DRIVE_LEXICON_PATH} (${Object.keys(drive.lexicon.terms).length} terms)`);
-    syncDocs(...args, { driveLexicon: drive.lexicon ?? null });
+    const [seedDir = SEED, targetDir = TARGET] = args;
+    syncDocs(seedDir, targetDir, { driveLexicon: drive.lexicon ?? null });
   } catch (error) {
     console.error(`video-worker: docs sync failed: ${error.message}`);
     process.exitCode = 1;
