@@ -1,13 +1,13 @@
 ---
 id: 2026-12-05-retire-worker-explainer-presets
 title: Retire worker explainer presets
-status: in-progress
+status: done
 priority: P2
 area: tools
 owner: claude-opus-5-5-funny-einstein
 claimed_at: 2026-12-06T01:16:10Z
 created_at: 2026-12-05T16:39:33Z
-completed_at:
+completed_at: 2026-12-06T06:57:55Z
 branch:
 depends_on: []
 scope:
@@ -48,23 +48,25 @@ retry, and the host worker's backup copies imported packages that vdrive already
 
 ## Definition of done
 
-- [ ] `POST /admin/video-automation/drama-requests` refuses `cute-mystery` / `cute-cartoon` with a 4xx that says they are made locally and imported; old series and requests still load.
-- [ ] The request form no longer offers the two presets; labels for old rows stay.
-- [ ] `RetryVideo` is hidden for hand_pushed / imported projects.
-- [ ] `import` records the Drive folder from `push-episode`, and `backup.mjs` skips projects that already have it.
+- [x] `POST /admin/video-automation/drama-requests` refuses `cute-mystery` / `cute-cartoon` with a 4xx that says they are made locally and imported; old series and requests still load.
+- [x] The request form no longer offers the two presets; labels for old rows stay.
+- [x] `RetryVideo` is hidden for hand_pushed / imported projects.
+- [x] `import` records the Drive folder from `push-episode`, and `backup.mjs` skips projects that already have it.
 
 ## Steps
 
 - [x] API refusal + pytest.
 - [x] Web form + RetryVideo + tests.
 - [x] Import sends Drive ids; backup skips; tools tests.
-- [ ] CLAUDE.md checks, PR.
+- [x] CLAUDE.md checks, PR.
 
 ## How to verify
 
 `uv run pytest tests/test_video_drama_requests.py`, `npm run test:web`, `npm run test:tools`.
 
 ## Notes
+
+- 2026-12-06 done: #2254 merged (93e84de24) and deployed in 28e6d1e34. Review fix before merge: the vdrive receipt is bound to a fingerprint of the final/publish/languages/dubs reviews, so a renewed cut or a later batch is backed up again.
 
 - `vdrive push-episode` prints only the remote folder (no Drive id, no local receipt), and
   `tools/video/vdrive.mjs` belongs to another session, so the receipt is the folder path:

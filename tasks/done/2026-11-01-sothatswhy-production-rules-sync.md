@@ -1,13 +1,13 @@
 ---
 id: 2026-11-01-sothatswhy-production-rules-sync
 title: So Thats Why: sync curated topics and new rules into shared production entrypoints
-status: open
+status: done
 priority: P1
 area: tools
 owner:
 claimed_at:
 created_at: 2026-11-01T05:22:21Z
-completed_at:
+completed_at: 2026-12-06T06:58:02Z
 branch:
 depends_on:
   - 2026-11-01-sothatswhy-refresh
@@ -57,6 +57,8 @@ scope:
 `node tools/video/so-thats-why/cli.mjs check`、相關 explainer/narrative/templates/automation 測試、`node tools/video/long-form/cli.mjs check`、`npm run test:tools`、`npm run test:docs-videos`、`npm run check:tasks`。針對其他系列的 prompt/hash 與既有 journal 做回歸；正式站狀態須另有部署與 readback 證據。
 
 ## Notes
+
+- 2026-12-06 closed as superseded (claude-opus-5-5): 原來如此事務所 is no longer made by the host worker — the admin and API refuse new `cute-cartoon` requests (#2254) and episodes are made in sessions, pushed with `vdrive push-episode` and imported. Its rules live only on Drive `_規則/原來如此事務所/` and `_規則/解說系列共用/` (#2253). Nothing here is left to wire into the worker entrypoints.
 
 - 本票保持 open，沒有 claim，也沒有部署、付費生成、刪影片或搬移其他系列的授權執行紀錄。
 - 最新奇聞字幕決定是 2026-10-31：奇聞燒繁中、品牌不燒。原來如此新版採前者，不可照較早的「全部不燒」快照。

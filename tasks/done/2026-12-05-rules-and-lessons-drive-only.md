@@ -1,13 +1,13 @@
 ---
 id: 2026-12-05-rules-and-lessons-drive-only
 title: Rules and lessons Drive-only
-status: review
+status: done
 priority: P1
 area: tools
 owner: claude-opus-5-5
 claimed_at: 2026-12-05T16:55:34Z
 created_at: 2026-12-05T16:43:07Z
-completed_at:
+completed_at: 2026-12-06T06:57:44Z
 branch: claude/rules-lessons-drive-only
 depends_on: []
 scope:
@@ -50,7 +50,7 @@ hourly from a host root cron; `lexiconFile` read only `docs/videos/lexicon.json`
 - [x] `tools/video-drive-boundary.test.mjs` fails a PR that writes rules back into those stubs or adds a lesson file.
 - [x] `lexiconFile()` uses `VIDEO_LEXICON`, then `.cache/video-drive/rules/_規則/通用/lexicon.json`, then the repo seed; the worker merges the Drive lexicon via rclone at startup, falling back to the seed.
 - [x] `docs/videos/rules-sync/` and its references are gone.
-- [ ] Owner disables the host root cron `/etc/cron.d/rules-sync` (see Notes). Not done by an agent.
+- [x] Owner disables the host root cron `/etc/cron.d/rules-sync` (see Notes). Not done by an agent.
 
 ## Steps
 
@@ -67,6 +67,8 @@ node --test tools/video-drive-boundary.test.mjs tools/video/core/paths.test.mjs 
 ```
 
 ## Notes
+
+- 2026-12-06 done: #2253 merged (28e6d1e34) and deployed. The host had no rules-sync cron left: root crontab, /etc/cron.d and systemd timers hold none, and /var/log/rules-sync.log stops at 2026-12-04 08:24. Before merge every stubbed file was compared with its Drive `_規則/` target; the lines only in the repo were sync notes or older wordings of rules Drive holds newer (2026-12-04 title rules). Hotfix #2256 (49217df08) keeps the worker up when the Drive lexicon cannot be read.
 
 - Other diffs between repo and Drive were checked by hand: Drive held newer rewrites (gemini 12-04/12-05 edits, e.g. `impact-right` thumbnails), or the repo line was only the rules-sync header. Drive `lexicon.json` is a superset of the repo seed (0 repo terms missing).
 - Not stubbed because Drive has no copy: `so-thats-why/{README,operations,playlists}.md`, `history-curiosity/*-20261031.md`, `explainer-series/GITHUB-SLIMDOWN-AUDIT-20261125.md` (identical on Drive, but a report, left as is).
