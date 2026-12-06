@@ -24,8 +24,10 @@ from app.video_backup import admin_settings as backup_settings
 from app.video_backup.admin_settings import parse_time
 from app.video_backup.drive_links import (
     BACKED_UP,
+    RECEIPT_GATES,
     drive_links,
     needs_drive_ids,
+    review_fingerprint,
     vdrive_receipt,
 )
 from app.video_backup.schemas import (
@@ -123,8 +125,35 @@ def _int(value: Any) -> int | None:
     return value if type(value) is int and value >= 0 else None
 
 
+async def review_fingerprints(
+    session: AsyncSession, projects: list[VideoProject]
+) -> dict[Any, str]:
+    """Each project's review_fingerprint as its reviews stand now, by project id: what a vdrive
+    receipt must have been recorded against to still count (drive_links.vdrive_receipt)."""
+    ids = [project.id for project in projects]
+    if not ids:
+        return {}
+    rows = await session.execute(
+        select(
+            VideoReview.project_id, VideoReview.gate, VideoReview.id, VideoReview.content_sha256
+        ).where(VideoReview.project_id.in_(ids), VideoReview.gate.in_(RECEIPT_GATES))
+    )
+    grouped: dict[Any, list[tuple[str, str, str]]] = {project_id: [] for project_id in ids}
+    for project_id, gate, review_id, sha in rows.all():
+        grouped[project_id].append((gate, str(review_id), sha))
+    return {project_id: review_fingerprint(reviews) for project_id, reviews in grouped.items()}
+
+
+async def _fingerprint(session: AsyncSession, project: VideoProject) -> str:
+    return (await review_fingerprints(session, [project]))[project.id]
+
+
 def backup_view(
-    project: VideoProject, config: dict[str, Any], now: datetime, superseded: bool = False
+    project: VideoProject,
+    config: dict[str, Any],
+    now: datetime,
+    superseded: bool = False,
+    fingerprint: str | None = None,
 ) -> BackupView:
     target = _target(project, config, superseded)
     record = _record(project)
@@ -156,12 +185,12 @@ def backup_view(
                 state = "stale"
                 if target.tier == "full" and copied_tier != "full":
                     missing.append("完整層級的 clips、keyframes、characters 等")
-    receipt = vdrive_receipt(record)
-    if receipt is not None and state != "off":
-        # Pushed to Drive by vdrive push-episode (SHA-256 checked, 0 differences) and imported:
-        # Drive holds it whatever the worker last said, and the worker no longer copies it.
+    receipt = vdrive_receipt(record, fingerprint)
+    if receipt is not None and state != "off" and not missing:
+        # Pushed to Drive by vdrive push-episode (SHA-256 checked, 0 differences) against the
+        # reviews as they are now: Drive holds the package, and the worker no longer copies it.
+        # What an earlier check found missing still stands.
         state = "done"
-        missing = []
     queued_at = parse_time(record.get("queued_at"))
     folder_url, final_url = drive_links(record, target.folder)
     return BackupView(
@@ -255,7 +284,11 @@ async def status(session: AsyncSession, *, everything: bool = False) -> StatusVi
     now = _now()
     eligible = await _eligible(session)
     older = superseded_among(eligible)
-    views = [backup_view(project, config, now, project.slug in older) for project in eligible]
+    prints = await review_fingerprints(session, eligible)
+    views = [
+        backup_view(project, config, now, project.slug in older, prints.get(project.id))
+        for project in eligible
+    ]
     counts: dict[BackupState, int] = dict.fromkeys(STATES, 0)
     for item in views:
         counts[item.state] += 1
@@ -280,7 +313,13 @@ async def _project(session: AsyncSession, slug: str) -> VideoProject:
 async def video_status(session: AsyncSession, slug: str) -> BackupView:
     project = await _project(session, slug)
     config = backup_settings.config_of(await backup_settings.settings_row(session))
-    return backup_view(project, config, _now(), await _superseded(session, project))
+    return backup_view(
+        project,
+        config,
+        _now(),
+        await _superseded(session, project),
+        await _fingerprint(session, project),
+    )
 
 
 async def review_packages(
@@ -370,10 +409,11 @@ async def worker_config(session: AsyncSession) -> WorkerConfig:
     videos = []
     eligible = await _eligible(session)
     packages = await review_packages(session, eligible)
+    prints = await review_fingerprints(session, eligible)
     older = superseded_among(eligible)
     for project in eligible:
         target = _target(project, config, project.slug in older)
-        receipt = vdrive_receipt(project.backup)
+        receipt = vdrive_receipt(project.backup, prints.get(project.id))
         videos.append(
             WorkerVideo(
                 slug=project.slug,
@@ -502,7 +542,7 @@ async def report(
     project.backup = record
     await backup_settings.record_space(session, payload.free_bytes, payload.total_bytes)
     await session.commit()
-    return backup_view(project, config, now, superseded)
+    return backup_view(project, config, now, superseded, await _fingerprint(session, project))
 
 
 async def record_drive_ids(
@@ -539,16 +579,18 @@ async def record_drive_ids(
         },
     }
     await session.commit()
-    return backup_view(project, config, now, superseded)
+    return backup_view(project, config, now, superseded, await _fingerprint(session, project))
 
 
 async def record_vdrive_receipt(
     session: AsyncSession, tool: VideoToolToken, slug: str, payload: VdriveReceiptIn
 ) -> BackupView:
     """Where `vdrive push-episode` put a locally made video on Drive, sent by `import
-    --drive-path`. Kept in ``backup["vdrive"]``; from then on the worker's backup skips the
-    video (worker_config sends the receipt, backup.mjs leaves it alone), so the package is not
-    copied to Drive a second time."""
+    --drive-path`. Kept in ``backup["vdrive"]`` with the fingerprint of the video's reviews as
+    they are now (drive_links.review_fingerprint); while they stay so, the worker's backup skips
+    the video (worker_config sends the receipt, backup.mjs leaves it alone), so the package is
+    not copied to Drive a second time. A renewed cut or a batch sent later voids it, until
+    `import --drive-path` records the pushed folder again."""
     project = await _project(session, slug)
     try:
         path = normalise_path(payload.path)
@@ -557,6 +599,7 @@ async def record_vdrive_receipt(
     row = await backup_settings.settings_row(session)
     config = backup_settings.config_of(row)
     superseded = await _superseded(session, project)
+    fingerprint = await _fingerprint(session, project)
     record = _record(project)
     now = _now()
     project.backup = {
@@ -565,6 +608,7 @@ async def record_vdrive_receipt(
             "path": path,
             "sums_sha256": payload.sums_sha256,
             "files": payload.files,
+            "reviews": fingerprint,
             "at": now.isoformat(),
         },
     }
@@ -577,7 +621,7 @@ async def record_vdrive_receipt(
         )
     )
     await session.commit()
-    return backup_view(project, config, now, superseded)
+    return backup_view(project, config, now, superseded, fingerprint)
 
 
 SHORTS_GROUP = "Shorts"
@@ -603,12 +647,13 @@ async def drive_index(session: AsyncSession) -> IndexView:
     ready = {project.slug for project in await ready_unuploaded(session)}
     labels = await load_series_labels(session)
     projects = list((await session.scalars(select(VideoProject))).all())
+    prints = await review_fingerprints(session, projects)
     groups: dict[str, IndexGroup] = {}
     for project in projects:
         record = _record(project)
         if project.dropped_at is not None and record.get("state") is None:
             continue
-        view = backup_view(project, config, now, project.slug in older)
+        view = backup_view(project, config, now, project.slug in older, prints.get(project.id))
         target = _target(project, config, project.slug in older)
         short = project.shorts_line is not None
         topic, code = (

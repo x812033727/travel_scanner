@@ -884,13 +884,17 @@ export async function linkDriveIds(job, videos) {
   }
 }
 
-/** Whether the tidy may clear a video, from its backup state. */
-/** The Drive folder `vdrive push-episode` filled for this video (the site's vdrive receipt), or null. */
+/**
+ * The Drive folder `vdrive push-episode` filled for this video, or null. The site sends the
+ * receipt only while it still covers the video's reviews (a renewed cut or a later batch voids
+ * it: apps/api/app/video_backup/drive_links.py vdrive_receipt).
+ */
 export function vdrivePath(video) {
   const receipt = video?.vdrive;
   return receipt && typeof receipt === "object" && typeof receipt.path === "string" && receipt.path ? receipt.path : null;
 }
 
+/** Whether the tidy may clear a video, from its backup state. */
 export function verdictOf(state) {
   if (state?.state === "done" && state.site_state === "done") return { ok: true, why: "in Drive" };
   if (state?.state === "partial" || (state?.state === "done" && state.site_state)) {

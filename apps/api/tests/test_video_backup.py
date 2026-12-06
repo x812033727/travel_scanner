@@ -1076,6 +1076,27 @@ async def test_a_video_vdrive_already_pushed_is_not_fetched_or_copied_again(
     assert after.vdrive["files"] == 37
     (audit,) = await site.audits("video_backup_vdrive_recorded")
     assert audit.target == "video_backup:curio-h14"
+
+    # A renewed cut, or a language batch or package sent afterwards, is not in that Drive folder:
+    # the receipt no longer counts and the worker backs the video up as before.
+    await site.supersede("curio-h14")
+    await site.confirm("curio-h14", payload={"imported": True, "hand_pushed": True})
+    renewed = await row()
+    assert renewed.vdrive is None
+    assert renewed.review_package is not None, "the new package is fetched and backed up"
+    async with site.factory() as session:
+        stale = await status.video_status(session, "curio-h14")
+    assert stale.state != "done" and stale.vdrive_path is None
+    # The same receipt sent again for the pushed folder binds it to the new reviews.
+    async with site.factory() as session:
+        await status.record_vdrive_receipt(
+            session, site.token, "curio-h14", VdriveReceiptIn(path="AI劇/奇聞檔案局/H14")
+        )
+    again = await row()
+    assert again.vdrive is not None and again.review_package is None
+    # A language batch added later voids it the same way.
+    await site.confirm("curio-h14", gate="languages", payload={"imported": True})
+    assert (await row()).vdrive is None
     with pytest.raises(AppError) as unknown:
         async with site.factory() as session:
             await status.record_vdrive_receipt(

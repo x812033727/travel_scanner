@@ -10,6 +10,8 @@ summaries read it too.
 
 from __future__ import annotations
 
+import hashlib
+from collections.abc import Iterable
 from typing import Any
 
 FOLDER_URL = "https://drive.google.com/drive/folders/{id}"
@@ -49,13 +51,29 @@ def needs_drive_ids(record: Any, folder: str | None) -> bool:
     )
 
 
-def vdrive_receipt(record: Any) -> dict[str, Any] | None:
+
+# The reviews whose files make up a video's package: its cut, its upload confirmation, its
+# language batches and its dubs. A vdrive receipt is recorded against them as they are; a renewed
+# cut or a batch sent later is a new review, so the receipt no longer covers the package.
+RECEIPT_GATES = ("final", "publish", "languages", "dubs")
+
+
+def review_fingerprint(reviews: Iterable[tuple[str, str, str]]) -> str:
+    """One hash over ``(gate, review id, content sha256)`` of the RECEIPT_GATES reviews, in any
+    order. Statuses are left out: an approval changes no file."""
+    lines = sorted(f"{gate}:{review_id}:{sha}" for gate, review_id, sha in reviews)
+    return hashlib.sha256("\n".join(lines).encode()).hexdigest()
+
+
+def vdrive_receipt(record: Any, fingerprint: str | None) -> dict[str, Any] | None:
     """Where `vdrive push-episode` put a locally made video on Drive, as `import --drive-path`
-    reported it (``video_projects.backup["vdrive"]``), or None. Such a video is on Drive already,
-    so the worker's backup skips it instead of copying it a second time."""
-    if not isinstance(record, dict):
+    reported it (``video_projects.backup["vdrive"]``), while it still covers the video's package:
+    only when it was recorded against ``fingerprint``, the video's reviews as they are now
+    (review_fingerprint). A renewed cut, or a language batch or package sent after it, makes it
+    stale, and the worker's backup takes the video back. None otherwise."""
+    if not isinstance(record, dict) or fingerprint is None:
         return None
     receipt = record.get("vdrive")
     if not isinstance(receipt, dict) or not isinstance(receipt.get("path"), str):
         return None
-    return receipt
+    return receipt if receipt.get("reviews") == fingerprint else None

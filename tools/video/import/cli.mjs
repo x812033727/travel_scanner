@@ -22,8 +22,14 @@ export async function run(_command, args, ctx) {
   const receipt = async () => {
     if (drivePath === undefined) return;
     const slug = importSlug(path.resolve(values.from));
-    const view = await recordVdrive({ slug, drivePath, env: ctx.env, home: ctx.home });
-    ctx.stdout.write(`${slug}: Drive copy recorded at ${view?.vdrive_path ?? drivePath}; the host backup skips it\n`);
+    try {
+      const view = await recordVdrive({ slug, drivePath, env: ctx.env, home: ctx.home });
+      ctx.stdout.write(`${slug}: Drive copy recorded at ${view?.vdrive_path ?? drivePath}; the host backup skips it\n`);
+    } catch (error) {
+      // The import itself went through: say so, and how to send the receipt again.
+      if (!(error instanceof SiteError)) throw error;
+      ctx.stderr.write(`${slug}: imported, but the site did not take the Drive receipt (${error.message}); the host backup copies it as before until the same import is run again with --drive-path\n`);
+    }
   };
   try {
     if (values.publish) {
