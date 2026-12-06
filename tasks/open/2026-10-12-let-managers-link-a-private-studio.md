@@ -1,11 +1,11 @@
 ---
 id: 2026-10-12-let-managers-link-a-private-studio
 title: Let managers link a private Studio video to a pending imported final
-status: in-progress
+status: open
 priority: P2
 area: web
-owner: codex-admin-studio-link-ui-8bc3
-claimed_at: 2026-10-12T17:16:11Z
+owner:
+claimed_at:
 created_at: 2026-10-12T17:16:07Z
 completed_at:
 branch: codex/curio-five-recuts-20261012

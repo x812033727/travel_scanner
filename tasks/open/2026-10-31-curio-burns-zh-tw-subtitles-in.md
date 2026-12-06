@@ -1,11 +1,11 @@
 ---
 id: 2026-10-31-curio-burns-zh-tw-subtitles-in
 title: Curio burns zh-TW subtitles in again; brand stories stay on CC
-status: in-progress
+status: open
 priority: P1
 area: tools
-owner: claude-opus-5-5-curio-burn
-claimed_at: 2026-10-31T07:39:43Z
+owner:
+claimed_at:
 created_at: 2026-10-31T07:39:28Z
 completed_at:
 branch:

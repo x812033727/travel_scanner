@@ -1,11 +1,11 @@
 ---
 id: 2026-11-03-admin-upload-zip-fails-to-download
 title: Admin upload zip fails to download for a 460 MB package
-status: in-progress
+status: open
 priority: P1
 area: web
-owner: claude-opus-5-5-package-zip
-claimed_at: 2026-11-04T00:05:51Z
+owner:
+claimed_at:
 created_at: 2026-11-03T23:48:44Z
 completed_at:
 branch: fix/admin-package-zip-prune

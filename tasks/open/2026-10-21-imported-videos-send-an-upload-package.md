@@ -1,11 +1,11 @@
 ---
 id: 2026-10-21-imported-videos-send-an-upload-package
 title: Imported videos send an upload package so the site can put them on YouTube
-status: in-progress
+status: open
 priority: P2
 area: tools
-owner: claude-opus-5.5-import-publish
-claimed_at: 2026-10-21T06:20:09Z
+owner:
+claimed_at:
 created_at: 2026-10-21T06:19:42Z
 completed_at:
 branch: claude/import-publish-package

@@ -1,11 +1,11 @@
 ---
 id: 2026-12-05-retire-worker-explainer-presets
 title: Retire worker explainer presets
-status: open
+status: in-progress
 priority: P2
 area: tools
-owner:
-claimed_at:
+owner: claude-opus-5-5-funny-einstein
+claimed_at: 2026-12-06T01:16:10Z
 created_at: 2026-12-05T16:39:33Z
 completed_at:
 branch:
@@ -76,5 +76,5 @@ retry, and the host worker's backup copies imported packages that vdrive already
 - Five backup.test.mjs cases fail on Windows on unchanged HEAD too (symlink EPERM, renames).
 
 Brand stories (`kind: story`, look preset `cute-mystery` with style_preset `custom`) still use the
-worker and are untouched. `claim` refused: the scope overlaps three claims from 2026-10-21,
-10-25 and 10-29 (no open PR touches these files); the owner should decide whether to release them.
+worker and are untouched. Claimed 2026-12-06 after the owner released the 20 stale claims (10-12 to
+11-22) that overlapped this scope.
