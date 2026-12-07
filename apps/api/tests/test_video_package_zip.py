@@ -66,14 +66,14 @@ def test_the_archive_streams_stored_entries_that_unzip_byte_for_byte(tmp_path: P
     video.write_bytes(bytes(range(256)) * 9000)  # a few chunks' worth
     text = tmp_path / "en.srt"
     text.write_bytes(b"1\n00:00:00,000 --> 00:00:01,000\nhi\n")
-    chunks = list(package_zip.stream_zip([("final.mp4", video), ("en.srt", text)]))
+    chunks = list(package_zip.stream_zip([("final.mp4", video), ("en.srt", text)], prefix="ep-1"))
     assert len(chunks) > 3 and all(len(chunk) <= 2 * package_zip.CHUNK for chunk in chunks)
     with zipfile.ZipFile(io.BytesIO(b"".join(chunks))) as archive:
         assert archive.testzip() is None
-        assert [info.filename for info in archive.infolist()] == ["final.mp4", "en.srt"]
+        assert [info.filename for info in archive.infolist()] == ["ep-1/final.mp4", "ep-1/en.srt"]
         assert all(info.compress_type == zipfile.ZIP_STORED for info in archive.infolist())
-        assert archive.read("final.mp4") == video.read_bytes()
-        assert archive.read("en.srt") == text.read_bytes()
+        assert archive.read("ep-1/final.mp4") == video.read_bytes()
+        assert archive.read("ep-1/en.srt") == text.read_bytes()
 
 
 @pytest.mark.asyncio
@@ -103,7 +103,7 @@ async def test_the_package_route_names_the_archive_and_never_caches_it(
     assert response.headers["content-disposition"] == 'attachment; filename="v-upload.zip"'
     assert response.headers["cache-control"] == "private, no-store"
     with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
-        assert archive.read("thumbnail.png") == b"PNG"
+        assert archive.read("v/thumbnail.png") == b"PNG"
     assert resolve.await_args is not None
     assert resolve.await_args.args[3] == [("a" * 64, "thumbnail.png")]
     assert refused.status_code == 422 and refused.json()["code"] == "video_package_entries_invalid"

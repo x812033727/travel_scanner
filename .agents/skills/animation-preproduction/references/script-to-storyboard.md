@@ -8,7 +8,7 @@
 > - 共用總覽与分鏡／審劇本三道檢查（黃金五拍秒數、單人框鐵律、80% 鎖定機位、聲音三層結構 `music_off`＋`hold`、第 0 關 AI 6 大系統性陷阱避險、九項自檢與**獨立審稿交辦範本**）：`docs/videos/shorts-drama/README.md`、`docs/videos/shorts-drama/WRITING.md`
 > - 成片四關品管與雙人笑點審核：`docs/videos/shorts-drama/REVIEW.md`
 > - 各系列角色定妝錨點（`intros`）與專屬規則：`docs/videos/shorts-drama/series/wangjia-couple.md`、`docs/videos/shorts-drama/series/raccoon-mischief.md`、`docs/videos/shorts-drama/series/influencer-piglet.md`、`docs/videos/shorts-drama/series/shechu-hell.md`
-> - 跨系列與單系列實戰教訓：`docs/videos/lessons/shorts.md`
+> - 跨系列與單系列實戰教訓：雲端 `AI/備份/AI劇/_規則/短劇與漫劇/shorts-lessons.md`（`npm run vdrive -- pull-rules shorts`；repo 的 `docs/videos/lessons/shorts.md` 只剩指標）
 
 長篇有台詞 AI 劇的每一鏡怎麼寫、三道檢查的細節，都在 [`storyboard-shot-spec.md`](storyboard-shot-spec.md)。下面講長篇有台詞 AI 劇的**順序、分工和交辦怎麼寫**。
 

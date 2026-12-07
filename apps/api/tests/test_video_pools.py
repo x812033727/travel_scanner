@@ -20,7 +20,7 @@ from app.i18n import ERROR_DETAILS
 from app.models import User
 from app.problems import AppError, app_error_handler
 from app.video_pools import catalog
-from app.video_pools.router import router
+from app.video_pools.router import current_bundle, router
 from app.video_pools.schemas import (
     CorePage,
     EpisodePage,
@@ -36,6 +36,15 @@ POOL_DIRS = {
     "curio": "docs/videos/history-curiosity/pool",
     "so-thats-why": "docs/videos/so-thats-why/pool",
 }
+# The pools left the repository for Google Drive (2026-12-06); the comparisons with them
+# run where a session has copied them back into place.
+needs_pools = pytest.mark.skipif(
+    not all((REPO_ROOT / folder / "pool.json").exists() for folder in POOL_DIRS.values()),
+    reason=(
+        "the topic pools live on Google Drive (題庫-<系列>-latest); "
+        "copy them into docs/videos/<series>/pool to run this"
+    ),
+)
 
 
 def _app(role: str | None = "viewer", *, authenticated: bool = True) -> FastAPI:
@@ -50,6 +59,9 @@ def _app(role: str | None = "viewer", *, authenticated: bool = True) -> FastAPI:
         yield mock
 
     application.dependency_overrides[get_session] = session
+    # The image's bundle, as the API serves it until the worker reports one from Drive
+    # (test_video_pool_sync.py covers that path).
+    application.dependency_overrides[current_bundle] = catalog.load_bundle
     if authenticated:
         user = User(id=uuid4(), email="pools-reader@example.com", password_hash="unused")
         user.__dict__["_admin_roles_cache"] = frozenset({role} if role else ())
@@ -61,6 +73,7 @@ def _client(application: FastAPI) -> AsyncClient:
     return AsyncClient(transport=ASGITransport(app=application), base_url="http://test")
 
 
+@needs_pools
 def test_packaged_bundle_matches_the_committed_pools() -> None:
     bundle = catalog.load_bundle()
     for series in bundle.series:
@@ -171,6 +184,7 @@ async def test_missing_or_invalid_bundle_fails_closed(
 BRAND = "W-商業與品牌奇聞"
 
 
+@needs_pools
 def test_packaged_cores_match_the_committed_pool() -> None:
     bundle = catalog.load_bundle()
     for series in bundle.series:

@@ -26,7 +26,7 @@ To fit ~150 pull requests/month inside GitHub Pro's 3,000 included Actions minut
 3. **Consolidated shards and manual companion suites**: `web-unit` runs inside `web-checks` (sharing one `npm ci`), `api-tests` and `web-e2e` run in 2 shards each, and `seo-audit.yml`, `food-map-reservations.yml`, `planner-premium.yml` and `travel-discovery.yml` run on `workflow_dispatch`.
 4. **Private transition checklist on the VPS**:
    - GitHub Pro is required on the personal account `x812033727` so branch protection stays active after switching the repository visibility to Private.
-   - `/root/travel_scanner` on the production host (`deploy-travel-scanner.sh`, `ops/autodeploy` and `docs/videos/rules-sync/sync.mjs`) must fetch over an SSH deploy key (`git@github.com:x812033727/travel_scanner.git`) or authenticated remote.
+   - `/root/travel_scanner` on the production host (`deploy-travel-scanner.sh` and `ops/autodeploy`) must fetch over an SSH deploy key (`git@github.com:x812033727/travel_scanner.git`) or authenticated remote.
    - `AUTODEPLOY_GITHUB_TOKEN` in `/etc/travel-scanner/autodeploy.env` needs `Actions: Read` and `Contents: Read` on the private repository.
 
 ## Why

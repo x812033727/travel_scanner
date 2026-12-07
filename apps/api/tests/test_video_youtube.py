@@ -866,3 +866,40 @@ async def test_the_owner_links_through_the_routes_and_refusals_carry_their_code(
     assert saved.status_code == 200 and "client_secret" not in saved.json()
     assert finished.status_code == 200 and finished.json()["channel_title"] == "Mokaair"
     assert unlinked.json()["revoked"] is True and unlinked.json()["connection"]["linked"] is False
+
+
+def test_caption_tag_false_keeps_all_nine_titles_clean_without_cc_or_story_suffixes() -> None:
+    from app.video_youtube.requests import insert_body, localizations, update_body
+    from app.video_youtube.vps import _captioned_entry
+
+    metadata = {
+        "default_language": "zh-TW",
+        "category_id": "24",
+        "made_for_kids": False,
+        "contains_synthetic_media": True,
+        "caption_tag": False,
+        "tags": ["客美多"],
+        "localizations": {
+            "en": {"title": "Free Toast & 18% Profit?", "description": "EN desc"},
+            "ja": {"title": "トースト無料で利益率18%？", "description": "JA desc"},
+            "es": {"title": "¿Tostada Gratis y 18%?", "description": "ES desc"},
+        },
+    }
+    inserted = insert_body(metadata, "點飲料送吐司還賺18%？", "desc", story=True)
+    assert inserted["snippet"]["title"] == "點飲料送吐司還賺18%？"
+    updated = update_body(
+        {"id": "vid123", "snippet": {}, "status": {}},
+        metadata,
+        title="點飲料送吐司還賺18%？",
+        description="desc",
+        visibility="unlisted",
+        publish_at=None,
+        story=True,
+    )
+    assert updated["snippet"]["title"] == "點飲料送吐司還賺18%？"
+    assert updated["localizations"]["en"]["title"] == "Free Toast & 18% Profit?"
+    assert updated["localizations"]["ja"]["title"] == "トースト無料で利益率18%？"
+    assert updated["localizations"]["es-419"]["title"] == "¿Tostada Gratis y 18%?"
+    assert localizations(metadata, story=True)["ja"]["title"] == "トースト無料で利益率18%？"
+    vps_entry = _captioned_entry({"title": "Free Toast"}, "en", story=True, caption_tag=False)
+    assert vps_entry["title"] == "Free Toast"

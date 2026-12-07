@@ -2,7 +2,7 @@
   "tab": "Topic pools",
   "title": "Topic pools and producible themes",
   "description": "Themes, independent audience scores and expansion history for the Curio Files and So That's Why topic pools. Themes are editorial candidates, not approved scripts; scores are a general viewer's reaction to the plan, not a finished-video review or a click-through forecast.",
-  "readOnly": "Updated with each deployment and read-only here; change themes in the repository's topic pools.",
+  "readOnly": "Google Drive is the source of truth: once a session uploads a pool's bundle, the host reads it about every 10 minutes. This page is read-only.",
   "seriesLabel": "Series",
   "series": {
     "curio": "Curio Files",
@@ -120,5 +120,16 @@
   "hook": "Opening",
   "payoff": "What the episode reveals",
   "minutesRange": "About {from}–{to} min",
-  "produced": "Produced"
+  "produced": "Produced",
+  "sync": {
+    "drive": "Drive sync: updated {synced}, checked {checked}",
+    "image": "Not synced from Drive yet; showing the bundle packaged with the deploy",
+    "never": "never",
+    "failed": "The last Drive read failed: {error}",
+    "requested": "Sync requested; waiting for the host's next round (within about 10 minutes)",
+    "button": "Sync from Drive now",
+    "sending": "Sending…",
+    "sendFailed": "Could not request a sync",
+    "sources": "Sources"
+  }
 }

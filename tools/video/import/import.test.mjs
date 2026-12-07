@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { AREAS, EXIT, main } from "../cli.mjs";
 import { UsageError } from "../core/paths.mjs";
 import { wavFile } from "./recordings.mjs";
-import { chaptersFrom, clipFiles, finalReview, MAX_CLIPS, IMPORT_LOCALES, IMPORTED, importLanguages, importLong, importPublish, languageFileProblem, languageFiles, measureProblems, projectBody, publishFields, readMeta } from "./import.mjs";
+import { chaptersFrom, clipFiles, finalReview, MAX_CLIPS, IMPORT_LOCALES, IMPORTED, drivePathProblem, importLanguages, importLong, importSlug, importPublish, languageFileProblem, languageFiles, measureProblems, projectBody, publishFields, readMeta, recordVdrive } from "./import.mjs";
 
 const DESCRIPTION = "一段說明。\n\n章節\n00:00 一張圖，三個問題\n00:48 畫面真，不代表故事真\n1:02:03 很長的一章\n\n資料來源\nS01｜NIST";
 const META = { slug: "ai-real-world-01-image-trust", titles: ["照片不能當證據之後，我們還能相信什麼？", "AI 圖片越來越真：我們該怎麼查證？"], description: DESCRIPTION };
@@ -606,4 +606,40 @@ test("--languages --force repairs a package sent first, and the package sent aga
   const dir = path.join(box.workdir, META.slug, "review");
   const metadata = JSON.parse(readFileSync(path.join(dir, readdirSync(dir).find((name) => name.startsWith("publish-import-"))), "utf8"));
   assert.equal(metadata.languages_review_id, "l9");
+});
+
+test("publishFields carries caption_tag: false through into metadata.json and rejects non-boolean values", () => {
+  const ok = publishFields({ category_id: 24, contains_synthetic_media: true, caption_tag: false }, META);
+  assert.deepEqual(ok.problems, []);
+  assert.equal(ok.fields.caption_tag, false);
+  const omit = publishFields({ category_id: 24, contains_synthetic_media: true }, META);
+  assert.deepEqual(omit.problems, []);
+  assert.equal("caption_tag" in omit.fields, false);
+  const bad = publishFields({ category_id: 24, contains_synthetic_media: true, caption_tag: "no" }, META);
+  assert.ok(bad.problems.some((problem) => /caption_tag: true or false/.test(problem)));
+});
+
+// 奇聞檔案局 and 原來如此事務所 are made locally and pushed to Drive by `vdrive push-episode` since
+// 2026-12: `--drive-path` tells the site where, so the host worker's backup skips the video.
+test("--drive-path records where vdrive push-episode put the video, so the host backup skips it", async (t) => {
+  const box = fixture(t);
+  const sent = [];
+  const client = { request: async (method, route, options) => (sent.push([method, route, options.json]), { vdrive_path: options.json.path }) };
+  const view = await recordVdrive({ slug: META.slug, drivePath: " 奇聞檔案局/H/H14/製作檔/curio-h14 ", client });
+  assert.deepEqual(sent, [["POST", `automation/backup/${META.slug}/vdrive`, { path: "奇聞檔案局/H/H14/製作檔/curio-h14" }]]);
+  assert.equal(view.vdrive_path, "奇聞檔案局/H/H14/製作檔/curio-h14");
+  assert.equal(importSlug(box.from), META.slug);
+  for (const bad of ["", "  ", "奇聞檔案局/../x", "./x", "x".repeat(501)]) {
+    assert.ok(drivePathProblem(bad), `refused: ${JSON.stringify(bad.slice(0, 20))}`);
+    await assert.rejects(recordVdrive({ slug: META.slug, drivePath: bad, client }), UsageError);
+  }
+  assert.equal(drivePathProblem("G:\\我的雲端硬碟\\AI\\備份\\AI劇\\奇聞檔案局\\H14"), null, "a pasted Windows path is the site's to normalise");
+  assert.equal(sent.length, 1, "nothing refused reaches the site");
+});
+
+test("the command refuses a --drive-path that climbs out before it imports anything", async () => {
+  let err = "";
+  const code = await main(["import", "--from", "nowhere", "--drive-path", "../x"], { stderr: { write: (chunk) => { err += chunk; } }, stdout: { write: () => {} } });
+  assert.equal(code, EXIT.usage);
+  assert.match(err, /--drive-path may not hold \. or \.\./);
 });

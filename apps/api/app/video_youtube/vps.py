@@ -28,7 +28,12 @@ from app.video_reviews.storage import ReviewStore, valid_slug
 from app.video_shorts import hand_upload
 from app.video_youtube import sync, vps_settings
 from app.video_youtube.errors import Refused
-from app.video_youtube.requests import captioned, text_problem
+from app.video_youtube.requests import (
+    captioned,
+    formatted_title,
+    text_problem,
+    wants_caption_tag,
+)
 from app.video_youtube.state import running
 
 CHUNK = 4 * 1024 * 1024
@@ -284,11 +289,15 @@ async def assets(
     return result
 
 
-def _captioned_entry(entry: Any, locale: str, *, story: bool = False) -> Any:
-    """A localization with its language's captions tag on the title, a brand story's with its
-    story tag before it; anything else as it is."""
+def _captioned_entry(
+    entry: Any, locale: str, *, story: bool = False, caption_tag: bool = True
+) -> Any:
+    """A localization with its language's captions tag on the title when ``caption_tag`` is True,
+    else clean trimmed verbatim; anything else as it is."""
     if isinstance(entry, dict) and isinstance(entry.get("title"), str):
-        return {**entry, "title": captioned(entry["title"], locale, story=story)}
+        raw_title = entry["title"]
+        title = captioned(raw_title, locale, story=story) if caption_tag else raw_title.strip()
+        return {**entry, "title": title}
     return entry
 
 
@@ -349,9 +358,8 @@ async def start(session: AsyncSession, slug: str, user: User, payload: StartIn) 
         payload.description if payload.description is not None else m.get("description", "")
     )
     narration = m.get("default_language", "zh-TW")
-    # Every title ends with its language's captions tag (requests.CAPTION_TAGS), added once; a
-    # brand story's with its story tag before it (requests.STORY_TAGS).
-    title = captioned(title, narration, story=pack.story)
+    caption_tag = wants_caption_tag(m)
+    title = formatted_title(title, narration, m, story=pack.story)
     problem = text_problem(title, description)
     if problem:
         raise Refused(422, "vps_text_invalid", problem)
@@ -372,7 +380,7 @@ async def start(session: AsyncSession, slug: str, user: User, payload: StartIn) 
         "made_for_kids": m["made_for_kids"],
         "contains_synthetic_media": m["contains_synthetic_media"],
         "localizations": {
-            locale: _captioned_entry(entry, locale, story=pack.story)
+            locale: _captioned_entry(entry, locale, story=pack.story, caption_tag=caption_tag)
             for locale, entry in localizations.items()
             if locale != narration
         },

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { PoolCore, PoolCorePage, PoolEpisodePage, PoolExpansions, PoolOverview, PoolTheme, PoolThemeDetail, PoolThemePage } from "./admin-video-pools";
+import type { PoolCore, PoolCorePage, PoolEpisodePage, PoolExpansions, PoolOverview, PoolSync, PoolTheme, PoolThemeDetail, PoolThemePage } from "./admin-video-pools";
 import { AdminOperationsProvider } from "./admin-operations-provider";
 import { AdminVideoReviews } from "./admin-video-reviews";
 import { api } from "@/lib/api";
@@ -37,9 +37,16 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
+const drive: PoolSync = {
+  source: "drive", synced_at: "2026-12-06T02:00:00Z", checked_at: "2026-12-06T02:10:00Z", status: "failed", error: "rclone: 403 rate limit", requested_at: null,
+  revisions: { curio: "2026-12-03-curio-3178", "so-thats-why": "2026-11-26-pool-9071" },
+  sources: [{ key: "curio", path: "AI劇/奇聞檔案局/_共用/製作檔/題庫-奇聞檔案局-latest/admin-bundle/pools.json" }],
+};
+
 function respond(themePage = themes(), corePage = cores()) {
-  vi.mocked(api).mockImplementation(async (path) => {
+  vi.mocked(api).mockImplementation(async (path, init) => {
     const value = String(path);
+    if (value === "/admin/video-pools/drive-sync") return init?.method === "POST" ? { ...drive, requested_at: "2026-12-06T02:11:00Z" } : drive;
     if (value === "/admin/video-pools") return overview;
     if (value.includes("/expansions")) return expansions;
     if (value.includes("/cores?")) return corePage;
@@ -65,6 +72,18 @@ describe("topic pools in video admin", () => {
     expect(screen.getByText(/2026-11-14.4\.51 分：太冷門/)).toBeTruthy();
     expect(screen.getByText("之後改了：片名改成問句")).toBeTruthy();
     expect(calls().every(([, options]) => !options?.method || options.method === "GET")).toBe(true);
+  });
+
+  it("says where the pools come from and asks the worker to read Google Drive again", async () => {
+    respond();
+    renderAt("/zh-TW/admin/videos?tab=pools");
+    const row = await screen.findByTestId("pool-drive-sync");
+    expect(row.textContent).toContain("Google Drive");
+    expect(row.textContent).toContain("rclone: 403 rate limit");
+    fireEvent.click(screen.getByRole("button", { name: copy.sync.button }));
+    expect(await screen.findByText(copy.sync.requested)).toBeTruthy();
+    expect(calls().filter(([, options]) => options?.method === "POST").map(([path]) => path)).toEqual(["/admin/video-pools/drive-sync"]);
+    expect((screen.getByRole("button", { name: copy.sync.button }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("keeps series, filters and view in the URL", async () => {

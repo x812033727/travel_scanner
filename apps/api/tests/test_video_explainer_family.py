@@ -210,8 +210,11 @@ def test_a_long_or_story_series_never_takes_a_cute_preset(preset: str) -> None:
 def test_a_written_bible_fixes_which_side_of_the_explainer_line_a_one_off_is_on(
     preset: str,
 ) -> None:
-    # Before the worker wrote the bible a one-off crosses freely, in both directions.
-    assert service.patch_problem(_one_off(), {"style_preset": preset}) is None
+    # Before the worker wrote the bible a one-off may leave a cute preset, but since 2026-12 it
+    # may not move into one: both series are made locally and imported.
+    into_retired = service.patch_problem(_one_off(), {"style_preset": preset})
+    assert into_retired is not None
+    assert (into_retired.status, into_retired.code) == (422, "video_drama_preset_made_locally")
     assert service.patch_problem(_explainer(preset), {"style_preset": "ink-wash"}) is None
     for status in ("review", "approved", "rejected"):
         written = [_bible(status)]
@@ -239,8 +242,14 @@ def test_a_written_bible_also_fixes_which_explainer_series_a_one_off_is(
 ) -> None:
     """Each explainer preset is a series of its own, and the bible was written for one of them."""
     change = {"style_preset": after}
-    assert service.patch_problem(_explainer(before), change) is None, "allowed before a bible"
-    assert service.patch_problem(_explainer(before), change, []) is None
+    for docs in (None, []):
+        before_bible = service.patch_problem(_explainer(before), change, docs or ())
+        if after in service.WORKER_RETIRED_PRESETS:
+            # Made locally since 2026-12: no one-off moves into it, bible or not.
+            assert before_bible is not None
+            assert before_bible.code == "video_drama_preset_made_locally"
+        else:
+            assert before_bible is None, "allowed before a bible"
     for status in ("review", "approved", "rejected"):
         refused = service.patch_problem(_explainer(before), change, [_bible(status)])
         assert refused is not None

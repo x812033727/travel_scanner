@@ -38,7 +38,14 @@ from app.video_backup import admin_api
 from app.video_backup import admin_settings as settings
 from app.video_backup import admin_status as status
 from app.video_backup.drive_links import drive_links, needs_drive_ids
-from app.video_backup.schemas import DriveIdsIn, LockIn, ProbeAnswerIn, ReportIn, SettingsIn
+from app.video_backup.schemas import (
+    DriveIdsIn,
+    LockIn,
+    ProbeAnswerIn,
+    ReportIn,
+    SettingsIn,
+    VdriveReceiptIn,
+)
 from app.video_backup.target import (
     CURIO_THEME_CATEGORIES,
     SOTHATSWHY_CODE_CATEGORIES,
@@ -275,6 +282,16 @@ def test_overrides_win_flat_explainer_folders_migrate_and_categorised_ones_survi
     )
 
 
+@pytest.mark.skipif(
+    not (Path(__file__).resolve().parents[3] / "docs/videos/so-thats-why/pool/themes.json").exists()
+    or not (
+        Path(__file__).resolve().parents[3] / "docs/videos/history-curiosity/pool/themes.json"
+    ).exists(),
+    reason=(
+        "the topic pools live on Google Drive (題庫-<系列>-latest); "
+        "copy them into docs/videos/<series>/pool to run this"
+    ),
+)
 def test_every_committed_pool_theme_is_registered_in_target_category_tables() -> None:
     repo = Path(__file__).resolve().parents[3]
     curio_themes = json.loads(
@@ -1030,6 +1047,80 @@ async def test_an_imported_video_names_its_approved_package_for_the_worker_to_fe
     assert renewed.languages_review_id is None, "no language batch yet"
 
 
+async def test_a_video_vdrive_already_pushed_is_not_fetched_or_copied_again(
+    site: Site,
+) -> None:
+    """奇聞檔案局 and 原來如此事務所 are made locally since 2026-12 and pushed to Drive by
+    `vdrive push-episode` (SHA-256 checked); `import --drive-path` records where, and the
+    worker skips the video instead of fetching its package and copying it a second time."""
+    await save(site, enabled=True)
+    await lock(site)
+    await site.add(project("curio-h14", youtube_video_id=None))
+    await site.confirm("curio-h14", payload={"imported": True, "hand_pushed": True})
+
+    async def row() -> Any:
+        async with site.factory() as session:
+            config = await status.worker_config(session)
+        return next(video for video in config.videos if video.slug == "curio-h14")
+
+    before = await row()
+    assert before.review_package is not None and before.vdrive is None
+    sums = "a" * 64
+    async with site.factory() as session:
+        view = await status.record_vdrive_receipt(
+            session,
+            site.token,
+            "curio-h14",
+            VdriveReceiptIn(
+                path=r"G:\我的雲端硬碟\AI\備份\AI劇\奇聞檔案局\H\H14\製作檔\curio-h14",
+                sums_sha256=sums,
+                files=37,
+            ),
+        )
+    assert view.state == "done" and view.complete
+    assert view.vdrive_path == "AI/備份/AI劇/奇聞檔案局/H/H14/製作檔/curio-h14"
+    after = await row()
+    assert after.review_package is None, "nothing to fetch: Drive has it"
+    assert after.needs_drive_ids is False
+    assert after.vdrive is not None and after.vdrive["sums_sha256"] == sums
+    assert after.vdrive["files"] == 37
+    (audit,) = await site.audits("video_backup_vdrive_recorded")
+    assert audit.target == "video_backup:curio-h14"
+
+    # A renewed cut, or a language batch or package sent afterwards, is not in that Drive folder:
+    # the receipt no longer counts and the worker backs the video up as before.
+    await site.supersede("curio-h14")
+    await site.confirm("curio-h14", payload={"imported": True, "hand_pushed": True})
+    renewed = await row()
+    assert renewed.vdrive is None
+    assert renewed.review_package is not None, "the new package is fetched and backed up"
+    async with site.factory() as session:
+        stale = await status.video_status(session, "curio-h14")
+    assert stale.state != "done" and stale.vdrive_path is None
+    # The same receipt sent again for the pushed folder binds it to the new reviews.
+    async with site.factory() as session:
+        await status.record_vdrive_receipt(
+            session, site.token, "curio-h14", VdriveReceiptIn(path="AI劇/奇聞檔案局/H14")
+        )
+    again = await row()
+    assert again.vdrive is not None and again.review_package is None
+    # A language batch added later voids it the same way.
+    await site.confirm("curio-h14", gate="languages", payload={"imported": True})
+    assert (await row()).vdrive is None
+    with pytest.raises(AppError) as unknown:
+        async with site.factory() as session:
+            await status.record_vdrive_receipt(
+                session, site.token, "curio-h99", VdriveReceiptIn(path="AI劇/x")
+            )
+    assert unknown.value.code == "video_backup_video_not_found"
+    with pytest.raises(AppError) as climbing:
+        async with site.factory() as session:
+            await status.record_vdrive_receipt(
+                session, site.token, "curio-h14", VdriveReceiptIn(path="AI劇/../x")
+            )
+    assert climbing.value.code == "video_backup_folder_invalid"
+
+
 async def test_a_video_pushed_by_hand_names_its_package_and_its_newest_language_batch(
     site: Site,
 ) -> None:
@@ -1163,6 +1254,10 @@ async def test_the_owner_and_the_worker_go_through_the_routes(site: Site) -> Non
             "/api/v1/video/automation/backup/curio-route/drive",
             json={"folder": "AI劇/奇聞檔案局/curio-route", "folder_id": "F" * 20},
         )
+        pushed = await client.post(
+            "/api/v1/video/automation/backup/curio-route/vdrive",
+            json={"path": "AI劇/奇聞檔案局/H/curio-route", "files": 3},
+        )
     assert saved.status_code == 200 and saved.json()["path"] == "AI/備份"
     assert locked.status_code == 200 and locked.json()["problem"] is None
     assert config.status_code == 200 and config.json()["remote_prefix"] == ""
@@ -1173,3 +1268,5 @@ async def test_the_owner_and_the_worker_go_through_the_routes(site: Site) -> Non
     assert listed.status_code == 200 and listed.json()["groups"][0]["rows"]
     assert linked.status_code == 200
     assert linked.json()["drive_folder_url"] == f"https://drive.google.com/drive/folders/{'F' * 20}"
+    assert pushed.status_code == 200, pushed.text
+    assert pushed.json()["vdrive_path"] == "AI劇/奇聞檔案局/H/curio-route"

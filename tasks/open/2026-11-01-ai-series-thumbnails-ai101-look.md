@@ -1,11 +1,11 @@
 ---
 id: 2026-11-01-ai-series-thumbnails-ai101-look
 title: AI series thumbnails take the AI 101 look: full-frame picture, series label, one-line two-colour headline
-status: review
+status: open
 priority: P1
 area: tools
-owner: claude-opus-5-5-ai101-thumbs
-claimed_at: 2026-11-01T12:29:00Z
+owner:
+claimed_at:
 created_at: 2026-11-01T12:22:45Z
 completed_at:
 branch: claude/ai-series-thumbnails-ai101-look

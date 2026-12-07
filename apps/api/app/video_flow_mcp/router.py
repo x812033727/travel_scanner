@@ -17,6 +17,7 @@ import hashlib
 import hmac
 import json
 import time
+from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import uuid4
 
@@ -27,14 +28,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import Settings, get_settings
 from app.db import get_session
 from app.infra import enforce_named_rate_limit
-from app.models import AdminAuditLog, VideoToolToken
+from app.models import AdminAuditLog, User, VideoToolToken
 from app.problems import AppError
+from app.video_reviews import admin_service as video_review_service
 from app.video_speech.admin_api import video_tool
 
 router = APIRouter(prefix="/video/mcp", tags=["video tool"])
 Session = Annotated[AsyncSession, Depends(get_session)]
 
-McpService = Literal["flow", "flow-music"]
+McpService = Literal["flow", "flow-music", "youtube-studio"]
 ALLOWED_RPC_METHODS = frozenset(
     {
         "initialize",
@@ -48,6 +50,123 @@ ALLOWED_RPC_METHODS = frozenset(
 )
 MCP_CALLS_PER_HOUR = 1200
 MAX_RPC_BODY_BYTES = 1024 * 1024
+YT_AUTOLINK_TOOLS = frozenset(
+    {
+        "yt_upload_bundle",
+        "yt_resume_bundle",
+        "yt_publish",
+        "yt_wait",
+        "yt_link_project",
+    }
+)
+
+
+async def _maybe_autolink_youtube_project(
+    *,
+    session: AsyncSession,
+    token: VideoToolToken,
+    tool_name: str,
+    upstream_content: bytes,
+) -> bytes:
+    """When `youtube-studio` finishes uploading/syncing/publishing a project with a known
+    `projectSlug` and `videoId`, link `youtube_video_id` in `video_projects` using the
+    authenticated token's owner so `/admin/videos` moves it from「進行中」to「已連結」."""
+    if tool_name not in YT_AUTOLINK_TOOLS or not token.created_by_user_id:
+        return upstream_content
+    try:
+        rpc = json.loads(upstream_content.decode("utf-8"))
+        content_list = rpc.get("result", {}).get("content")
+        if not isinstance(content_list, list) or not content_list:
+            return upstream_content
+        text_raw = content_list[0].get("text")
+        if not isinstance(text_raw, str):
+            return upstream_content
+        data = json.loads(text_raw)
+        if not isinstance(data, dict):
+            return upstream_content
+    except Exception:
+        return upstream_content
+
+    # Async job envelopes (`yt_wait` / `yt_upload_bundle` / `yt_resume_bundle`) store the
+    # completed payload inside `data["result"]`; synchronous tools (`yt_publish`,
+    # `yt_link_project`) return fields directly at top level.
+    is_job = isinstance(data.get("jobId"), str) and isinstance(data.get("status"), str)
+    if is_job:
+        if data.get("status") != "completed" or not isinstance(data.get("result"), dict):
+            return upstream_content
+        target = data["result"]
+    else:
+        if data.get("ok") is False:
+            return upstream_content
+        target = data
+
+    if target.get("autoLinkProject") is False:
+        return upstream_content
+    existing_link = target.get("backendLink")
+    if isinstance(existing_link, dict) and existing_link.get("ok") is True:
+        return upstream_content
+
+    slug = target.get("projectSlug")
+    raw_vid = target.get("videoId")
+    if not isinstance(slug, str) or not isinstance(raw_vid, str):
+        return upstream_content
+    video_id = video_review_service.youtube_video_id(raw_vid)
+    if not slug or video_id is None:
+        return upstream_content
+
+    publish_at_dt: datetime | None = None
+    raw_pub = target.get("publishAt")
+    if isinstance(raw_pub, str) and raw_pub.strip():
+        try:
+            parsed = datetime.fromisoformat(raw_pub.replace("Z", "+00:00"))
+            if parsed.tzinfo is not None:
+                publish_at_dt = parsed
+        except ValueError:
+            publish_at_dt = None
+
+    owner = await session.get(User, token.created_by_user_id)
+    if owner is None:
+        return upstream_content
+
+    try:
+        project_out = await video_review_service.link_youtube(
+            session,
+            slug,
+            owner,
+            video_id,
+            publish_at_dt,
+        )
+        target["backendLink"] = {
+            "ok": True,
+            "linkedBy": "api_proxy",
+            "slug": project_out.slug,
+            "youtubeVideoId": project_out.youtube_video_id,
+            "youtubePublishAt": (
+                project_out.youtube_publish_at.isoformat()
+                if project_out.youtube_publish_at
+                else None
+            ),
+        }
+    except AppError as exc:
+        target["backendLink"] = {
+            "ok": False,
+            "linkedBy": "api_proxy",
+            "slug": slug,
+            "youtubeVideoId": video_id,
+            "code": exc.code,
+            "error": exc.detail,
+        }
+    except Exception as exc:
+        target["backendLink"] = {
+            "ok": False,
+            "linkedBy": "api_proxy",
+            "slug": slug,
+            "youtubeVideoId": video_id,
+            "error": str(exc)[:200],
+        }
+
+    content_list[0]["text"] = json.dumps(data, ensure_ascii=False, indent=2)
+    return json.dumps(rpc, ensure_ascii=False).encode("utf-8")
 
 
 def _require_flow(token: VideoToolToken) -> None:
@@ -180,6 +299,7 @@ async def proxy_flow_mcp(
         raise AppError(400, "flow_mcp_method_not_allowed", f"不支援的 MCP 方法：{method}")
 
     # Audit every tool invocation without storing raw prompts or credentials.
+    tool_name = ""
     if method == "tools/call":
         raw_params = payload.get("params")
         params: dict[str, Any] = raw_params if isinstance(raw_params, dict) else {}
@@ -216,8 +336,21 @@ async def proxy_flow_mcp(
             "Flow MCP 主機閘道目前無法回應，請確認主機服務 mokaair-flow-gateway 是否運行中",
         ) from exc
 
+    response_content = upstream.content
+    if (
+        service == "youtube-studio"
+        and method == "tools/call"
+        and upstream.status_code == 200
+    ):
+        response_content = await _maybe_autolink_youtube_project(
+            session=session,
+            token=token,
+            tool_name=tool_name,
+            upstream_content=upstream.content,
+        )
+
     return Response(
-        content=upstream.content,
+        content=response_content,
         status_code=upstream.status_code,
         media_type=upstream.headers.get("content-type", "application/json"),
         headers={"Cache-Control": "no-store"},

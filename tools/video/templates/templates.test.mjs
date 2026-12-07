@@ -298,7 +298,7 @@ test("the channel's layout and tone rotate by slug, a variant one step on, and d
   assert.notEqual(thumbnailRotation("facebook-code-scam", 2).layout, next.layout);
   assert.match(thumbnailHtml({ ...thumb, data: { ...thumb.data, layout: "c", tone: "plum" } }, { slug: "facebook-code-scam" }), /<div class="thumb-subject layout-c tone-plum"><\/div><div class="thumb column layout-c tone-plum">/);
   assert.match(thumbnailHtml(thumb), /layout-[abc] tone-(teal|plum|navy|forest)/, "no slug: still a layout and a tone");
-  assert.deepEqual(thumbnailProblems({ template: "thumb", data: { headline: "x", layout: "left", tone: "red" } }), ["thumbnail.data.layout must be one of a, b, c, d, e, f, ai, heimao, heimao-left", "thumbnail.data.tone must be one of teal, plum, navy, forest"]);
+  assert.deepEqual(thumbnailProblems({ template: "thumb", data: { headline: "x", layout: "left", tone: "red" } }), ["thumbnail.data.layout must be one of a, b, c, d, e, f, ai, heimao, heimao-left, impact-right, impact-left", "thumbnail.data.tone must be one of teal, plum, navy, forest"]);
   assert.deepEqual(thumbnailProblems({ template: "thumb", data: { headline: "x", layout: "b", tone: "navy", capture: "find-guides#2", shot: "hall" } }), []);
   assert.deepEqual(thumbnailProblems({ template: "thumb", data: { headline: "x", capture: "Find Guides", shot: 3 } }), ['thumbnail.data.capture must name a screencast scene, "<scene id>" or "<scene id>#<n>" for its n-th capture', "thumbnail.data.shot must be a shot's id"]);
   assert.deepEqual(captureRef("find-guides"), { scene: "find-guides", index: 0 });
@@ -373,8 +373,8 @@ test("So That's Why wears its own thumbnail: palette, name, stamp, pillar tag, a
   assert.deepEqual(thumbnailProblems({ template: "thumb", data: { headline: "一二三四五六七八九十十一" } }), [], "the channel's thumbnails keep their length");
   assert.deepEqual(thumbnailProblems({ template: "thumb", data: { headline: "一二三四五六七八九十十一" } }, { series: "sothatswhy" }), ["thumbnail.data.headline has a line of 12 characters; this series takes at most 10 a line, readable at phone size"]);
   assert.deepEqual(thumbnailProblems({ template: "thumb", data: { headline: "一\n二\n三" } }, { series: "sothatswhy" }), ["thumbnail.data.headline has 3 lines; this series takes at most 2"]);
-  assert.deepEqual(thumbnailProblems({ template: "thumb", data: { headline: "x", layout: "top", pillar: "sports" } }, { series: "sothatswhy" }), ["thumbnail.data.layout must be one of left, right, heimao, heimao-left", "thumbnail.data.pillar must be one of business, science, travel, tech"]);
-  assert.deepEqual(thumbnailProblems({ template: "thumb", data: { headline: "x", layout: "right" } }), ["thumbnail.data.layout must be one of a, b, c, d, e, f, ai, heimao, heimao-left"], "the channel's layouts are its own");
+  assert.deepEqual(thumbnailProblems({ template: "thumb", data: { headline: "x", layout: "top", pillar: "sports" } }, { series: "sothatswhy" }), ["thumbnail.data.layout must be one of left, right, heimao, heimao-left, impact-right, impact-left", "thumbnail.data.pillar must be one of business, science, travel, tech"]);
+  assert.deepEqual(thumbnailProblems({ template: "thumb", data: { headline: "x", layout: "right" } }), ["thumbnail.data.layout must be one of a, b, c, d, e, f, ai, heimao, heimao-left, impact-right, impact-left"], "the channel's layouts are its own");
 });
 
 test("a thumbnail's B and C variants for YouTube's test are laid over A and linted like it", () => {
@@ -387,8 +387,8 @@ test("a thumbnail's B and C variants for YouTube's test are laid over A and lint
   assert.deepEqual(thumbnailProblems(thumb, { series: "sothatswhy" }), []);
   const long = { ...thumb, variants: [{ data: { headline: "一二三四五六七八九十十一" } }] };
   assert.deepEqual(thumbnailProblems(long, { series: "sothatswhy" }), ["variant b: thumbnail.data.headline has a line of 12 characters; this series takes at most 10 a line, readable at phone size"]);
-  assert.deepEqual(thumbnailProblems({ ...thumb, variants: [{ data: { layout: "top" } }] }, { series: "sothatswhy" }), ["variant b: thumbnail.data.layout must be one of left, right, heimao, heimao-left"]);
-  assert.deepEqual(thumbnailProblems({ ...thumb, variants: [{ data: { layout: "top" } }] }), ["variant b: thumbnail.data.layout must be one of a, b, c, d, e, f, ai, heimao, heimao-left"]);
+  assert.deepEqual(thumbnailProblems({ ...thumb, variants: [{ data: { layout: "top" } }] }, { series: "sothatswhy" }), ["variant b: thumbnail.data.layout must be one of left, right, heimao, heimao-left, impact-right, impact-left"]);
+  assert.deepEqual(thumbnailProblems({ ...thumb, variants: [{ data: { layout: "top" } }] }), ["variant b: thumbnail.data.layout must be one of a, b, c, d, e, f, ai, heimao, heimao-left, impact-right, impact-left"]);
   const shape = "thumbnail.variants must be 1 to 2 of { data: {...} } (A is the thumbnail itself; YouTube tests up to three)";
   for (const variants of [[], [{}], "b", [{ data: {} }, { data: {} }, { data: {} }]]) assert.deepEqual(thumbnailProblems({ ...thumb, variants }), [shape], JSON.stringify(variants));
 });
@@ -790,4 +790,37 @@ test("the Heimao full-bleed explainer layouts ('heimao' and 'heimao-left') work 
   assert.deepEqual(problems({ template: "thumb", data: { layout: "heimao-left", headline: "杜比憑什麼躺著賺？", sub: "93%營收都是授權費" } }), []);
   assert.deepEqual(problems({ template: "thumb", data: { layout: "heimao", headline: "兩行\n標題" } }, { series: "sothatswhy" }), ["thumbnail.data.headline takes one top line in the heimao look (put the second line in data.sub); remove the line break"]);
   assert.deepEqual(problems({ template: "thumb", data: { layout: "heimao", headline: "方框吹出圓泡泡？", subject: "right" } }, { series: "sothatswhy" }), ["thumbnail.data.subject cannot narrow a full-bleed heimao thumbnail; remove subject"]);
+});
+
+test("the Impact split-vignette explainer layouts ('impact-right' and 'impact-left') work on both Curio and So That's Why across scripts", async () => {
+  const { THUMB_IMPACT_RIGHT_LAYOUT, THUMB_IMPACT_LEFT_LAYOUT, thumbnailHtml: draw, thumbnailProblems: problems } = await import("./templates.mjs");
+  assert.equal(THUMB_IMPACT_RIGHT_LAYOUT, "impact-right");
+  assert.equal(THUMB_IMPACT_LEFT_LAYOUT, "impact-left");
+
+  const curioRight = draw(
+    { template: "thumb", data: { layout: "impact-right", headline: "免費送吐司", sub: "竟賺18%！", shot: "toast" } },
+    { background: "https://video.local/work/keyframes/toast.png", slug: "curio-w31-komeda" },
+  );
+  assert.match(curioRight, /<div class="impact-pic from-picture"><img src="https:\/\/video\.local\/work\/keyframes\/toast\.png" alt=""><\/div>/);
+  assert.match(curioRight, /<div class="impact-scrim"><\/div><div class="impact-text"><h1 class="impact-h fit keep-lines">免費送吐司<\/h1><div class="impact-pill"><div class="impact-sub fit keep-lines">竟賺18%！<\/div><\/div><\/div>/);
+  assert.match(curioRight, /-webkit-text-stroke:18px #000/);
+  assert.match(curioRight, /background:linear-gradient\(180deg,#f02436 0%,#c81020 100%\)/);
+  assert.doesNotMatch(curioRight, /原來如此事務所|MOKAAIR|thumb-stamp|thumb-scrim/);
+
+  const enRight = draw(
+    { template: "thumb", data: { layout: "impact-right", headline: "FREE TOAST", sub: "18% PROFIT?!" } },
+    { background: "https://video.local/work/keyframes/toast.png", locale: "en", series: "sothatswhy" },
+  );
+  assert.match(enRight, /<h1 class="impact-h fit">FREE TOAST<\/h1><div class="impact-pill"><div class="impact-sub fit">18% PROFIT\?!<\/div><\/div>/, "Latin text wraps naturally without keep-lines");
+
+  const stwLeft = draw(
+    { template: "thumb", data: { layout: "impact-left", headline: "賣破2億把", sub: "為何慘賠？" } },
+    { background: "https://video.local/work/keyframes/moka.png", series: "sothatswhy" },
+  );
+  assert.match(stwLeft, /<div class="impact-scrim impact-left"><\/div><div class="impact-text impact-left">/);
+
+  assert.deepEqual(problems({ template: "thumb", data: { layout: "impact-right", headline: "免費送吐司", sub: "竟賺18%！" } }, { series: "sothatswhy" }), []);
+  assert.deepEqual(problems({ template: "thumb", data: { layout: "impact-right", headline: "FREE TOAST\nEVERY CUP", sub: "18% PROFIT?!" } }), []);
+  assert.deepEqual(problems({ template: "thumb", data: { layout: "impact-right", headline: "一\n二\n三" } }), ["thumbnail.data.headline takes at most 2 lines in the impact look; shorten it"]);
+  assert.deepEqual(problems({ template: "thumb", data: { layout: "impact-right", headline: "免費送吐司", subject: "right" } }, { series: "sothatswhy" }), ["thumbnail.data.subject cannot narrow a full-bleed impact thumbnail; remove subject"]);
 });

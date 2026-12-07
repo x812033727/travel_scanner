@@ -1,11 +1,11 @@
 ---
 id: 2026-10-21-stage-prompts-outgrew-the-api-s
 title: Stage prompts outgrew the API's 60,000-character limit
-status: in-progress
+status: open
 priority: P1
 area: api
-owner: claude-opus-5-5-story-category
-claimed_at: 2026-10-21T16:56:44Z
+owner:
+claimed_at:
 created_at: 2026-10-21T16:55:11Z
 completed_at:
 branch:

@@ -103,6 +103,10 @@ class VideoToolTokenCreate(BaseModel):
     runpod_access: bool = False
     # May this token also call Google Flow & Flow Music MCP through the site (app.video_flow_mcp)?
     flow_access: bool = False
+    # May this token read Google Ads automation health/picks/reports (app.video_ads)?
+    ads_read_access: bool = False
+    # May this token mutate Google Ads campaigns within server guardrails (app.video_ads)?
+    ads_operate_access: bool = False
 
 
 class VideoToolTokenView(BaseModel):
@@ -115,6 +119,8 @@ class VideoToolTokenView(BaseModel):
     colab_access: bool = False
     runpod_access: bool = False
     flow_access: bool = False
+    ads_read_access: bool = False
+    ads_operate_access: bool = False
 
 
 class VideoToolTokenCreated(VideoToolTokenView):

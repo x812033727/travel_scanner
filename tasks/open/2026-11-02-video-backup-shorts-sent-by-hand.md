@@ -1,11 +1,11 @@
 ---
 id: 2026-11-02-video-backup-shorts-sent-by-hand
 title: Video backup: Shorts sent by hand are fetched from the review store like imported videos
-status: in-progress
+status: open
 priority: P2
 area: api
-owner: claude-opus-5.5-zt-e033
-claimed_at: 2026-11-02T12:18:06Z
+owner:
+claimed_at:
 created_at: 2026-11-02T12:18:01Z
 completed_at:
 branch:
