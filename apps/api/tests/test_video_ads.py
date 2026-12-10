@@ -96,10 +96,15 @@ class FakeGoogleAds:
         ):
             pid = request.url.params.get("playlistId", "")
             ids = self.playlist_items.get(pid, [])
-            return httpx.Response(
-                200,
-                json={"items": [{"contentDetails": {"videoId": vid}} for vid in ids]},
-            )
+            page_size = int(request.url.params.get("maxResults") or 50)
+            offset = int(request.url.params.get("pageToken") or 0)
+            slice_ids = ids[offset : offset + page_size]
+            payload: dict[str, Any] = {
+                "items": [{"contentDetails": {"videoId": vid}} for vid in slice_ids]
+            }
+            if offset + page_size < len(ids):
+                payload["nextPageToken"] = str(offset + page_size)
+            return httpx.Response(200, json=payload)
         if request.url.host == "www.googleapis.com" and request.url.path == "/youtube/v3/videos":
             wanted = set((request.url.params.get("id") or "").split(","))
             return httpx.Response(
@@ -110,6 +115,17 @@ class FakeGoogleAds:
             request.url.host == "youtubeanalytics.googleapis.com"
             and request.url.path == "/v2/reports"
         ):
+            raw_filter = request.url.params.get("filters") or ""
+            wanted_ids = (
+                set(raw_filter.removeprefix("video==").split(","))
+                if raw_filter.startswith("video==")
+                else None
+            )
+            rows = (
+                [row for row in self.analytics_rows if row and str(row[0]) in wanted_ids]
+                if wanted_ids is not None
+                else self.analytics_rows
+            )
             return httpx.Response(
                 200,
                 json={
@@ -121,7 +137,7 @@ class FakeGoogleAds:
                         {"name": "averageViewPercentage"},
                         {"name": "subscribersGained"},
                     ],
-                    "rows": self.analytics_rows,
+                    "rows": rows,
                 },
             )
         return httpx.Response(404, json={"error": {"message": f"unhandled {url}"}})
@@ -417,6 +433,87 @@ async def test_channel_picks_filters_pre_redline_and_ranks_by_retention(
         logs = await client.get("/api/v1/video/ads/audit-logs")
         assert logs.status_code == 200
         assert any(entry["action"] == "channels.picks" for entry in logs.json())
+
+
+@pytest.mark.asyncio
+async def test_channel_picks_paginates_past_scheduled_private_uploads(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    scheduled_ids = [f"sched_{i:03d}" for i in range(60)]
+    scheduled_videos = [
+        {
+            "id": vid,
+            "snippet": {"title": f"Scheduled {vid}", "publishedAt": "2026-12-01T00:00:00Z"},
+            "statistics": {"viewCount": "0", "likeCount": "0", "commentCount": "0"},
+            "contentDetails": {"duration": "PT8M0S"},
+            "status": {"privacyStatus": "private"},
+        }
+        for vid in scheduled_ids
+    ]
+    google = FakeGoogleAds(
+        channels=[
+            {
+                "id": "UCR0rRWT4blMDUwEMx-TZ57Q",
+                "snippet": {"title": "摩卡說故事 Mokaair"},
+                "statistics": {"subscriberCount": "2300", "videoCount": "64"},
+                "contentDetails": {"relatedPlaylists": {"uploads": "UUR0rRWT4blMDUwEMx-TZ57Q"}},
+            }
+        ],
+        playlist_items={
+            "UUR0rRWT4blMDUwEMx-TZ57Q": [*scheduled_ids, "public_top", "public_second"]
+        },
+        videos=[
+            *scheduled_videos,
+            {
+                "id": "public_top",
+                "snippet": {"title": "高留存公開片", "publishedAt": "2026-11-30T08:00:00Z"},
+                "statistics": {"viewCount": "320", "likeCount": "15", "commentCount": "3"},
+                "contentDetails": {"duration": "PT8M30S"},
+                "status": {"privacyStatus": "public"},
+            },
+            {
+                "id": "public_second",
+                "snippet": {"title": "一般公開片", "publishedAt": "2026-11-29T08:00:00Z"},
+                "statistics": {"viewCount": "180", "likeCount": "4", "commentCount": "0"},
+                "contentDetails": {"duration": "PT6M15S"},
+                "status": {"privacyStatus": "public"},
+            },
+        ],
+        analytics_rows=[
+            ["public_top", 310, 820.0, 160.0, 31.5, 6],
+            ["public_second", 170, 210.0, 74.0, 19.8, 1],
+        ],
+    )
+    async with open_env(monkeypatch, google) as (client, maker, _token):
+        await client.put(
+            "/api/v1/admin/video-ads",
+            json={
+                "client_id": CLIENT_ID,
+                "client_secret": CLIENT_SECRET,
+                "min_video_publish_date": "2026-11-26",
+            },
+        )
+        start = (
+            await client.post(
+                "/api/v1/admin/video-ads/oauth/start", json={"browser_binding": BINDING}
+            )
+        ).json()
+        await client.post(
+            "/api/v1/admin/video-ads/oauth/exchange",
+            json={
+                "flow_id": start["flow_id"],
+                "state": start["state"],
+                "code": "ok",
+                "browser_binding": BINDING,
+            },
+        )
+
+        async with maker() as s:
+            result = await picks.fetch_channel_picks(s, min_age_hours=24, max_age_days=14, now=NOW)
+
+        assert result.channels[0].analytics_available is True
+        assert [p.video_id for p in result.picks] == ["public_top", "public_second"]
+        assert result.picks[0].average_view_percentage == pytest.approx(31.5)
 
 
 def test_server_side_guardrails() -> None:
