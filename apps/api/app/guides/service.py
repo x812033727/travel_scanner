@@ -67,6 +67,24 @@ TRENDING_WINDOW_DAYS = 14
 # The largest page ``GET /guides/sitemap`` answers, and its default: a caller that predates
 # paging still gets the newest thousand rows in one call, and a paging caller asks for less.
 SITEMAP_LIMIT = 1000
+# Dated lifestyle news indexes only in the primary locale so automated multi-language news
+# translations do not bloat the sitemap or dilute site-wide content quality signals.
+NEWS_INDEXED_LOCALE: Locale = "zh-TW"
+
+
+def _sitemap_indexable_filters() -> tuple[Any, ...]:
+    """Predicate excluding non-primary-locale dated lifestyle news from sitemaps.
+
+    Evergreen lifestyle articles (``news_date IS NULL``) and all travel guides remain indexable
+    across every published locale.
+    """
+    return (
+        or_(
+            GuideArticle.kind != "life",
+            GuideArticle.news_date.is_(None),
+            GuideArticleLocale.locale == NEWS_INDEXED_LOCALE,
+        ),
+    )
 
 
 def kind_filter(kind: Kind | None, section: Section | None) -> tuple[Kind, ...] | None:
@@ -848,6 +866,7 @@ async def sitemap_entries(
             GuideArticle.id,
             GuideArticle.kind,
             GuideArticle.slug,
+            GuideArticle.news_date,
             GuideArticleLocale.locale,
             GuideArticleLocale.published_at,
             GuideArticleRevision.created_at,
@@ -861,7 +880,11 @@ async def sitemap_entries(
                 GuideArticleRevision.action == "published",
             ),
         )
-        .where(GuideArticleLocale.published_at.is_not(None), *published_filters())
+        .where(
+            GuideArticleLocale.published_at.is_not(None),
+            *published_filters(),
+            *_sitemap_indexable_filters(),
+        )
     )
     if kinds:
         query = query.where(GuideArticle.kind.in_(kinds))
@@ -895,17 +918,23 @@ async def sitemap_entries(
     has_more = len(rows) > size
     rows = rows[:size]
     locales = await _published_locales(session, {article_id for article_id, *_ in rows})
-    entries = [
-        SitemapEntry(
-            kind=cast(Kind, kind),
-            slug=slug,
-            locale=cast(Locale, row_locale),
-            published_at=published_at,
-            modified_at=modified_at or published_at,
-            locales=locales.get(article_id, [cast(Locale, row_locale)]),
+    entries = []
+    for article_id, kind, slug, news_date, row_locale, published_at, modified_at in rows:
+        entry_locales = locales.get(article_id, [cast(Locale, row_locale)])
+        if kind == "life" and news_date is not None:
+            entry_locales = [loc for loc in entry_locales if loc == NEWS_INDEXED_LOCALE] or [
+                cast(Locale, row_locale)
+            ]
+        entries.append(
+            SitemapEntry(
+                kind=cast(Kind, kind),
+                slug=slug,
+                locale=cast(Locale, row_locale),
+                published_at=published_at,
+                modified_at=modified_at or published_at,
+                locales=entry_locales,
+            )
         )
-        for article_id, kind, slug, row_locale, published_at, modified_at in rows
-    ]
     last = entries[-1] if entries and has_more else None
     return SitemapList(
         entries=entries,
@@ -922,7 +951,11 @@ async def sitemap_summary(session: AsyncSession) -> SitemapSummary:
     rows = await session.execute(
         select(GuideArticle.kind, GuideArticleLocale.locale, func.count())
         .join(GuideArticleLocale, GuideArticleLocale.article_id == GuideArticle.id)
-        .where(GuideArticleLocale.published_at.is_not(None), *published_filters())
+        .where(
+            GuideArticleLocale.published_at.is_not(None),
+            *published_filters(),
+            *_sitemap_indexable_filters(),
+        )
         .group_by(GuideArticle.kind, GuideArticleLocale.locale)
     )
     counts = [

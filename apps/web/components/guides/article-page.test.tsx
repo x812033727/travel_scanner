@@ -351,7 +351,7 @@ describe("breadcrumb, summary, FAQ and glossary markup", () => {
     const dynamicCard = "/og/en/life/claude-code-news-2026-11-12/card.png";
     expect(meta.openGraph).toMatchObject({
       type: "article", url: meta.alternates?.canonical, title: document.title, description: document.description,
-      publishedTime: document.published_at, section: "AI 新聞", tags: ["AI 新聞"], locale: "en_US", alternateLocale: ["ja_JP"],
+      publishedTime: document.published_at, section: "AI 新聞", tags: ["AI 新聞"], locale: "en_US", alternateLocale: [],
       images: [{ url: dynamicCard, width: 1200, height: 630, alt: document.title }],
     });
     expect(meta.twitter).toMatchObject({
@@ -553,12 +553,16 @@ describe("breadcrumb, summary, FAQ and glossary markup", () => {
       return { articles: [], next_cursor: null, available: true };
     });
 
-    const meta = await guideArticleMetadata({ locale: "en", kind: "life", slug: "short-news-20261113" });
-    expect(meta.robots).toMatchObject({
+    const zhTwMeta = await guideArticleMetadata({ locale: "zh-TW", kind: "life", slug: "short-news-20261113" });
+    expect(zhTwMeta.robots).toMatchObject({
       index: true,
       follow: true,
       googleBot: { "max-image-preview": "large", "max-snippet": -1 },
     });
+
+    const enMeta = await guideArticleMetadata({ locale: "en", kind: "life", slug: "short-news-20261113" });
+    expect(enMeta.robots).toEqual({ index: false, follow: true });
+    expect(enMeta.alternates?.languages).toBeUndefined();
 
     const { container } = render(await renderGuideArticle({ locale: "en", kind: "life", slug: "short-news-20261113" }));
     const headerShare = screen.getByRole("group", { name: "分享文章" });
@@ -583,6 +587,32 @@ describe("breadcrumb, summary, FAQ and glossary markup", () => {
     expect(within(trendingSection).queryByText("Self article should be excluded")).toBeNull();
     expect(within(trendingSection).queryByText("已列延伸閱讀")).toBeNull();
     expect(within(trendingSection).queryByText("日本 eSIM 實測比較")).toBeNull();
+  });
+
+  it("restricts dated life news hreflang to zh-TW while keeping evergreen life guides indexed in all locales", async () => {
+    mocks.article.mockResolvedValueOnce({
+      ...state,
+      locale: "zh-TW",
+      slug: "ai-news-primary-20261210",
+      news_date: "2026-12-10",
+      published_locales: ["zh-TW", "en", "ja", "ko", "zh-CN"],
+      series: null,
+    });
+    const newsZhTw = await guideArticleMetadata({ locale: "zh-TW", kind: "life", slug: "ai-news-primary-20261210" });
+    expect(newsZhTw.robots).toMatchObject({ index: true, follow: true });
+    expect(Object.keys(newsZhTw.alternates?.languages ?? {})).toEqual(["zh-TW"]);
+
+    mocks.article.mockResolvedValueOnce({
+      ...state,
+      locale: "en",
+      slug: "evergreen-ai-guide",
+      news_date: null,
+      published_locales: ["zh-TW", "en", "ja"],
+      series: null,
+    });
+    const evergreenEn = await guideArticleMetadata({ locale: "en", kind: "life", slug: "evergreen-ai-guide" });
+    expect(evergreenEn.robots).toMatchObject({ index: true, follow: true });
+    expect(Object.keys(evergreenEn.alternates?.languages ?? {}).sort()).toEqual(["en", "ja", "x-default", "zh-TW"]);
   });
 
 });

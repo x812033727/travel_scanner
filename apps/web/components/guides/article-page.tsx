@@ -29,7 +29,7 @@ import { citiesForCountry, destinationSeeds, type CatalogTranslator } from "@/li
 import { contentBlockLink } from "@/lib/content-blocks";
 import { guideAffiliateDestination } from "@/lib/guide-affiliate";
 import { splitArticleExtras, guideTopicHref, guideSection,
-  guideHeadings, guideHref, guideListHref, isGuideHero, isNewsTopic, isSyntheticNewsArtwork,
+  guideHeadings, guideHref, guideListHref, isGuideHero, isIndexableGuideLocale, isNewsTopic, isSyntheticNewsArtwork,
   isSyntheticNewsBlock, readingMinutes, visibleGuideHero,
   type GuideArticleState, type GuideKind, type GuideSummary, type PublishedGuide,
 } from "@/lib/guides";
@@ -130,10 +130,14 @@ export async function guideArticleMetadata(
       alternates: { canonical },
     };
   }
-  // Each locale publishes independently, so the root layout's all-five alternate set would
-  // advertise translations that do not exist. Declare only the ones actually published.
-  const languages = Object.fromEntries(state.published_locales.map((value) => [value, localeUrl(value, path)]));
-  const alternateLocale = state.published_locales.filter((value) => value !== locale).map((value) => openGraphLocale[value]);
+  // Each locale publishes independently, and dated lifestyle news indexes only in zh-TW, so
+  // advertise hreflang only for locales that are both published and indexable.
+  const indexable = isIndexableGuideLocale(kind, locale, state.news_date);
+  const indexableLocales = state.published_locales.filter((value) =>
+    isIndexableGuideLocale(kind, value, state.news_date),
+  );
+  const languages = Object.fromEntries(indexableLocales.map((value) => [value, localeUrl(value, path)]));
+  const alternateLocale = indexableLocales.filter((value) => value !== locale).map((value) => openGraphLocale[value]);
   const { document } = state;
   const { title, description } = document;
   const image = articlePreviewImage(document, state.news_date);
@@ -148,13 +152,17 @@ export async function guideArticleMetadata(
   return {
     title,
     description,
-    robots: DISCOVER_ROBOTS,
+    robots: indexable ? DISCOVER_ROBOTS : { index: false, follow: true },
     alternates: {
       canonical,
-      languages: {
-        ...languages,
-        ...(state.published_locales.includes("en") ? { "x-default": localeUrl("en", path) } : {}),
-      },
+      ...(indexable
+        ? {
+            languages: {
+              ...languages,
+              ...(indexableLocales.includes("en") ? { "x-default": localeUrl("en", path) } : {}),
+            },
+          }
+        : {}),
     },
     openGraph: {
       type: "article",

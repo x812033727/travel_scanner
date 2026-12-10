@@ -983,6 +983,2742 @@
           }
         }
       }
+    },
+    "taichung": {
+      "checkedOn": "2026-12-10",
+      "areaIds": [
+        "centralDistrict",
+        "westDistrict",
+        "calligraphyGreenway",
+        "fengjia"
+      ],
+      "sources": {
+        "centralDistrict": [
+          {
+            "label": "Taichung Tourism — Official Portal",
+            "url": "https://travel.taichung.gov.tw/en/"
+          },
+          {
+            "label": "Taiwan Railways — Official Portal",
+            "url": "https://www.railway.gov.tw/tra-tip-web/tip?lang=EN_US"
+          }
+        ],
+        "westDistrict": [
+          {
+            "label": "Taichung Tourism — Official Portal",
+            "url": "https://travel.taichung.gov.tw/en/"
+          },
+          {
+            "label": "Taiwan Tourism — Taichung",
+            "url": "https://eng.taiwan.net.tw/m1.aspx?sNo=0002112"
+          }
+        ],
+        "calligraphyGreenway": [
+          {
+            "label": "Taichung Tourism — Official Portal",
+            "url": "https://travel.taichung.gov.tw/en/"
+          },
+          {
+            "label": "Taichung Metro — Route Map",
+            "url": "https://www.tmrt.com.tw/metro-life/map"
+          }
+        ],
+        "fengjia": [
+          {
+            "label": "Taichung Tourism — Fengjia Night Market",
+            "url": "https://travel.taichung.gov.tw/en/attractions/intro/1235"
+          },
+          {
+            "label": "Taichung Metro — Route Map",
+            "url": "https://www.tmrt.com.tw/metro-life/map"
+          }
+        ]
+      },
+      "locales": {
+        "zh-TW": {
+          "areas": {
+            "centralDistrict": {
+              "name": "中區",
+              "suitable": "搭台鐵往返、想步行逛第二市場、宮原眼科與老城街區的旅人，可先看中區。",
+              "tradeoff": "台中火車站與台灣大道公車轉運集中，但台中捷運綠線並未經過中區，往高鐵站需改搭台鐵區間車或公車。",
+              "check": "核對旅館在火車站前站或後站，以及晚間周邊街道的動線與行李電梯配置。"
+            },
+            "westDistrict": {
+              "name": "西區",
+              "suitable": "以美術館、審計新村、巷弄咖啡與獨立小店為主的慢遊行程，可比較西區。",
+              "tradeoff": "街區氛圍安靜且生活機能齊全，但主要依賴台灣大道與市區公車或計程車，距高鐵站與台鐵站均需轉乘。",
+              "check": "確認旅館離最近的主要公車站牌步行距離，以及自駕時是否提供合作停車位。"
+            },
+            "calligraphyGreenway": {
+              "name": "草悟道",
+              "suitable": "希望結合科博館、勤美誠品綠園道與夜間散步動線，可先看草悟道周邊。",
+              "tradeoff": "鄰近台灣大道幹線公車走廊，往返火車站與七期商圈方便，但同樣不在捷運綠線站口旁。",
+              "check": "核對地址靠近台灣大道北側科博館段或南側美術館段，假日周邊人潮與車流較多。"
+            },
+            "fengjia": {
+              "name": "逢甲",
+              "suitable": "計畫晚上逛逢甲夜市、想就近覓食與逛街的旅人，常以逢甲商圈為選項。",
+              "tradeoff": "距離台鐵台中站與捷運綠線車站都有一段距離，前往市區與海線多仰賴公車或計程車，尖峰與週末晚間容易塞車。",
+              "check": "確認住宿與夜市核心街區的距離、隔音條件及行李接駁上下車點。"
+            }
+          },
+          "title": "台中住宿區怎麼選",
+          "intro": "先確認抵達站點是台鐵台中站或高鐵台中站，以及市內主要靠公車、捷運綠線還是包車移動。台中景點分散，各區轉乘條件差異明顯。",
+          "suitableLabel": "適合情境",
+          "tradeoffLabel": "交通取捨",
+          "checkLabel": "入住前檢查",
+          "sourceLabel": "官方參考",
+          "checkedLabel": "官方資料核對日期"
+        },
+        "en": {
+          "areas": {
+            "centralDistrict": {
+              "name": "Central District",
+              "suitable": "A practical base if you arrive by TRA train and want to walk around Second Market, Miyahara, and Taichung's historic downtown.",
+              "tradeoff": "TRA Taichung Station and major Taiwan Boulevard bus routes converge here, but the Taichung Metro Green Line does not serve this area; reaching THSR requires a local train or bus.",
+              "check": "Verify whether the property is on the front or rear side of Taichung Station and check evening street lighting and elevator access."
+            },
+            "westDistrict": {
+              "name": "West District",
+              "suitable": "Suited to slower itineraries centered on the National Taiwan Museum of Fine Arts, Shenji New Village, and neighborhood cafes.",
+              "tradeoff": "Transit relies mainly on city buses and taxis rather than metro rail, and both TRA and THSR stations require a transfer.",
+              "check": "Confirm walking distance to the nearest main bus corridor and check parking arrangements if driving."
+            },
+            "calligraphyGreenway": {
+              "name": "Calligraphy Greenway",
+              "suitable": "Works well if you want direct walks linking the National Museum of Natural Science, Park Lane by CMP, and greenbelt plazas.",
+              "tradeoff": "Taiwan Boulevard trunk buses connect toward the railway station and Xitun, though there is no direct metro station on the greenway.",
+              "check": "Check whether your hotel sits closer to the north museum end or south park end, and expect heavier weekend traffic."
+            },
+            "fengjia": {
+              "name": "Fengjia",
+              "suitable": "Best suited for travelers prioritizing evening access to Fengjia Night Market and late-night street food.",
+              "tradeoff": "Located away from both TRA Taichung Station and Metro Green Line stations; trips rely on buses or taxis, and roads congest on weekend nights.",
+              "check": "Check distance from the busiest market lanes, room soundproofing, and where taxis can drop off luggage."
+            }
+          },
+          "title": "How to choose where to stay in Taichung",
+          "intro": "Start by checking whether you arrive via TRA Taichung Station or THSR Taichung Station, and whether you plan to rely on city buses, the Taichung Metro Green Line, or taxis. Attractions are spread across districts.",
+          "suitableLabel": "Good fit for",
+          "tradeoffLabel": "Transit trade-offs",
+          "checkLabel": "Check before booking",
+          "sourceLabel": "Official references",
+          "checkedLabel": "Official sources checked"
+        },
+        "ja": {
+          "areas": {
+            "centralDistrict": {
+              "name": "中区",
+              "suitable": "台鉄台中駅を拠点に、第二市場や宮原眼科など旧市街を歩いて巡りたい旅程に向きます。",
+              "tradeoff": "在来線と台湾大道の主要バスが集まりますがMRT緑線は通っておらず、高鉄駅へは在来線区間車やバスでの移動が必要です。",
+              "check": "台中駅の表口側・裏口側のどちらに位置するかと、夜間の通り道やエレベーター有無を確認してください。"
+            },
+            "westDistrict": {
+              "name": "西区",
+              "suitable": "国立台湾美術館や審計新村、路地裏のカフェ巡りをゆったり楽しみたい場合に検討しやすいエリアです。",
+              "tradeoff": "MRT沿線ではなく市内バスやタクシー移動が中心になり、台鉄駅・高鉄駅のいずれにも乗り継ぎが必要です。",
+              "check": "最寄りの主要バス停までの徒歩経路と、レンタカー利用時の提携駐車場を確認してください。"
+            },
+            "calligraphyGreenway": {
+              "name": "草悟道",
+              "suitable": "自然科学博物館から勤美誠品緑園道まで緑道沿いを歩いて散策したい旅程に合います。",
+              "tradeoff": "台湾大道の幹線バスで駅方面や西屯方面へ出やすい一方、MRT駅からは離れています。",
+              "check": "北側の博物館寄りか南側の公園寄りかを確認し、週末の混雑も考慮しておくと安心です。"
+            },
+            "fengjia": {
+              "name": "逢甲",
+              "suitable": "夜に逢甲夜市へ歩いて行き、食べ歩きやショッピングを楽しみたい旅行者に選ばれます。",
+              "tradeoff": "台鉄台中駅やMRT緑線の駅から離れておりバス・タクシー依存度が高く、週末夜は周辺道路が渋滞しやすいです。",
+              "check": "夜市中心部からの距離、防音性、タクシーの乗降場所を予約前に確認してください。"
+            }
+          },
+          "title": "台中の宿泊エリアの選び方",
+          "intro": "在来線の台中駅と高鉄台中駅のどちらを利用するか、市内移動をバス・MRT緑線・タクシーのどれ中心にするかで選ぶのが基本です。見どころが分散しているためエリアごとの交通条件が異なります。",
+          "suitableLabel": "向いている旅",
+          "tradeoffLabel": "交通面の注意点",
+          "checkLabel": "予約前の確認ポイント",
+          "sourceLabel": "公式参考情報",
+          "checkedLabel": "公式情報の確認日"
+        },
+        "ko": {
+          "areas": {
+            "centralDistrict": {
+              "name": "중구",
+              "suitable": "타이중 기차역을 이용하며 제2시장, 미야하라 안과 등 구도심을 도보로 둘러보는 일정에 적합합니다.",
+              "tradeoff": "기차역과 타이완대로 주요 버스 노선이 모이지만 MRT 그린라인은 지나지 않아 고속철도역 이동 시 환승이 필요합니다.",
+              "check": "숙소가 타이중역 앞쪽인지 뒤쪽인지와 야간 보행 동선, 엘리베이터 유무를 확인하세요."
+            },
+            "westDistrict": {
+              "name": "서구",
+              "suitable": "국립타이완미술관, 심계신촌, 골목 카페를 여유롭게 즐기는 일정에 비교해 볼 만합니다.",
+              "tradeoff": "지하철 대신 시내버스나 택시 이동 비중이 크고 기차역·고속철도역 모두 환승이 필요합니다.",
+              "check": "가까운 간선 버스 정류장까지의 도보 거리와 차량 이용 시 주차 가능 여부를 확인하세요."
+            },
+            "calligraphyGreenway": {
+              "name": "초오도",
+              "suitable": "자연과학박물관과 친메이 녹원도 산책로를 중심으로 움직이는 일정에 잘 맞습니다.",
+              "tradeoff": "타이완대로 간선 버스로 역 방면과 시툰 방면 이동이 수월하지만 MRT 역 바로 앞은 아닙니다.",
+              "check": "북쪽 박물관 방면인지 남쪽 미술관 방면인지 위치와 주말 교통 혼잡도를 미리 확인하세요."
+            },
+            "fengjia": {
+              "name": "펑자",
+              "suitable": "저녁에 펑자 야시장을 걸어서 방문하고 야식과 쇼핑을 즐기려는 여행자에게 적합합니다.",
+              "tradeoff": "타이중 기차역과 MRT 그린라인 역에서 떨어져 있어 버스·택시 의존도가 높고 주말 밤 도로가 정체되기 쉽습니다.",
+              "check": "야시장 중심 골목과의 거리, 객실 방음 여부, 택시 하차 지점을 확인하세요."
+            }
+          },
+          "title": "타이중 숙소 지역 선택 가이드",
+          "intro": "일반철도 타이중역과 고속철도(THSR) 타이중역 중 어디로 도착하는지, 시내 이동을 버스·MRT 그린라인·택시 중 무엇으로 할지 먼저 확인하세요. 주요 명소가 분산되어 있어 지역별 교통 여건이 다릅니다.",
+          "suitableLabel": "추천 여행 유형",
+          "tradeoffLabel": "교통 고려사항",
+          "checkLabel": "예약 전 확인 사항",
+          "sourceLabel": "공식 참고 자료",
+          "checkedLabel": "공식 자료 확인일"
+        },
+        "zh-CN": {
+          "areas": {
+            "centralDistrict": {
+              "name": "中区",
+              "suitable": "搭台铁往返、想步行逛第二市场、宫原眼科与老城街区的旅人，可先看中区。",
+              "tradeoff": "台中火车站与台湾大道公交转运集中，但台中捷运绿线并未经过中区，往高铁站需改搭台铁区间车或公交。",
+              "check": "核对旅馆在火车站前站或后站，以及晚间周边街道动线与行李电梯配置。"
+            },
+            "westDistrict": {
+              "name": "西区",
+              "suitable": "以美术馆、审计新村、巷弄咖啡与独立小店为主的慢游行程，可比较西区。",
+              "tradeoff": "街区氛围安静且生活机能齐全，但主要依赖台湾大道与市区公交或打车，距高铁站与台铁站均需换乘。",
+              "check": "确认旅馆离最近的主要公交站牌步行距离，以及自驾时是否提供合作停车位。"
+            },
+            "calligraphyGreenway": {
+              "name": "草悟道",
+              "suitable": "希望结合科博馆、勤美诚品绿园道与夜间散步动线，可先看草悟道周边。",
+              "tradeoff": "邻近台湾大道干线公交走廊，往返火车站与七期商圈方便，但同样不在捷运绿线站口旁。",
+              "check": "核对地址靠近台湾大道北侧科博馆段或南侧美术馆段，假日周边人潮与车流较多。"
+            },
+            "fengjia": {
+              "name": "逢甲",
+              "suitable": "计划晚上逛逢甲夜市、想就近觅食与逛街的旅人，常以逢甲商圈为选项。",
+              "tradeoff": "距离台铁台中站与捷运绿线车站都有一段距离，前往市区与海线多仰赖公交或打车，高峰与周末晚间容易堵车。",
+              "check": "确认住宿与夜市核心街区的距离、隔音条件及行李接驳上下车点。"
+            }
+          },
+          "title": "台中住宿区怎么选",
+          "intro": "先确认抵达站点是台铁台中站或高铁台中站，以及市内主要靠公交、捷运绿线还是打车移动。台中景点分散，各区换乘条件差异明显。",
+          "suitableLabel": "适合情境",
+          "tradeoffLabel": "交通取舍",
+          "checkLabel": "入住前检查",
+          "sourceLabel": "官方参考",
+          "checkedLabel": "官方资料核对日期"
+        }
+      }
+    },
+    "kaohsiung": {
+      "checkedOn": "2026-12-10",
+      "areaIds": [
+        "yancheng",
+        "qianjin",
+        "zuoying",
+        "sanduo"
+      ],
+      "sources": {
+        "yancheng": [
+          {
+            "label": "Kaohsiung Travel — Pier-2 Art Center",
+            "url": "https://khh.travel/en/attractions/detail/506/"
+          },
+          {
+            "label": "Kaohsiung Metro — Official",
+            "url": "https://www.krtc.com.tw/eng/"
+          }
+        ],
+        "qianjin": [
+          {
+            "label": "Kaohsiung Travel — Official",
+            "url": "https://khh.travel/en/"
+          },
+          {
+            "label": "Kaohsiung Metro — Official",
+            "url": "https://www.krtc.com.tw/eng/"
+          }
+        ],
+        "zuoying": [
+          {
+            "label": "Kaohsiung Metro — Official",
+            "url": "https://www.krtc.com.tw/eng/"
+          },
+          {
+            "label": "Taiwan Railways — Official Portal",
+            "url": "https://www.railway.gov.tw/tra-tip-web/tip?lang=EN_US"
+          }
+        ],
+        "sanduo": [
+          {
+            "label": "Kaohsiung Travel — Official",
+            "url": "https://khh.travel/en/"
+          },
+          {
+            "label": "Taiwan Tourism — Kaohsiung",
+            "url": "https://eng.taiwan.net.tw/m1.aspx?sNo=0002121"
+          }
+        ]
+      },
+      "locales": {
+        "zh-TW": {
+          "areas": {
+            "yancheng": {
+              "name": "鹽埕",
+              "suitable": "以駁二藝術特區、大港橋、旗津渡輪與老字號在地小吃為主的旅人，可先看鹽埕。",
+              "tradeoff": "有捷運橘線鹽埕埔站與輕軌駁二各站，但往返小港機場與高鐵左營站需在美麗島站轉乘紅線。",
+              "check": "確認旅館靠捷運鹽埕埔站還是輕軌站，並查周邊巷弄夜間步行環境與無障礙動線。"
+            },
+            "qianjin": {
+              "name": "前金",
+              "suitable": "希望同時兼顧愛河河岸、六合夜市與市中心商務或雙線轉乘，可比較前金。",
+              "tradeoff": "鄰近捷運橘線市議會站與紅橘交會的美麗島站，跨區移動彈性高，但臨大馬路路段車流較多。",
+              "check": "核對實際步行至美麗島站或前金站（市議會）的距離與過馬路動線。"
+            },
+            "zuoying": {
+              "name": "左營",
+              "suitable": "搭高鐵南下北上、隔天早班高鐵轉往台南或墾丁接駁的行程，可先看左營站周邊。",
+              "tradeoff": "高鐵、台鐵新左營與捷運紅線三鐵共構，直通機場線，但距離駁二、旗津等南高雄港區景點較遠。",
+              "check": "區分「高鐵左營站」周邊與舊城「左營區」不同區塊，並確認飯店是否在紅線站點步行範圍內。"
+            },
+            "sanduo": {
+              "name": "三多商圈",
+              "suitable": "喜歡百貨購物、亞洲新灣區展覽館與紅線直達機場／高鐵站的旅人，可看三多商圈。",
+              "tradeoff": "捷運紅線串聯小港機場與左營高鐵站免轉乘，也有輕軌銜接港區，但離傳統小吃集中的鹽埕需搭車。",
+              "check": "確認旅館靠捷運三多商圈站哪個出口，以及前往輕軌高雄展覽館站的步行距離。"
+            }
+          },
+          "title": "高雄住宿區怎麼選",
+          "intro": "高雄有捷運紅線、橘線與環狀輕軌，可依抵達方式（小港機場或高鐵左營站）以及偏重港區文化、老城小吃還是百貨商圈來選區。",
+          "suitableLabel": "適合情境",
+          "tradeoffLabel": "交通取捨",
+          "checkLabel": "入住前檢查",
+          "sourceLabel": "官方參考",
+          "checkedLabel": "官方資料核對日期"
+        },
+        "en": {
+          "areas": {
+            "yancheng": {
+              "name": "Yancheng",
+              "suitable": "Ideal if your plans center on the Pier-2 Art Center, Great Harbor Bridge, Cijin ferry access, and classic local eateries.",
+              "tradeoff": "Served by the Orange Line (Yanchengpu) and Light Rail, but trips to Kaohsiung Airport or THSR Zuoying require transferring to the Red Line at Formosa Boulevard.",
+              "check": "Check whether the hotel is closer to Yanchengpu MRT or a Light Rail stop, and verify luggage access on older side streets."
+            },
+            "qianjin": {
+              "name": "Qianjin",
+              "suitable": "A balanced central option for Love River walks, Liuhe Night Market, and access to both metro lines.",
+              "tradeoff": "Close to Orange Line stations and the Formosa Boulevard Red/Orange interchange, though main avenues carry steady traffic.",
+              "check": "Verify the actual walking route to Formosa Boulevard or Qianjin (City Council) Station and elevator exits."
+            },
+            "zuoying": {
+              "name": "Zuoying",
+              "suitable": "Practical for itineraries built around early THSR departures, regional rail transfers, or onward connections south.",
+              "tradeoff": "THSR, TRA Xinzuoying, and the Red Line meet here with direct access to the airport, but Pier-2 and harbor districts are farther south.",
+              "check": "Distinguish hotels next to THSR Zuoying Station from wider Zuoying neighborhoods, and verify Red Line walking distance."
+            },
+            "sanduo": {
+              "name": "Sanduo Shopping District",
+              "suitable": "Suited to travelers wanting department stores, Asia New Bay Area venues, and direct Red Line transit to both airport and THSR.",
+              "tradeoff": "Direct Red Line rides require no transfer to the airport or Zuoying, while older street-food pockets in Yancheng require a short ride.",
+              "check": "Check which Sanduo Shopping District MRT exit is closest and how far the hotel sits from the Light Rail line."
+            }
+          },
+          "title": "How to choose where to stay in Kaohsiung",
+          "intro": "Kaohsiung is served by the Metro Red Line, Orange Line, and Circular Light Rail. Choose your base by arrival point (Kaohsiung Airport or THSR Zuoying) and whether you prioritize harbor arts, downtown dining, or shopping.",
+          "suitableLabel": "Good fit for",
+          "tradeoffLabel": "Transit trade-offs",
+          "checkLabel": "Check before booking",
+          "sourceLabel": "Official references",
+          "checkedLabel": "Official sources checked"
+        },
+        "ja": {
+          "areas": {
+            "yancheng": {
+              "name": "塩埕",
+              "suitable": "駁二芸術特区や大港橋、旗津フェリー、老舗グルメを中心に巡る旅に向いています。",
+              "tradeoff": "MRT橘線の塩埕埔駅とライトレールが使えますが、小港空港や高鉄左営駅へは美麗島駅で紅線への乗り換えが必要です。",
+              "check": "最寄りがMRT駅かLRT電停かを確認し、路地周辺の夜間動線も見ておくと安心です。"
+            },
+            "qianjin": {
+              "name": "前金",
+              "suitable": "愛河沿いの散策や六合夜市、市中心部の2路線アクセスを両立したい場合に適しています。",
+              "tradeoff": "MRT橘線や紅・橘線乗換駅の美麗島駅に近く移動しやすい反面、大通り沿いは交通量があります。",
+              "check": "美麗島駅または前金（市議会）駅までの実歩行距離とエレベーター出口を確認してください。"
+            },
+            "zuoying": {
+              "name": "左営",
+              "suitable": "台湾高鉄の早朝便利用や、台南・墾丁方面への乗り継ぎ拠点にしたい旅程に向きます。",
+              "tradeoff": "高鉄・台鉄新左営・MRT紅線が直結し空港へも乗り換え不要ですが、駁二など港湾エリアからは距離があります。",
+              "check": "高鉄左営駅直近か左営区内の別エリアかを見分け、紅線駅までの徒歩距離を確認してください。"
+            },
+            "sanduo": {
+              "name": "三多商圏",
+              "suitable": "百貨店やアジア新湾区周辺、空港・高鉄駅への紅線直通アクセスを重視する場合に選べます。",
+              "tradeoff": "紅線で空港や左営へ直通できLRTへの接続もありますが、塩埕の老舗街へは乗車が必要です。",
+              "check": "三多商圏駅の最寄り出口と、ライトレール高雄展覧館駅方面への動線を確認してください。"
+            }
+          },
+          "title": "高雄の宿泊エリアの選び方",
+          "intro": "高雄はMRT紅線・橘線と環状ライトレール（LRT）が整備されています。小港空港と高鉄左営駅のどちらを利用するか、港湾エリア・旧市街グルメ・商業地区のどれを重視するかで選ぶと整理しやすいです。",
+          "suitableLabel": "向いている旅",
+          "tradeoffLabel": "交通面の注意点",
+          "checkLabel": "予約前の確認ポイント",
+          "sourceLabel": "公式参考情報",
+          "checkedLabel": "公式情報の確認日"
+        },
+        "ko": {
+          "areas": {
+            "yancheng": {
+              "name": "옌청",
+              "suitable": "보얼예술특구, 다강교, 치진 페리와 노포 맛집 위주의 일정에 잘 맞습니다.",
+              "tradeoff": "오렌지라인 옌청푸역과 경전철을 이용할 수 있으나 가오슝 공항·고속철도 줘잉역 이동 시 메이리다오역 환승이 필요합니다.",
+              "check": "숙소가 MRT역과 경전철 정류장 중 어디에 더 가까운지, 골목길 캐리어 이동 편의를 확인하세요."
+            },
+            "qianjin": {
+              "name": "첸진",
+              "suitable": "아이허 강변 산책, 류허 야시장, 도심 양 노선 환승 편의를 함께 챙기려는 여행자에게 알맞습니다.",
+              "tradeoff": "오렌지라인과 레드·오렌지 환승역인 메이리다오역 접근이 좋지만 대로변은 차량 통행이 잦습니다.",
+              "check": "메이리다오역 또는 첸진역(시의회)까지 실제 도보 거리와 엘리베이터 출구를 확인하세요."
+            },
+            "zuoying": {
+              "name": "줘잉",
+              "suitable": "고속철도(THSR) 이른 출발이나 타이난·컨딩 방면 환승을 우선하는 일정에 편리합니다.",
+              "tradeoff": "THSR·일반철도·MRT 레드라인이 모여 공항까지 환승 없이 이동하지만 보얼 등 남부 항구 관광지와는 거리가 있습니다.",
+              "check": "고속철도 줘잉역 인근인지 일반 줘잉구 주택가인지 구분해 레드라인 도보 거리를 확인하세요."
+            },
+            "sanduo": {
+              "name": "산둬 상권",
+              "suitable": "백화점 쇼핑, 아시아 신만구 전시장과 공항·줘잉역 레드라인 직통 이동을 원하는 일정에 맞습니다.",
+              "tradeoff": "레드라인으로 공항과 고속철도역을 환승 없이 오가지만 옌청 구도심 먹거리 지역은 이동이 필요합니다.",
+              "check": "산둬 상권역의 가까운 출구와 경전철 정류장까지의 거리를 미리 확인하세요."
+            }
+          },
+          "title": "가오슝 숙소 지역 선택 가이드",
+          "intro": "가오슝은 MRT 레드라인·오렌지라인과 순환 경전철(LRT)이 연결되어 있습니다. 가오슝 공항 또는 고속철도 줘잉역 중 도착지와 항구 문화·구도심 먹거리·쇼핑 중심 여부에 따라 지역을 비교해 보세요.",
+          "suitableLabel": "추천 여행 유형",
+          "tradeoffLabel": "교통 고려사항",
+          "checkLabel": "예약 전 확인 사항",
+          "sourceLabel": "공식 참고 자료",
+          "checkedLabel": "공식 자료 확인일"
+        },
+        "zh-CN": {
+          "areas": {
+            "yancheng": {
+              "name": "盐埕",
+              "suitable": "以驳二艺术特区、大港桥、旗津渡轮与老字号在地小吃为主的旅人，可先看盐埕。",
+              "tradeoff": "有捷运橘线盐埕埔站与轻轨驳二各站，但往返小港机场与高铁左营站需在美丽岛站换乘红线。",
+              "check": "确认旅馆靠捷运盐埕埔站还是轻轨站，并查周边巷弄夜间步行环境与无障碍动线。"
+            },
+            "qianjin": {
+              "name": "前金",
+              "suitable": "希望同时兼顾爱河河岸、六合夜市与市中心商务或双线换乘，可比较前金。",
+              "tradeoff": "邻近捷运橘线市议会站与红橘交会的美丽岛站，跨区移动弹性高，但临大马路路段车流较多。",
+              "check": "核对实际步行至美丽岛站或前金站（市议会）的距离与过马路动线。"
+            },
+            "zuoying": {
+              "name": "左营",
+              "suitable": "搭高铁南下北上、隔天早班高铁转往台南或垦丁接驳的行程，可先看左营站周边。",
+              "tradeoff": "高铁、台铁新左营与捷运红线三铁共构，直通机场线，但距离驳二、旗津等南高雄港区景点较远。",
+              "check": "区分“高铁左营站”周边与旧城“左营区”不同区块，并确认酒店是否在红线站点步行范围内。"
+            },
+            "sanduo": {
+              "name": "三多商圈",
+              "suitable": "喜欢百货购物、亚洲新湾区展览馆与红线直达机场／高铁站的旅人，可看三多商圈。",
+              "tradeoff": "捷运红线串联小港机场与左营高铁站免换乘，也有轻轨衔接港区，但离传统小吃集中的盐埕需搭车。",
+              "check": "确认旅馆靠捷运三多商圈站哪个出口，以及前往轻轨高雄展览馆站的步行距离。"
+            }
+          },
+          "title": "高雄住宿区怎么选",
+          "intro": "高雄有捷运红线、橘线与环状轻轨，可依抵达方式（小港机场或高铁左营站）以及偏重港区文化、老城小吃还是百货商圈来选区。",
+          "suitableLabel": "适合情境",
+          "tradeoffLabel": "交通取舍",
+          "checkLabel": "入住前检查",
+          "sourceLabel": "官方参考",
+          "checkedLabel": "官方资料核对日期"
+        }
+      }
+    },
+    "tainan": {
+      "checkedOn": "2026-12-10",
+      "areaIds": [
+        "westCentral",
+        "anping",
+        "confuciusTemple",
+        "haianRoad"
+      ],
+      "sources": {
+        "westCentral": [
+          {
+            "label": "Travel Tainan — Official Portal",
+            "url": "https://www.twtainan.net/en/"
+          },
+          {
+            "label": "Taiwan Railways — Official Portal",
+            "url": "https://www.railway.gov.tw/tra-tip-web/tip?lang=EN_US"
+          }
+        ],
+        "anping": [
+          {
+            "label": "Travel Tainan — Anping Old Street",
+            "url": "https://www.twtainan.net/en/attractions/detail/4507/"
+          },
+          {
+            "label": "Taiwan Tourism — Tainan",
+            "url": "https://eng.taiwan.net.tw/m1.aspx?sNo=0002119"
+          }
+        ],
+        "confuciusTemple": [
+          {
+            "label": "Travel Tainan — Official Portal",
+            "url": "https://www.twtainan.net/en/"
+          },
+          {
+            "label": "Taiwan Tourism — Tainan",
+            "url": "https://eng.taiwan.net.tw/m1.aspx?sNo=0002119"
+          }
+        ],
+        "haianRoad": [
+          {
+            "label": "Travel Tainan — Official Portal",
+            "url": "https://www.twtainan.net/en/"
+          },
+          {
+            "label": "Taiwan Railways — Official Portal",
+            "url": "https://www.railway.gov.tw/tra-tip-web/tip?lang=EN_US"
+          }
+        ]
+      },
+      "locales": {
+        "zh-TW": {
+          "areas": {
+            "westCentral": {
+              "name": "中西區",
+              "suitable": "第一次造訪台南、想步行串聯赤崁樓、國華街小吃與老屋街區的旅人，可先看中西區。",
+              "tradeoff": "歷史景點與小吃密度最高，但巷弄狹窄且沒有捷運，假日車潮與停車難度較高。",
+              "check": "核對民宿或飯店位置能否讓計程車直達門口、有無電梯，以及離台鐵台南站的車程。"
+            },
+            "anping": {
+              "name": "安平",
+              "suitable": "偏愛安平古堡、老街、運河景觀與較開闊住宿空間的慢旅或親子行程，可比較安平。",
+              "tradeoff": "距離台鐵台南站與中西區核心街區有一段距離，往返市區需搭公車或計程車，晚間班次相對較少。",
+              "check": "確認飯店與安平老街、運河或漁光島的相對位置，以及晚間往返市區的交通方式。"
+            },
+            "confuciusTemple": {
+              "name": "孔廟",
+              "suitable": "以台南孔廟、臺灣文學館、南美館與府中街文創散步為主的行程，可先看孔廟周邊。",
+              "tradeoff": "位處舊城文化核心且距台鐵台南站不遠，但週邊部分老屋旅宿樓梯較陡且停車位有限。",
+              "check": "確認房源是否為老宅改建、隔音與樓梯條件，以及假日府中街周邊人潮情況。"
+            },
+            "haianRoad": {
+              "name": "海安路",
+              "suitable": "想晚上逛神農街、海安路藝術造景、餐酒館與宵夜街區的旅人，可比較海安路周邊。",
+              "tradeoff": "夜間餐飲與步行選擇集中，但週末晚間街道熱鬧，距火車站仍需短程搭車或步行。",
+              "check": "重視睡眠安靜度時，核對房間是否面海安路主幹道或神農街酒吧集中段。"
+            }
+          },
+          "title": "台南住宿區怎麼選",
+          "intro": "台南市區沒有捷運，主要靠台鐵台南站（可轉沙崙線接高鐵台南站）、市區公車、計程車與步行移動；依古蹟步行範圍、夜市／海安路夜生活或安平慢遊來選區。",
+          "suitableLabel": "適合情境",
+          "tradeoffLabel": "交通取捨",
+          "checkLabel": "入住前檢查",
+          "sourceLabel": "官方參考",
+          "checkedLabel": "官方資料核對日期"
+        },
+        "en": {
+          "areas": {
+            "westCentral": {
+              "name": "West Central District",
+              "suitable": "A strong starting point for first-time visitors walking between Chihkan Tower, Guohua Street eateries, and historic lanes.",
+              "tradeoff": "Highest concentration of heritage sites and snacks, but narrow lanes, weekend traffic, and limited parking complicate driving.",
+              "check": "Verify whether taxis can pull up to the entrance, whether an elevator is available, and how far it sits from TRA Tainan Station."
+            },
+            "anping": {
+              "name": "Anping",
+              "suitable": "Suited to relaxed stays around Anping Old Street, historic forts, canal views, and larger resort-style properties.",
+              "tradeoff": "Set west of downtown and TRA Tainan Station; moving between Anping and central eateries requires buses or taxis, with sparser evening bus service.",
+              "check": "Confirm proximity to Anping Old Street or the canal and plan evening transport back from downtown."
+            },
+            "confuciusTemple": {
+              "name": "Confucius Temple Area",
+              "suitable": "Fits museum-and-heritage itineraries focused on Tainan Confucius Temple, the National Museum of Taiwan Literature, and Tainan Art Museum.",
+              "tradeoff": "Walkable to cultural landmarks and reasonably close to TRA Tainan Station, though many nearby guesthouses occupy older buildings with stairs.",
+              "check": "Check building age, stair access, and weekend foot traffic around Fuzhong Street."
+            },
+            "haianRoad": {
+              "name": "Haian Road",
+              "suitable": "Works well if you want evening strolls along Shennong Street, street art installations, and late-night dining.",
+              "tradeoff": "Lively nightlife sits right outside, which means weekend evening noise and a short ride to TRA Tainan Station.",
+              "check": "If quiet sleep matters, check whether rooms face the main Haian Road strip or bar-lined lanes."
+            }
+          },
+          "title": "How to choose where to stay in Tainan",
+          "intro": "Tainan has no urban metro; visitors rely on TRA Tainan Station (linking to THSR Tainan via the Shalun branch), city buses, taxis, and walking. Choose between historic core walks, evening dining streets, or coastal Anping.",
+          "suitableLabel": "Good fit for",
+          "tradeoffLabel": "Transit trade-offs",
+          "checkLabel": "Check before booking",
+          "sourceLabel": "Official references",
+          "checkedLabel": "Official sources checked"
+        },
+        "ja": {
+          "areas": {
+            "westCentral": {
+              "name": "中西区",
+              "suitable": "初めて台南を訪れ、赤崁楼や国華街の食べ歩き、歴史路地を歩いて巡りたい旅程に向きます。",
+              "tradeoff": "見どころとグルメが集中する一方、細い路地が多く週末は渋滞や駐車の難しさがあります。",
+              "check": "玄関前までタクシーが入れるか、エレベーター有無、台鉄台南駅からの距離を確認してください。"
+            },
+            "anping": {
+              "name": "安平",
+              "suitable": "安平老街や古跡、運河沿いの落ち着いた滞在や広めの客室を重視する旅に向いています。",
+              "tradeoff": "台鉄台南駅や中西区から離れており、市内往復にはバスやタクシーが必要で夜間バスは本数が減ります。",
+              "check": "老街・運河周辺の位置関係と、夜に市内中心部から戻る交通手段を確認してください。"
+            },
+            "confuciusTemple": {
+              "name": "孔廟周辺",
+              "suitable": "台南孔子廟や台湾文学館、台南市美術館など文化施設を歩いて巡る旅に合います。",
+              "tradeoff": "文化エリアの中心で駅からも極端に遠くありませんが、古民家リノベ宿は階段や駐車枠に制約があります。",
+              "check": "建物の構造（階段・防音）や週末の府中街周辺の人通りを確認してください。"
+            },
+            "haianRoad": {
+              "name": "海安路",
+              "suitable": "神農街の夜散歩や海安路のダイニング、夜食を楽しみたい旅程に検討しやすいです。",
+              "tradeoff": "夜の飲食店が集まる反面、週末夜は賑やかで台南駅へはタクシー等の移動が必要です。",
+              "check": "静かさを重視する場合は大通り沿いや飲食店密集区画に面していないか確認してください。"
+            }
+          },
+          "title": "台南の宿泊エリアの選び方",
+          "intro": "台南市内にはMRTがなく、台鉄台南駅（沙崙線で高鉄台南駅に接続）・市内バス・タクシー・徒歩が移動の基本です。旧市街の史跡散策、夜の飲食街、安平の海辺エリアのどれを中心に据えるかで選びます。",
+          "suitableLabel": "向いている旅",
+          "tradeoffLabel": "交通面の注意点",
+          "checkLabel": "予約前の確認ポイント",
+          "sourceLabel": "公式参考情報",
+          "checkedLabel": "公式情報の確認日"
+        },
+        "ko": {
+          "areas": {
+            "westCentral": {
+              "name": "중서구",
+              "suitable": "타이난 첫 방문으로 츠칸러우, 궈화제 먹거리와 구도심 골목을 도보로 둘러보는 일정에 적합합니다.",
+              "tradeoff": "유적과 맛집 밀도가 가장 높지만 골목이 좁고 지하철이 없으며 주말 차량 정체와 주차가 불편합니다.",
+              "check": "택시가 숙소 앞까지 진입 가능한지, 엘리베이터 유무와 타이난 기차역 거리를 확인하세요."
+            },
+            "anping": {
+              "name": "안핑",
+              "suitable": "안핑 라오제, 고적, 운하 전망과 여유로운 객실을 선호하는 휴양·가족 일정에 어울립니다.",
+              "tradeoff": "타이난역과 중서구 도심에서 떨어져 버스·택시 이동이 필요하며 야간 버스 배차가 줄어듭니다.",
+              "check": "안핑 라오제·운하와의 위치 및 저녁 시간대 시내 복귀 교통편을 확인하세요."
+            },
+            "confuciusTemple": {
+              "name": "공묘 주변",
+              "suitable": "타이난 공묘, 타이완문학관, 타이난시미술관 등 문화 공간 산책 위주의 일정에 잘 맞습니다.",
+              "tradeoff": "도심 문화권에 속해 기차역과도 비교적 가깝지만 노후 주택 개조 숙소는 계단과 주차 제약이 있을 수 있습니다.",
+              "check": "건물 형태(계단·방음)와 주말 푸중제 일대 혼잡도를 확인하세요."
+            },
+            "haianRoad": {
+              "name": "하이안루",
+              "suitable": "선농제 야간 산책과 하이안루 거리 예술, 야식·펍 분위기를 즐기려는 여행자에게 적합합니다.",
+              "tradeoff": "밤늦게까지 활기가 넘치는 대신 주말 야간 소음이 있을 수 있고 기차역까지 짧은 차량 이동이 필요합니다.",
+              "check": "조용한 휴식을 원한다면 객실이 하이안루 대로변이나 주점 밀집 구간을 향하는지 확인하세요."
+            }
+          },
+          "title": "타이난 숙소 지역 선택 가이드",
+          "intro": "타이난 시내에는 지하철이 없어 일반철도 타이난역(사룬선으로 고속철도역 연결), 시내버스, 택시, 도보로 이동합니다. 구도심 유적 산책, 야간 미식 거리, 안핑 해안 지역 중 중심 동선에 맞춰 선택하세요.",
+          "suitableLabel": "추천 여행 유형",
+          "tradeoffLabel": "교통 고려사항",
+          "checkLabel": "예약 전 확인 사항",
+          "sourceLabel": "공식 참고 자료",
+          "checkedLabel": "공식 자료 확인일"
+        },
+        "zh-CN": {
+          "areas": {
+            "westCentral": {
+              "name": "中西区",
+              "suitable": "第一次造访台南、想步行串联赤崁楼、国华街小吃与老屋街区的旅人，可先看中西区。",
+              "tradeoff": "历史景点与小吃密度最高，但巷弄狭窄且没有捷运，假日车潮与停车难度较高。",
+              "check": "核对民宿或酒店位置能否让出租车直达门口、有无电梯，以及离台铁台南站的车程。"
+            },
+            "anping": {
+              "name": "安平",
+              "suitable": "偏爱安平古堡、老街、运河景观与较开阔住宿空间的慢旅或亲子行程，可比较安平。",
+              "tradeoff": "距离台铁台南站与中西区核心街区有一段距离，往返市区需搭公交或打车，晚间班次相对较少。",
+              "check": "确认酒店与安平老街、运河或渔光岛的相对位置，以及晚间往返市区的交通方式。"
+            },
+            "confuciusTemple": {
+              "name": "孔庙",
+              "suitable": "以台南孔庙、台湾文学馆、南美馆与府中街文创散步为主的行程，可先看孔庙周边。",
+              "tradeoff": "位处旧城文化核心且距台铁台南站不远，但周边部分老屋旅宿楼梯较陡且停车位有限。",
+              "check": "确认房源是否为老宅改建、隔音与楼梯条件，以及假日府中街周边人潮情况。"
+            },
+            "haianRoad": {
+              "name": "海安路",
+              "suitable": "想晚上逛神农街、海安路艺术造景、餐酒馆与宵夜街区的旅人，可比较海安路周边。",
+              "tradeoff": "夜间餐饮与步行选择集中，但周末晚间街道热闹，距火车站仍需短程搭车或步行。",
+              "check": "重视睡眠安静度时，核对房间是否面海安路主干道或神农街酒吧集中段。"
+            }
+          },
+          "title": "台南住宿区怎么选",
+          "intro": "台南市区没有捷运，主要靠台铁台南站（可转沙仑线接高铁台南站）、市区公交、打车与步行移动；依古迹步行范围、夜市／海安路夜生活或安平慢游来选区。",
+          "suitableLabel": "适合情境",
+          "tradeoffLabel": "交通取舍",
+          "checkLabel": "入住前检查",
+          "sourceLabel": "官方参考",
+          "checkedLabel": "官方资料核对日期"
+        }
+      }
+    },
+    "kanazawa": {
+      "checkedOn": "2026-12-10",
+      "areaIds": [
+        "kanazawaStation",
+        "omicho",
+        "korinbo",
+        "higashiChaya"
+      ],
+      "sources": {
+        "kanazawaStation": [
+          {
+            "label": "Visit Kanazawa — Official Guide",
+            "url": "https://visitkanazawa.jp/en/"
+          },
+          {
+            "label": "JR-WEST — Official Travel Info",
+            "url": "https://www.westjr.co.jp/travel-information/en/"
+          }
+        ],
+        "omicho": [
+          {
+            "label": "Visit Kanazawa — Omicho Market",
+            "url": "https://visitkanazawa.jp/en/attractions/detail_50026.html"
+          },
+          {
+            "label": "Visit Kanazawa — Attractions",
+            "url": "https://visitkanazawa.jp/en/attractions/"
+          }
+        ],
+        "korinbo": [
+          {
+            "label": "Visit Kanazawa — Official Guide",
+            "url": "https://visitkanazawa.jp/en/"
+          },
+          {
+            "label": "Kenrokuen Garden — Official",
+            "url": "https://shiro-niwa.pref.ishikawa.lg.jp/kenrokuen-garden/"
+          }
+        ],
+        "higashiChaya": [
+          {
+            "label": "Visit Kanazawa — Attractions",
+            "url": "https://visitkanazawa.jp/en/attractions/"
+          },
+          {
+            "label": "Visit Kanazawa — Official Guide",
+            "url": "https://visitkanazawa.jp/en/"
+          }
+        ]
+      },
+      "locales": {
+        "zh-TW": {
+          "areas": {
+            "kanazawaStation": {
+              "name": "金澤站",
+              "suitable": "搭北陸新幹線或特急往返、安排白川鄉／能登巴士一日遊且攜帶大行李的旅人，可先看金澤站。",
+              "tradeoff": "兼六園口（東口）匯集周遊與高速巴士站牌，轉乘最直接，但距離兼六園與東茶屋街仍需搭巴士。",
+              "check": "區分兼六園口（東口，觀光巴士集中）與金澤港口（西口，商務旅館多），並確認雨雪季節連通遮蔽。"
+            },
+            "omicho": {
+              "name": "近江町",
+              "suitable": "想一早逛近江町市場、並兼顧步行往車站、尾山神社與金澤城公園的行程，可比較近江町。",
+              "tradeoff": "位處車站與香林坊中間點，巴士班次密集，但市場傍晚收攤後周邊晚間餐飲選項較香林坊少。",
+              "check": "核對旅館往最近巴士站牌的距離與市場公休日，帶行李時留意人行道動線。"
+            },
+            "korinbo": {
+              "name": "香林坊",
+              "suitable": "計畫步行遊覽兼六園、金澤21世紀美術館、長町武家屋敷與片町晚餐的旅人，可先看香林坊。",
+              "tradeoff": "市中心商業與多條巴士路線交會，景點最集中，但離新幹線金澤站需搭巴士或計程車。",
+              "check": "核對旅館靠香林坊百貨側還是片町夜間餐飲側，並預留搭巴士回金澤站的緩衝時間。"
+            },
+            "higashiChaya": {
+              "name": "東茶屋街",
+              "suitable": "想在清晨或傍晚人潮較少時散步傳統町家與茶屋街景的深度文化旅人，可看東茶屋街周邊。",
+              "tradeoff": "距離金澤站與香林坊商業區較遠，晚間多數商店早關，且町家型旅宿多位於巷內。",
+              "check": "確認行李搬運方式（計程車可否直達門口）、入住報到時間限制與附近晚餐預約。"
+            }
+          },
+          "title": "金澤住宿區怎麼選",
+          "intro": "金澤市內沒有地鐵，主要靠北陸新幹線抵達金澤站後轉乘周遊／路線巴士或步行。先決定重視車站拖行李便利、清晨市場、兼六園步行，還是茶屋街氛圍。",
+          "suitableLabel": "適合情境",
+          "tradeoffLabel": "交通取捨",
+          "checkLabel": "入住前檢查",
+          "sourceLabel": "官方參考",
+          "checkedLabel": "官方資料核對日期"
+        },
+        "en": {
+          "areas": {
+            "kanazawaStation": {
+              "name": "Kanazawa Station",
+              "suitable": "Best for Hokuriku Shinkansen arrivals, highway bus day trips (such as Shirakawa-go), and luggage-heavy itineraries.",
+              "tradeoff": "East (Kenrokuen) Exit gathers loop and highway buses in one hub, but Kenrokuen Garden and Higashi Chaya require a bus ride.",
+              "check": "Distinguish the Kenrokuen (East) side from the quieter Kanazawa Port (West) side, and check covered walking paths for rain or snow."
+            },
+            "omicho": {
+              "name": "Omicho",
+              "suitable": "A practical midpoint if you want early access to Omicho Market plus walkable routes toward Kanazawa Castle and Oyama Shrine.",
+              "tradeoff": "Frequent buses pass between the station and downtown, though the market winds down by evening with fewer late-night dining spots than Korinbo.",
+              "check": "Verify the nearest bus stop for luggage transfers and check market closing days."
+            },
+            "korinbo": {
+              "name": "Korinbo",
+              "suitable": "Well placed for walking to Kenrokuen Garden, the 21st Century Museum of Contemporary Art, Nagamachi samurai district, and Katamachi dining.",
+              "tradeoff": "Central shopping and dense bus routes make sightseeing easy, but reaching Kanazawa Station for trains requires a bus or taxi.",
+              "check": "Check whether your hotel sits along Korinbo's shopping avenue or closer to Katamachi's nightlife, and allow buffer time for station buses."
+            },
+            "higashiChaya": {
+              "name": "Higashi Chaya District",
+              "suitable": "Suited to travelers who want quiet early-morning or dusk walks through preserved wooden machiya lanes.",
+              "tradeoff": "Farther from Kanazawa Station and downtown shops; many teahouses close early and historic inns sit along narrow streets.",
+              "check": "Confirm check-in hour limits, whether taxis can reach the entrance with luggage, and evening meal options nearby."
+            }
+          },
+          "title": "How to choose where to stay in Kanazawa",
+          "intro": "Kanazawa has no subway; most visitors arrive at Kanazawa Station on the Hokuriku Shinkansen and move around by loop bus or on foot. Decide whether station luggage convenience, morning market access, garden walks, or historic streetscape comes first.",
+          "suitableLabel": "Good fit for",
+          "tradeoffLabel": "Transit trade-offs",
+          "checkLabel": "Check before booking",
+          "sourceLabel": "Official references",
+          "checkedLabel": "Official sources checked"
+        },
+        "ja": {
+          "areas": {
+            "kanazawaStation": {
+              "name": "金沢駅",
+              "suitable": "北陸新幹線や白川郷行き高速バスの利用、大きな荷物を持つ旅程の拠点に向きます。",
+              "tradeoff": "兼六園口（東口）に周遊・高速バスが集約され乗り継ぎやすい一方、兼六園やひがし茶屋街へはバス移動が必要です。",
+              "check": "観光バスが集まる兼六園口（東口）側かビジネスホテルが多い金沢港口（西口）側かを確認してください。"
+            },
+            "omicho": {
+              "name": "近江町",
+              "suitable": "朝から近江町市場を楽しみ、駅方面と金沢城公園方面の中間拠点にしたい旅程に合います。",
+              "tradeoff": "駅と香林坊の間でバス便が多い反面、市場は夕方に閉まる店が多く夜の選択肢は香林坊より控えめです。",
+              "check": "最寄りバス停までの距離や市場の休業日、雨天時の移動動線を確認してください。"
+            },
+            "korinbo": {
+              "name": "香林坊",
+              "suitable": "兼六園、金沢21世紀美術館、長町武家屋敷跡、片町の食事を徒歩で回りたい場合に適しています。",
+              "tradeoff": "中心市街地で主要観光地へ歩きやすい一方、金沢駅の新幹線ホームへはバスまたはタクシー移動が必要です。",
+              "check": "香林坊の商業通り側か片町の繁華街側かを確認し、帰路のバス混雑も見込んでおくと安心です。"
+            },
+            "higashiChaya": {
+              "name": "東茶屋街",
+              "suitable": "早朝や夕暮れの落ち着いた時間帯に町家や茶屋街の景観を味わいたい文化旅に向きます。",
+              "tradeoff": "金沢駅や香林坊から離れ、夜間は閉店が早い店が多く、町家宿は細い路地に面する場合があります。",
+              "check": "チェックイン対応時間、荷物を運ぶ際のタクシー進入可否、周辺の夕食先を事前に確認してください。"
+            }
+          },
+          "title": "金沢の宿泊エリアの選び方",
+          "intro": "金沢市内は地下鉄がなく、北陸新幹線で金沢駅に到着したあとは周遊・路線バスや徒歩での移動が中心です。駅前の荷物移動の楽さ、市場、兼六園周辺の歩きやすさ、茶屋街の雰囲気のどれを優先するかで選びます。",
+          "suitableLabel": "向いている旅",
+          "tradeoffLabel": "交通面の注意点",
+          "checkLabel": "予約前の確認ポイント",
+          "sourceLabel": "公式参考情報",
+          "checkedLabel": "公式情報の確認日"
+        },
+        "ko": {
+          "areas": {
+            "kanazawaStation": {
+              "name": "가나자와역",
+              "suitable": "호쿠리쿠 신칸센이나 시라카와고 고속버스 당일치기, 큰 캐리어가 있는 일정의 거점으로 적합합니다.",
+              "tradeoff": "겐로쿠엔 출구(동쪽)에 순환·고속버스가 모여 환승이 편하지만 겐로쿠엔과 히가시 차야가이는 버스로 이동해야 합니다.",
+              "check": "버스 터미널이 있는 동쪽 출구인지 조용한 서쪽 출구인지, 우천·강설 시 이동 동선을 확인하세요."
+            },
+            "omicho": {
+              "name": "오미초",
+              "suitable": "아침 일찍 오미초 시장을 둘러보고 역과 가나자와성 사이의 중간 거점으로 삼기에 좋습니다.",
+              "tradeoff": "역과 고린보 사이로 버스 노선이 많지만 시장은 저녁에 문을 닫아 야간 식사 선택지가 고린보보다 적습니다.",
+              "check": "가까운 버스 정류장 위치와 시장 휴무일, 캐리어 이동 경로를 확인하세요."
+            },
+            "korinbo": {
+              "name": "고린보",
+              "suitable": "겐로쿠엔, 가나자와 21세기 미술관, 나가마치 무사마을, 가타마치 저녁 식사를 도보로 묶기 좋습니다.",
+              "tradeoff": "도심 핵심 관광지가 모여 있지만 가나자와역 신칸센 탑승 시 버스나 택시 이동이 필요합니다.",
+              "check": "고린보 쇼핑가 쪽인지 가타마치 유흥가 쪽인지 위치와 역행 버스 여유 시간을 확인하세요."
+            },
+            "higashiChaya": {
+              "name": "히가시 차야가이",
+              "suitable": "이른 아침이나 해 질 녘 한적한 전통 목조 마치야 거리 분위기를 즐기려는 여행자에게 맞습니다.",
+              "tradeoff": "가나자와역과 도심 상권에서 떨어져 있고 상점이 일찍 닫으며, 전통 숙소는 좁은 골목에 위치하는 경우가 많습니다.",
+              "check": "체크인 가능 시간, 택시 진입 여부와 저녁 식사 예약 필요성을 미리 확인하세요."
+            }
+          },
+          "title": "가나자와 숙소 지역 선택 가이드",
+          "intro": "가나자와 시내에는 지하철이 없어 호쿠리쿠 신칸센으로 가나자와역에 도착한 뒤 순환·노선 버스나 도보로 이동합니다. 역 앞 수하물 이동 편의, 시장, 겐로쿠엔 도보 접근, 찻집 거리 분위기 중 우선순위를 정해 보세요.",
+          "suitableLabel": "추천 여행 유형",
+          "tradeoffLabel": "교통 고려사항",
+          "checkLabel": "예약 전 확인 사항",
+          "sourceLabel": "공식 참고 자료",
+          "checkedLabel": "공식 자료 확인일"
+        },
+        "zh-CN": {
+          "areas": {
+            "kanazawaStation": {
+              "name": "金泽站",
+              "suitable": "搭北陆新干线或特急往返、安排白川乡／能登巴士一日游且携带大行李的旅人，可先看金泽站。",
+              "tradeoff": "兼六园口（东口）汇集周游与高速巴士站牌，换乘最直接，但距离兼六园与东茶屋街仍需搭巴士。",
+              "check": "区分兼六园口（东口，观光巴士集中）与金泽港口（西口，商务旅馆多），并确认雨雪季节连通遮蔽。"
+            },
+            "omicho": {
+              "name": "近江町",
+              "suitable": "想一早逛近江町市场、并兼顾步行往车站、尾山神社与金泽城公园的行程，可比较近江町。",
+              "tradeoff": "位处车站与香林坊中间点，巴士班次密集，但市场傍晚收摊后周边晚间餐饮选项较香林坊少。",
+              "check": "核对旅馆往最近巴士站牌的距离与市场公休日，带行李时留意人行道动线。"
+            },
+            "korinbo": {
+              "name": "香林坊",
+              "suitable": "计划步行游览兼六园、金泽21世纪美术馆、长町武家屋敷与片町晚餐的旅人，可先看香林坊。",
+              "tradeoff": "市中心商业与多条巴士路线交会，景点最集中，但离新干线金泽站需搭巴士或打车。",
+              "check": "核对旅馆靠香林坊百货侧还是片町夜间餐饮侧，并预留搭巴士回金泽站的缓冲时间。"
+            },
+            "higashiChaya": {
+              "name": "东茶屋街",
+              "suitable": "想在清晨或傍晚人潮较少时散步传统町家与茶屋街景的深度文化旅人，可看东茶屋街周边。",
+              "tradeoff": "距离金泽站与香林坊商业区较远，晚间多数商店早关，且町家型旅宿多位于巷内。",
+              "check": "确认行李搬运方式（出租车可否直达门口）、入住报到时间限制与附近晚餐预约。"
+            }
+          },
+          "title": "金泽住宿区怎么选",
+          "intro": "金泽市内没有地铁，主要靠北陆新干线抵达金泽站后换乘周游／路线巴士或步行。先决定重视车站拖行李便利、清晨市场、兼六园步行，还是茶屋街氛围。",
+          "suitableLabel": "适合情境",
+          "tradeoffLabel": "交通取舍",
+          "checkLabel": "入住前检查",
+          "sourceLabel": "官方参考",
+          "checkedLabel": "官方资料核对日期"
+        }
+      }
+    },
+    "hiroshima": {
+      "checkedOn": "2026-12-10",
+      "areaIds": [
+        "kamiyacho",
+        "hatchobori",
+        "hiroshimaStation",
+        "peacePark"
+      ],
+      "sources": {
+        "kamiyacho": [
+          {
+            "label": "Dive! Hiroshima — Official Guide",
+            "url": "https://dive-hiroshima.com/en/"
+          },
+          {
+            "label": "Hiroden — Streetcar Guide",
+            "url": "https://www.hiroden.co.jp/en/"
+          }
+        ],
+        "hatchobori": [
+          {
+            "label": "Dive! Hiroshima — Explore",
+            "url": "https://dive-hiroshima.com/en/explore/"
+          },
+          {
+            "label": "Hiroden — Streetcar Guide",
+            "url": "https://www.hiroden.co.jp/en/"
+          }
+        ],
+        "hiroshimaStation": [
+          {
+            "label": "Dive! Hiroshima — Official Guide",
+            "url": "https://dive-hiroshima.com/en/"
+          },
+          {
+            "label": "JR-WEST — Official Travel Info",
+            "url": "https://www.westjr.co.jp/travel-information/en/"
+          }
+        ],
+        "peacePark": [
+          {
+            "label": "Hiroshima Peace Memorial Museum",
+            "url": "https://hpmmuseum.jp/?lang=eng"
+          },
+          {
+            "label": "UNESCO — Hiroshima Peace Memorial",
+            "url": "https://whc.unesco.org/en/list/775/"
+          }
+        ]
+      },
+      "locales": {
+        "zh-TW": {
+          "areas": {
+            "kamiyacho": {
+              "name": "紙屋町",
+              "suitable": "想步行抵達和平紀念公園、原爆圓頂館與本通商店街，並兼顧巴士中心轉乘，可先看紙屋町。",
+              "tradeoff": "匯集路面電車、廣島巴士中心與 Astram Line，機能最均衡，但距新幹線廣島站仍需搭路面電車或計程車。",
+              "check": "核對旅館鄰近紙屋町東、紙屋町西還是本通哪一站，帶行李上下路面電車時留意低底盤班次。"
+            },
+            "hatchobori": {
+              "name": "八丁堀",
+              "suitable": "重視百貨購物、流川與藥研堀晚間餐飲（如廣島燒）與熱鬧街區的旅人，可比較八丁堀。",
+              "tradeoff": "位處廣島站與紙屋町之間，路面電車班次密，但流川側深夜人聲與酒吧活動較多。",
+              "check": "重視安靜時，確認旅館在相生通北側或流川餐飲區內，並核對至八丁堀電停的步行距離。"
+            },
+            "hiroshimaStation": {
+              "name": "廣島站",
+              "suitable": "行程銜接山陽新幹線、JR 往宮島口／吳／尾道一日遊且行李較多時，可先看廣島站周邊。",
+              "tradeoff": "鐵道、機場利木津巴士與路面電車起點都在站區，但步行至和平公園與本通商圈距離較遠。",
+              "check": "區分南口（路面電車與市區側）與新幹線口（北口，機場巴士與商務旅館多），核對穿站通道動線。"
+            },
+            "peacePark": {
+              "name": "和平公園",
+              "suitable": "希望早晨安靜散步和平紀念公園與河岸，並就近參觀資料館與世界遺產原爆圓頂館的旅人。",
+              "tradeoff": "環境較八丁堀清幽，鄰近 2 號線路面電車往宮島口與廣島站，但深夜商店與大型百貨需往紙屋町方向走。",
+              "check": "確認住宿位於公園東側（靠本通／中島町）或西側（過橋後較住宅向），並核對最近電停名稱。"
+            }
+          },
+          "title": "廣島住宿區怎麼選",
+          "intro": "廣島市區由新幹線廣島站與廣島電鐵（路面電車）串起核心動線。先看重視新幹線與 JR 往宮島的轉乘效率，還是市中心本通購物與步行逛和平紀念公園。",
+          "suitableLabel": "適合情境",
+          "tradeoffLabel": "交通取捨",
+          "checkLabel": "入住前檢查",
+          "sourceLabel": "官方參考",
+          "checkedLabel": "官方資料核對日期"
+        },
+        "en": {
+          "areas": {
+            "kamiyacho": {
+              "name": "Kamiyacho",
+              "suitable": "A balanced downtown base within walking distance of Peace Memorial Park, the A-Bomb Dome, Hondori arcade, and Hiroshima Bus Center.",
+              "tradeoff": "Streetcars, buses, and the Astram Line converge here, though reaching Shinkansen trains at Hiroshima Station requires a streetcar or taxi.",
+              "check": "Check whether your hotel sits closest to Kamiyacho-higashi, Kamiyacho-nishi, or Hondori stops, and check step-free streetcar access with luggage."
+            },
+            "hatchobori": {
+              "name": "Hatchobori",
+              "suitable": "Good fit if department stores, Hondori shopping, and evening dining around Nagarekawa are high on your list.",
+              "tradeoff": "Sits halfway between Hiroshima Station and Kamiyacho with frequent streetcars, though the Nagarekawa nightlife side stays active late.",
+              "check": "If quiet rooms matter, verify whether the property is north of Aioi-dori or inside the Nagarekawa nightlife blocks."
+            },
+            "hiroshimaStation": {
+              "name": "Hiroshima Station",
+              "suitable": "Best for Sanyo Shinkansen connections, JR Sanyo Line trips toward Miyajimaguchi, and highway or airport limousine buses.",
+              "tradeoff": "Rail and bus hubs sit right outside, but Peace Memorial Park and central Hondori are better reached by streetcar than on foot.",
+              "check": "Note whether your hotel is on the South Exit (streetcar side) or Shinkansen North Exit (airport bus side) and check station crossing paths."
+            },
+            "peacePark": {
+              "name": "Peace Memorial Park Area",
+              "suitable": "Suited to travelers wanting calm morning walks along the rivers, Peace Memorial Museum, and the A-Bomb Dome.",
+              "tradeoff": "Quieter than Hatchobori with streetcar Line 2 access, while larger shops and late dining sit a short walk away toward Kamiyacho.",
+              "check": "Verify whether the hotel is on the east side near Hondori or across the river to the west, and confirm the nearest Hiroden stop."
+            }
+          },
+          "title": "How to choose where to stay in Hiroshima",
+          "intro": "Hiroshima's core is linked by Shinkansen Hiroshima Station and the Hiroden streetcar network. Decide whether JR/Shinkansen rail connections (including Miyajima) or walkable downtown Hondori and Peace Memorial Park access matter more.",
+          "suitableLabel": "Good fit for",
+          "tradeoffLabel": "Transit trade-offs",
+          "checkLabel": "Check before booking",
+          "sourceLabel": "Official references",
+          "checkedLabel": "Official sources checked"
+        },
+        "ja": {
+          "areas": {
+            "kamiyacho": {
+              "name": "紙屋町",
+              "suitable": "平和記念公園や原爆ドーム、本通商店街へ歩いて行け、バスセンターも使いたい旅程に向きます。",
+              "tradeoff": "路面電車・バスセンター・アストラムラインが集まりますが、新幹線広島駅へは路面電車やタクシーが必要です。",
+              "check": "最寄り電停が紙屋町東・紙屋町西・本通のどれかと、荷物がある場合の乗降ルートを確認してください。"
+            },
+            "hatchobori": {
+              "name": "八丁堀",
+              "suitable": "百貨店や本通の買い物、流川・薬研堀周辺の夕食を楽しみたい場合に選ばれやすいエリアです。",
+              "tradeoff": "広島駅と紙屋町の中間で路面電車便が多い一方、流川側は夜間まで賑わいます。",
+              "check": "静けさを重視する場合は相生通りの北側か流川エリア内かを確認してください。"
+            },
+            "hiroshimaStation": {
+              "name": "広島駅",
+              "suitable": "山陽新幹線やJR宮島口・尾道方面への日帰り移動、空港リムジンバス利用を重視する旅に向きます。",
+              "tradeoff": "鉄道とバスの拠点として荷物の移動が楽な反面、平和記念公園や本通中心部へは乗車が必要です。",
+              "check": "南口（路面電車側）か新幹線口・北口（空港バス側）かを見分け、駅構内の移動経路を確認してください。"
+            },
+            "peacePark": {
+              "name": "平和公園周辺",
+              "suitable": "朝夕の落ち着いた時間に平和記念公園や川沿いを歩き、資料館をじっくり訪れたい旅程に合います。",
+              "tradeoff": "八丁堀より静かで広電2号線も利用できますが、大型商業施設は紙屋町方面へ歩く形になります。",
+              "check": "公園の東側（本通寄り）か川を渡った西側かと、最寄り電停の位置を確認してください。"
+            }
+          },
+          "title": "広島の宿泊エリアの選び方",
+          "intro": "広島市内は新幹線の広島駅と広島電鉄（路面電車）が主な移動軸です。新幹線・JR山陽本線（宮島口方面）の乗り継ぎ優先か、本通や平和記念公園への徒歩アクセス優先かで選びます。",
+          "suitableLabel": "向いている旅",
+          "tradeoffLabel": "交通面の注意点",
+          "checkLabel": "予約前の確認ポイント",
+          "sourceLabel": "公式参考情報",
+          "checkedLabel": "公式情報の確認日"
+        },
+        "ko": {
+          "areas": {
+            "kamiyacho": {
+              "name": "가미야초",
+              "suitable": "평화기념공원, 원폭돔, 혼도리 상점가를 도보로 다니면서 히로시마 버스센터까지 활용하려는 일정에 좋습니다.",
+              "tradeoff": "노면전차·버스센터·아스트람라인이 모이지만 신칸센 히로시마역 이동 시 노면전차나 택시가 필요합니다.",
+              "check": "숙소가 가미야초히가시·가미야초니시·혼도리 중 어느 정류장과 가까운지 확인하세요."
+            },
+            "hatchobori": {
+              "name": "핫초보리",
+              "suitable": "백화점 쇼핑과 나가레카와 일대 저녁 식사(오코노미야키 등)를 중시하는 여행자에게 알맞습니다.",
+              "tradeoff": "히로시마역과 가미야초 사이에 있어 노면전차 접근이 잦지만 나가레카와 쪽은 밤늦게까지 활기찹니다.",
+              "check": "조용한 객실을 원한다면 아이오이도리 북쪽인지 나가레카와 유흥가 안쪽인지 확인하세요."
+            },
+            "hiroshimaStation": {
+              "name": "히로시마역",
+              "suitable": "산요 신칸센 이동과 JR 미야지마구치·오노미치 당일치기, 공항 리무진버스 이용이 많은 일정에 편리합니다.",
+              "tradeoff": "철도와 버스 환승이 가장 단순하지만 평화기념공원과 혼도리 중심부는 노면전차로 이동해야 합니다.",
+              "check": "남쪽 출구(노면전차 쪽)인지 신칸센 북쪽 출구(공항버스 쪽)인지 미리 확인하세요."
+            },
+            "peacePark": {
+              "name": "평화공원 주변",
+              "suitable": "아침저녁 한적한 시간에 평화기념공원과 강변, 자료관을 차분히 둘러보려는 일정에 어울립니다.",
+              "tradeoff": "핫초보리보다 조용하고 히로덴 2호선 이용이 가능하지만 대형 상권은 가미야초 방면으로 조금 걸어야 합니다.",
+              "check": "공원 동쪽(혼도리 방향)인지 강 건너 서쪽인지와 가까운 노면전차 정류장을 확인하세요."
+            }
+          },
+          "title": "히로시마 숙소 지역 선택 가이드",
+          "intro": "히로시마 시내는 신칸센 히로시마역과 히로덴 노면전차가 중심 동선입니다. 신칸센 및 JR 미야지마 방면 환승 효율을 우선할지, 혼도리 쇼핑가와 평화기념공원 도보 접근을 우선할지 비교해 보세요.",
+          "suitableLabel": "추천 여행 유형",
+          "tradeoffLabel": "교통 고려사항",
+          "checkLabel": "예약 전 확인 사항",
+          "sourceLabel": "공식 참고 자료",
+          "checkedLabel": "공식 자료 확인일"
+        },
+        "zh-CN": {
+          "areas": {
+            "kamiyacho": {
+              "name": "纸屋町",
+              "suitable": "想步行抵达和平纪念公园、原爆圆顶馆与本通商店街，并兼顾巴士中心换乘，可先看纸屋町。",
+              "tradeoff": "汇集路面电车、广岛巴士中心与 Astram Line，机能最均衡，但距新干线广岛站仍需搭路面电车或打车。",
+              "check": "核对旅馆邻近纸屋町东、纸屋町西还是本通哪一站，带行李上下路面电车时留意低底盘班次。"
+            },
+            "hatchobori": {
+              "name": "八丁堀",
+              "suitable": "重视百货购物、流川与药研堀晚间餐饮（如广岛烧）与热闹街区的旅人，可比较八丁堀。",
+              "tradeoff": "位处广岛站与纸屋町之间，路面电车班次密，但流川侧深夜人声与酒吧活动较多。",
+              "check": "重视安静时，确认旅馆在相生通北侧或流川餐饮区内，并核对至八丁堀电停的步行距离。"
+            },
+            "hiroshimaStation": {
+              "name": "广岛站",
+              "suitable": "行程衔接山阳新干线、JR 往宫岛口／吴／尾道一日游且行李较多时，可先看广岛站周边。",
+              "tradeoff": "铁道、机场利木津巴士与路面电车起点都在站区，但步行至和平公园与本通商圈距离较远。",
+              "check": "区分南口（路面电车与市区侧）与新干线口（北口，机场巴士与商务旅馆多），核对穿站通道动线。"
+            },
+            "peacePark": {
+              "name": "和平公园",
+              "suitable": "希望早晨安静散步和平纪念公园与河岸，并就近参观资料馆与世界遗产原爆圆顶馆的旅人。",
+              "tradeoff": "环境较八丁堀清幽，邻近 2 号线路面电车往宫岛口与广岛站，但深夜商店与大型百货需往纸屋町方向走。",
+              "check": "确认住宿位于公园东侧（靠本通／中岛町）或西侧（过桥后较住宅向），并核对最近电停名称。"
+            }
+          },
+          "title": "广岛住宿区怎么选",
+          "intro": "广岛市区由新干线广岛站与广岛电铁（路面电车）串起核心动线。先看重视新干线与 JR 往宫岛的换乘效率，还是市中心本通购物与步行逛和平纪念公园。",
+          "suitableLabel": "适合情境",
+          "tradeoffLabel": "交通取舍",
+          "checkLabel": "入住前检查",
+          "sourceLabel": "官方参考",
+          "checkedLabel": "官方资料核对日期"
+        }
+      }
+    },
+    "yokohama": {
+      "checkedOn": "2026-12-10",
+      "areaIds": [
+        "minatoMirai",
+        "kannaiBashamichi",
+        "chinatownMotomachi",
+        "yokohamaStation"
+      ],
+      "sources": {
+        "minatoMirai": [
+          {
+            "label": "JNTO — Yokohama and Around",
+            "url": "https://www.japan.travel/en/destinations/kanto/kanagawa/yokohama-and-around/"
+          },
+          {
+            "label": "Minatomirai Line — Official",
+            "url": "https://www.mm21railway.co.jp/global/english/"
+          }
+        ],
+        "kannaiBashamichi": [
+          {
+            "label": "Yokohama City — Sightseeing & Culture",
+            "url": "https://www.city.yokohama.lg.jp/kanko-bunka/"
+          },
+          {
+            "label": "Yokohama Municipal Subway",
+            "url": "https://www.city.yokohama.lg.jp/kotsu/sub/"
+          }
+        ],
+        "chinatownMotomachi": [
+          {
+            "label": "JNTO — Yokohama and Around",
+            "url": "https://www.japan.travel/en/destinations/kanto/kanagawa/yokohama-and-around/"
+          },
+          {
+            "label": "Minatomirai Line — Official",
+            "url": "https://www.mm21railway.co.jp/global/english/"
+          }
+        ],
+        "yokohamaStation": [
+          {
+            "label": "Yokohama Municipal Subway",
+            "url": "https://www.city.yokohama.lg.jp/kotsu/sub/"
+          },
+          {
+            "label": "Minatomirai Line — Official",
+            "url": "https://www.mm21railway.co.jp/global/english/"
+          }
+        ]
+      },
+      "locales": {
+        "zh-TW": {
+          "areas": {
+            "minatoMirai": {
+              "name": "港未來",
+              "suitable": "以港灣夜景、紅磚倉庫、大型商場、展覽館（Pacifico）與親子景點為主的旅人，可先看港未來。",
+              "tradeoff": "街區寬敞現代且靠港未來線與 JR 櫻木町站，但各商場與海濱設施間距較大，實際步行距離常比地圖看起來長。",
+              "check": "核對飯店最靠近港未來站、櫻木町站還是新高島站，以及是否直接連通地下通道或空橋。"
+            },
+            "kannaiBashamichi": {
+              "name": "關內／馬車道",
+              "suitable": "想同時步行串聯紅磚倉庫、橫濱公園、歷史洋館與中華街，並兼顧雙鐵道線的旅人。",
+              "tradeoff": "可使用港未來線馬車道站、JR 關內站與市營地下鐵藍線，但橫濱球場比賽日周邊人潮密集。",
+              "check": "確認旅館靠馬車道海側或關內站周邊，以及是否需跨鐵道前往海濱景點。"
+            },
+            "chinatownMotomachi": {
+              "name": "中華街／元町",
+              "suitable": "偏愛山下公園海濱散步、中華街餐飲、元町商店街與山手洋館群的旅人，可比較此區。",
+              "tradeoff": "港未來線元町・中華街站可直通東急東橫線往澀谷，但距 JR 橫濱站與新幹線新橫濱站都需轉乘。",
+              "check": "核對旅館在山下公園海景側、中華街內或元町側，並確認元町・中華街站對應出口電梯位置。"
+            },
+            "yokohamaStation": {
+              "name": "橫濱站",
+              "suitable": "要頻繁往返東京市區、羽田機場、鎌倉或箱根，重視多條鐵道直通轉乘的旅人。",
+              "tradeoff": "JR、京急、東急、相鐵、市營地下鐵與港未來線全數交會，但站體複雜且距紅磚倉庫與中華街需搭車。",
+              "check": "確認旅館在西口或東口（海側），並查清從所搭路線月台走到出口的路線。"
+            }
+          },
+          "title": "橫濱住宿區怎麼選",
+          "intro": "橫濱主要靠港未來線、JR 根岸線與橫濱市營地下鐵串聯港灣與市區。先依想看港灣夜景、老建築與中華街步行，還是多線鐵道轉乘東京／鎌倉來選區。",
+          "suitableLabel": "適合情境",
+          "tradeoffLabel": "交通取捨",
+          "checkLabel": "入住前檢查",
+          "sourceLabel": "官方參考",
+          "checkedLabel": "官方資料核對日期"
+        },
+        "en": {
+          "areas": {
+            "minatoMirai": {
+              "name": "Minato Mirai",
+              "suitable": "Best for bayfront night views, Red Brick Warehouse, waterfront malls, Pacifico conventions, and family attractions.",
+              "tradeoff": "Modern and pedestrian-friendly via the Minatomirai Line and JR Sakuragicho, though blocks are wide and walks between waterfront venues add up.",
+              "check": "Verify whether the property connects directly to Minatomirai, Sakuragicho, or Shin-Takashima Station."
+            },
+            "kannaiBashamichi": {
+              "name": "Kannai / Bashamichi",
+              "suitable": "A central bridge between Minato Mirai's waterfront, historic port buildings, Yokohama Park, and Chinatown.",
+              "tradeoff": "Served by Bashamichi (Minatomirai Line), JR Kannai, and Municipal Subway Blue Line, though Yokohama Stadium game days draw heavy crowds.",
+              "check": "Check whether your hotel sits on the Bashamichi bay side or closer to JR Kannai, and check walking routes to the waterfront."
+            },
+            "chinatownMotomachi": {
+              "name": "Chinatown / Motomachi",
+              "suitable": "Suited to stays centered on Yamashita Park, Yokohama Chinatown dining, Motomachi shopping street, and Yamate hillside houses.",
+              "tradeoff": "Motomachi-Chukagai Station links directly onto the Tokyu Toyoko Line toward Shibuya, but JR Yokohama and Shin-Yokohama Shinkansen require transfers.",
+              "check": "Confirm whether the hotel faces Yamashita Park, sits inside Chinatown lanes, or borders Motomachi, and check station exit elevators."
+            },
+            "yokohamaStation": {
+              "name": "Yokohama Station",
+              "suitable": "Ideal when using Yokohama as a rail hub for Tokyo, Haneda Airport, Kamakura, or Hakone.",
+              "tradeoff": "JR, Keikyu, Tokyu, Sotetsu, Municipal Subway, and Minatomirai Line all meet here, but the station is complex and bayfront sights require a short ride.",
+              "check": "Confirm whether the hotel is on the West Exit or East (bay) Exit and check transfer walks from your arrival rail line."
+            }
+          },
+          "title": "How to choose where to stay in Yokohama",
+          "intro": "Yokohama's waterfront and downtown are linked by the Minatomirai Line, JR Negishi Line, and Yokohama Municipal Subway. Choose between bay views, historic port walks around Chinatown, or major rail transfers at Yokohama Station.",
+          "suitableLabel": "Good fit for",
+          "tradeoffLabel": "Transit trade-offs",
+          "checkLabel": "Check before booking",
+          "sourceLabel": "Official references",
+          "checkedLabel": "Official sources checked"
+        },
+        "ja": {
+          "areas": {
+            "minatoMirai": {
+              "name": "みなとみらい",
+              "suitable": "港の夜景や赤レンガ倉庫、大型商業施設、パシフィコ横浜、ファミリー向け施設を中心に楽しむ旅に向きます。",
+              "tradeoff": "みなとみらい線やJR桜木町駅が使え街並みも整っていますが、1区画が大きく施設間の徒歩移動は意外と距離があります。",
+              "check": "みなとみらい駅・桜木町駅・新高島駅のいずれが最寄りかと、駅直結通路の有無を確認してください。"
+            },
+            "kannaiBashamichi": {
+              "name": "関内／馬車道",
+              "suitable": "赤レンガ倉庫、歴史的建造物、横浜公園、中華街を歩いて繋ぎたい旅程にバランスが良いエリアです。",
+              "tradeoff": "馬車道駅・JR関内駅・市営地下鉄ブルーラインが使える反面、横浜スタジアムの試合開催日は周辺が混雑します。",
+              "check": "馬車道の海側かJR関内駅寄りかと、海辺エリアへの徒歩経路を確認してください。"
+            },
+            "chinatownMotomachi": {
+              "name": "中華街／元町",
+              "suitable": "山下公園の海辺散策、横浜中華街の食事、元町ショッピングや山手西洋館巡りを楽しみたい旅に合います。",
+              "tradeoff": "元町・中華街駅から東急東横線直通で渋谷方面へ出られますが、JR横浜駅や新横浜駅へは乗り換えが必要です。",
+              "check": "山下公園側か中華街の路地内か元町側かと、最寄り出口のエレベーター位置を確認してください。"
+            },
+            "yokohamaStation": {
+              "name": "横浜駅",
+              "suitable": "東京都心・羽田空港・鎌倉・箱根方面へ複数路線で頻繁に移動する旅程の拠点に適しています。",
+              "tradeoff": "JR・京急・東急・相鉄・地下鉄・みなとみらい線が集結しますが駅構内が広く、中華街や赤レンガへは乗車が必要です。",
+              "check": "西口側か東口側かと、利用予定路線からの乗り換え・出口動線を事前に確認してください。"
+            }
+          },
+          "title": "横浜の宿泊エリアの選び方",
+          "intro": "横浜はみなとみらい線・JR根岸線・市営地下鉄で港湾エリアと中心部が結ばれています。ベイエリアの夜景、歴史建築と中華街の散策、東京・鎌倉方面への乗り換え重視のどれを優先するかで選びます。",
+          "suitableLabel": "向いている旅",
+          "tradeoffLabel": "交通面の注意点",
+          "checkLabel": "予約前の確認ポイント",
+          "sourceLabel": "公式参考情報",
+          "checkedLabel": "公式情報の確認日"
+        },
+        "ko": {
+          "areas": {
+            "minatoMirai": {
+              "name": "미나토미라이",
+              "suitable": "항구 야경, 아카렌가 창고, 대형 쇼핑몰, 퍼시피코 요코하마와 가족 명소 중심 일정에 잘 맞습니다.",
+              "tradeoff": "미나토미라이선과 JR 사쿠라기초역 접근이 좋지만 블록 규모가 커서 시설 간 도보 거리가 생각보다 깁니다.",
+              "check": "숙소가 미나토미라이역·사쿠라기초역·신타카시마역 중 어디와 연결되는지 확인하세요."
+            },
+            "kannaiBashamichi": {
+              "name": "간나이 / 바샤미치",
+              "suitable": "아카렌가 창고, 근대 역사 건축물, 요코하마 공원과 차이나타운을 도보로 아우르는 일정에 적합합니다.",
+              "tradeoff": "바샤미치역·JR 간나이역·시영지하철 블루라인을 함께 쓸 수 있으나 요코하마 스타디움 경기 날에는 혼잡합니다.",
+              "check": "바샤미치 항구 쪽인지 JR 간나이역 인근인지와 해변 이동 경로를 확인하세요."
+            },
+            "chinatownMotomachi": {
+              "name": "차이나타운 / 모토마치",
+              "suitable": "야마시타 공원 산책, 차이나타운 식사, 모토마치 상점가와 야마테 서양관 코스에 어울립니다.",
+              "tradeoff": "모토마치·주카가이역에서 도큐 도요코선 직통으로 시부야 방면 이동이 가능하나 JR 요코하마·신요코하마역은 환승이 필요합니다.",
+              "check": "야마시타 공원 방면인지 차이나타운 골목 안인지와 역 출구 엘리베이터를 확인하세요."
+            },
+            "yokohamaStation": {
+              "name": "요코하마역",
+              "suitable": "도쿄 도심, 하네다 공항, 가마쿠라, 하코네 방면으로 여러 철도 노선을 환승해 움직이는 일정에 유리합니다.",
+              "tradeoff": "JR·게이큐·도큐·소테츠·지하철·미나토미라이선이 모두 모이지만 역 구조가 복잡하고 항구 관광지는 탑승이 필요합니다.",
+              "check": "서쪽 출구인지 동쪽 출구인지와 도착 노선에서 출구까지 이동 동선을 확인하세요."
+            }
+          },
+          "title": "요코하마 숙소 지역 선택 가이드",
+          "intro": "요코하마는 미나토미라이선, JR 네기시선, 시영지하철로 항구와 도심이 연결됩니다. 항구 야경, 역사 건축과 차이나타운 산책, 도쿄·가마쿠라 방면 철도 환승 중 우선순위를 정해 비교해 보세요.",
+          "suitableLabel": "추천 여행 유형",
+          "tradeoffLabel": "교통 고려사항",
+          "checkLabel": "예약 전 확인 사항",
+          "sourceLabel": "공식 참고 자료",
+          "checkedLabel": "공식 자료 확인일"
+        },
+        "zh-CN": {
+          "areas": {
+            "minatoMirai": {
+              "name": "港未来",
+              "suitable": "以港湾夜景、红砖仓库、大型商场、展览馆（Pacifico）与亲子景点为主的旅人，可先看港未来。",
+              "tradeoff": "街区宽敞现代且靠港未来线与 JR 樱木町站，但各商场与海滨设施间距较大，实际步行距离常比地图看起来长。",
+              "check": "核对酒店最靠近港未来站、樱木町站还是新高岛站，以及是否直接连通地下通道或空桥。"
+            },
+            "kannaiBashamichi": {
+              "name": "关内／马车道",
+              "suitable": "想同时步行串联红砖仓库、横滨公园、历史洋馆与中华街，并兼顾双铁道线的旅人。",
+              "tradeoff": "可使用港未来线马车道站、JR 关内站与市营地铁蓝线，但横滨球场比赛日周边人潮密集。",
+              "check": "确认旅馆靠马车道海侧或关内站周边，以及是否需跨铁道前往海滨景点。"
+            },
+            "chinatownMotomachi": {
+              "name": "中华街／元町",
+              "suitable": "偏爱山下公园海滨散步、中华街餐饮、元町商店街与山手洋馆群的旅人，可比较此区。",
+              "tradeoff": "港未来线元町・中华街站可直通东急东横线往涩谷，但距 JR 横滨站与新干线新横滨站都需换乘。",
+              "check": "核对旅馆在山下公园海景侧、中华街内或元町侧，并确认元町・中华街站对应出口电梯位置。"
+            },
+            "yokohamaStation": {
+              "name": "横滨站",
+              "suitable": "要频繁往返东京市区、羽田机场、镰仓或箱根，重视多条铁道直通换乘的旅人。",
+              "tradeoff": "JR、京急、东急、相铁、市营地铁与港未来线全数交会，但站体复杂且距红砖仓库与中华街需搭车。",
+              "check": "确认旅馆在西口或东口（海侧），并查清从所搭路线站台走到出口的路线。"
+            }
+          },
+          "title": "横滨住宿区怎么选",
+          "intro": "横滨主要靠港未来线、JR 根岸线与横滨市营地铁串联港湾与市区。先依想看港湾夜景、老建筑与中华街步行，还是多线铁道换乘东京／镰仓来选区。",
+          "suitableLabel": "适合情境",
+          "tradeoffLabel": "交通取舍",
+          "checkLabel": "入住前检查",
+          "sourceLabel": "官方参考",
+          "checkedLabel": "官方资料核对日期"
+        }
+      }
+    },
+    "kamakura": {
+      "checkedOn": "2026-12-10",
+      "areaIds": [
+        "kamakuraStationKomachi",
+        "hase",
+        "kitaKamakura",
+        "yuigahama"
+      ],
+      "sources": {
+        "kamakuraStationKomachi": [
+          {
+            "label": "JNTO — Kamakura and Around",
+            "url": "https://www.japan.travel/en/destinations/kanto/kanagawa/kamakura-and-around/"
+          },
+          {
+            "label": "Kamakura City Tourist Association",
+            "url": "https://www.trip-kamakura.com/"
+          }
+        ],
+        "hase": [
+          {
+            "label": "Enoden — Official",
+            "url": "https://www.enoden.co.jp/"
+          },
+          {
+            "label": "JNTO — Kamakura and Around",
+            "url": "https://www.japan.travel/en/destinations/kanto/kanagawa/kamakura-and-around/"
+          }
+        ],
+        "kitaKamakura": [
+          {
+            "label": "Kamakura City Tourist Association",
+            "url": "https://www.trip-kamakura.com/"
+          },
+          {
+            "label": "Kamakura City — Official",
+            "url": "https://www.city.kamakura.kanagawa.jp/"
+          }
+        ],
+        "yuigahama": [
+          {
+            "label": "Enoden — Official",
+            "url": "https://www.enoden.co.jp/"
+          },
+          {
+            "label": "Kamakura City — Official",
+            "url": "https://www.city.kamakura.kanagawa.jp/"
+          }
+        ]
+      },
+      "locales": {
+        "zh-TW": {
+          "areas": {
+            "kamakuraStationKomachi": {
+              "name": "鎌倉站／小町通",
+              "suitable": "第一次留宿鎌倉、想兼顧 JR 往返東京／橫濱、江之電起點與鶴岡八幡宮步行的旅人。",
+              "tradeoff": "東口往小町通與餐廳最集中，西口較靜，但週末白天小町通與車站周邊非常擁擠。",
+              "check": "確認旅館在 JR 東口還是西口、晚間多數店家打烊時間，以及是否提供行李寄放。"
+            },
+            "hase": {
+              "name": "長谷",
+              "suitable": "希望一早趁開門造訪鎌倉大佛（高德院）與長谷寺、避開日間團客的旅人，可看長谷。",
+              "tradeoff": "靠江之電長谷站進出，週末尖峰江之電容易滿載排隊，且往返東京需在鎌倉站或藤澤站轉乘。",
+              "check": "核對旅館離長谷站的步行距離、斜坡路段與晚間用餐選項。"
+            },
+            "kitaKamakura": {
+              "name": "北鎌倉",
+              "suitable": "偏愛圓覺寺、建長寺等山林古剎與清晨健行步道的安靜旅人，可比較北鎌倉。",
+              "tradeoff": "JR 橫須賀線直停（距鎌倉站一站），但住宿選擇稀少、夜間幾乎沒有商店街與餐廳。",
+              "check": "確認晚餐安排（是否含餐或需在鎌倉站吃完再回）、車站無障礙設施與天黑後照明。"
+            },
+            "yuigahama": {
+              "name": "由比濱",
+              "suitable": "想在早晨與黃昏散步海岸、走訪海邊咖啡館並順遊長谷與江之電沿線的慢旅人。",
+              "tradeoff": "介於鎌倉站與長谷之間，步調悠閒，但大型連鎖旅館較少，夏季海水浴場旺季人車明顯增加。",
+              "check": "核對旅館靠近江之電由比濱站還是和田塚站，以及攜帶行李步行至 JR 鎌倉站的距離。"
+            }
+          },
+          "title": "鎌倉住宿區怎麼選",
+          "intro": "鎌倉以 JR 橫須賀線與江之島電鐵（江之電）為骨架。若計畫留宿避開日間人潮，可依往東京轉乘、大佛與寺廟、山谷禪寺或海岸散步來挑選區域。",
+          "suitableLabel": "適合情境",
+          "tradeoffLabel": "交通取捨",
+          "checkLabel": "入住前檢查",
+          "sourceLabel": "官方參考",
+          "checkedLabel": "官方資料核對日期"
+        },
+        "en": {
+          "areas": {
+            "kamakuraStationKomachi": {
+              "name": "Kamakura Station / Komachi-dori",
+              "suitable": "The most practical overnight base for JR links to Tokyo/Yokohama, the Enoden terminus, and walks to Tsurugaoka Hachimangu.",
+              "tradeoff": "East Exit offers the densest dining and shops while West Exit is calmer, though daytime weekend crowds around Komachi-dori are heavy.",
+              "check": "Verify whether the property sits on the East or West side of the tracks, note early local closing hours, and confirm luggage storage."
+            },
+            "hase": {
+              "name": "Hase",
+              "suitable": "Ideal for visiting the Great Buddha (Kotoku-in) and Hasedera Temple right at opening before day-trip crowds arrive.",
+              "tradeoff": "Relies on Enoden's Hase Station, which can queue heavily on peak weekends, and trips to Tokyo require transferring at Kamakura or Fujisawa.",
+              "check": "Check walking distance from Hase Station, local slopes, and dinner options nearby."
+            },
+            "kitaKamakura": {
+              "name": "Kita-Kamakura",
+              "suitable": "Suited to quiet temple stays near Engaku-ji, Kencho-ji, and wooded hillside walking trails.",
+              "tradeoff": "Served directly by the JR Yokosuka Line one stop north of Kamakura, but lodging is scarce and evening shops or restaurants are very limited.",
+              "check": "Confirm dinner plans in advance, check station accessibility, and note quiet unlit lanes after dusk."
+            },
+            "yuigahama": {
+              "name": "Yuigahama",
+              "suitable": "Fits relaxed coastal itineraries pairing beach walks and local cafes with easy Enoden access toward Hase and Enoshima.",
+              "tradeoff": "Fewer large hotels than central station hubs, and summer beach season brings heavier coastal traffic.",
+              "check": "Check whether your stay is closest to Enoden Yuigahama or Wadazuka Station and verify luggage routes from JR Kamakura."
+            }
+          },
+          "title": "How to choose where to stay in Kamakura",
+          "intro": "Kamakura is linked by the JR Yokosuka Line and the Enoshima Electric Railway (Enoden). If staying overnight to enjoy quieter mornings and evenings, choose by Tokyo rail access, Great Buddha temples, forested Zen valleys, or coastal walks.",
+          "suitableLabel": "Good fit for",
+          "tradeoffLabel": "Transit trade-offs",
+          "checkLabel": "Check before booking",
+          "sourceLabel": "Official references",
+          "checkedLabel": "Official sources checked"
+        },
+        "ja": {
+          "areas": {
+            "kamakuraStationKomachi": {
+              "name": "鎌倉駅／小町通",
+              "suitable": "東京・横浜へのJR直通と江ノ電の始発、鶴岡八幡宮への徒歩移動をまとめて押さえたい滞在に向きます。",
+              "tradeoff": "東口は飲食店や店が多く西口は落ち着いていますが、週末日中は小町通り周辺が非常に混雑します。",
+              "check": "東口側か西口側か、周辺の夜間の閉店時間、荷物預かり対応を確認してください。"
+            },
+            "hase": {
+              "name": "長谷",
+              "suitable": "開門直後の鎌倉大仏（高徳院）や長谷寺を静かに訪れたい旅程に合います。",
+              "tradeoff": "江ノ電長谷駅が最寄りですが週末の日中は江ノ電が混雑しやすく、東京方面へは鎌倉駅等で乗り換えが必要です。",
+              "check": "長谷駅からの徒歩距離や坂道、周辺の夕食先を事前に確認してください。"
+            },
+            "kitaKamakura": {
+              "name": "北鎌倉",
+              "suitable": "円覚寺や建長寺など静かな禅寺巡りと早朝のハイキングを重視する旅に向いています。",
+              "tradeoff": "JR横須賀線が直接停まりますが宿泊施設自体が少なく、夜は飲食店や商店がほとんど開いていません。",
+              "check": "夕食の確保（宿泊先の食事有無や鎌倉駅周辺での食事）、駅の段差や夜間の照明を確認してください。"
+            },
+            "yuigahama": {
+              "name": "由比ヶ浜",
+              "suitable": "朝夕の海岸散歩やカフェ巡りを楽しみつつ、長谷・江ノ島方面へも出やすい滞在に適しています。",
+              "tradeoff": "鎌倉駅と長谷の間で落ち着いていますが大型ホテルは少なく、夏の海水浴シーズンは人出が増えます。",
+              "check": "江ノ電由比ヶ浜駅・和田塚駅のどちらが近いかと、JR鎌倉駅からの荷物移動方法を確認してください。"
+            }
+          },
+          "title": "鎌倉の宿泊エリアの選び方",
+          "intro": "鎌倉はJR横須賀線と江ノ島電鉄（江ノ電）が移動の軸です。日帰りの混雑を避けて宿泊する場合は、東京方面への直通アクセス、大仏・長谷寺周辺、北鎌倉の禅寺エリア、海辺の散策のどれを重視するかで選びます。",
+          "suitableLabel": "向いている旅",
+          "tradeoffLabel": "交通面の注意点",
+          "checkLabel": "予約前の確認ポイント",
+          "sourceLabel": "公式参考情報",
+          "checkedLabel": "公式情報の確認日"
+        },
+        "ko": {
+          "areas": {
+            "kamakuraStationKomachi": {
+              "name": "가마쿠라역 / 고마치도리",
+              "suitable": "도쿄·요코하마 JR 직통, 에노덴 시발역, 쓰루가오카 하치만구 도보 접근을 함께 챙기려는 1박에 적합합니다.",
+              "tradeoff": "동쪽 출구에 상점과 식당이 많고 서쪽은 조용하지만 주말 낮 고마치도리는 매우 혼잡합니다.",
+              "check": "동쪽·서쪽 출구 위치, 저녁 상점 마감 시간과 수하물 보관 가능 여부를 확인하세요."
+            },
+            "hase": {
+              "name": "하세",
+              "suitable": "당일치기 인파가 몰리기 전 이른 아침 가마쿠라 대불과 하세데라를 방문하려는 일정에 좋습니다.",
+              "tradeoff": "에노덴 하세역이 중심이라 주말 성수기에는 열차 대기열이 길어질 수 있고 도쿄 이동 시 환승이 필요합니다.",
+              "check": "하세역에서의 도보 거리, 경사 구간과 저녁 식사 가능한 식당을 미리 확인하세요."
+            },
+            "kitaKamakura": {
+              "name": "기타가마쿠라",
+              "suitable": "엔가쿠지·겐초지 등 숲속 선종 사찰과 한적한 아침 산책을 중시하는 여행자에게 어울립니다.",
+              "tradeoff": "JR 요코스카선이 바로 정차하지만 숙소 수가 적고 밤에는 상점과 식당이 거의 닫습니다.",
+              "check": "저녁 식사 계획, 역 계단·엘리베이터 여부와 해 진 뒤 골목 조명을 확인하세요."
+            },
+            "yuigahama": {
+              "name": "유이가하마",
+              "suitable": "아침저녁 해변 산책과 카페를 즐기며 에노덴으로 하세·에노시마를 오가는 여유로운 일정에 맞습니다.",
+              "tradeoff": "대형 호텔이 적고 여름 해수욕 시즌에는 해안가 차량과 인파가 크게 늘어납니다.",
+              "check": "에노덴 유이가하마역과 와다즈카역 중 가까운 곳과 JR 가마쿠라역에서의 수하물 이동을 확인하세요."
+            }
+          },
+          "title": "가마쿠라 숙소 지역 선택 가이드",
+          "intro": "가마쿠라는 JR 요코스카선과 에노시마 전철(에노덴)이 핵심 노선입니다. 당일치기 인파를 피해 1박한다면 도쿄 방면 철도 접근, 대불·하세 사찰, 기타가마쿠라 숲속 사찰, 해변 산책 중 우선순위에 맞춰 선택하세요.",
+          "suitableLabel": "추천 여행 유형",
+          "tradeoffLabel": "교통 고려사항",
+          "checkLabel": "예약 전 확인 사항",
+          "sourceLabel": "공식 참고 자료",
+          "checkedLabel": "공식 자료 확인일"
+        },
+        "zh-CN": {
+          "areas": {
+            "kamakuraStationKomachi": {
+              "name": "镰仓站／小町通",
+              "suitable": "第一次留宿镰仓、想兼顾 JR 往返东京／横滨、江之电起点与鹤冈八幡宫步行的旅人。",
+              "tradeoff": "东口往小町通与餐厅最集中，西口较静，但周末白天小町通与车站周边非常拥挤。",
+              "check": "确认旅馆在 JR 东口还是西口、晚间多数店家打烊时间，以及是否提供行李寄存。"
+            },
+            "hase": {
+              "name": "长谷",
+              "suitable": "希望一早趁开门造访镰仓大佛（高德院）与长谷寺、避开日间团客的旅人，可看长谷。",
+              "tradeoff": "靠江之电长谷站进出，周末高峰江之电容易满载排队，且往返东京需在镰仓站或藤泽站换乘。",
+              "check": "核对旅馆离长谷站的步行距离、斜坡路段与晚间用餐选项。"
+            },
+            "kitaKamakura": {
+              "name": "北镰仓",
+              "suitable": "偏爱圆觉寺、建长寺等山林古刹与清晨健行步道的安静旅人，可比较北镰仓。",
+              "tradeoff": "JR 横须贺线直停（距镰仓站一站），但住宿选择稀少、夜间几乎没有商店街与餐厅。",
+              "check": "确认晚餐安排（是否含餐或需在镰仓站吃完再回）、车站无障碍设施与天黑后照明。"
+            },
+            "yuigahama": {
+              "name": "由比滨",
+              "suitable": "想在早晨与黄昏散步海岸、走访海边咖啡馆并顺游长谷与江之电沿线的慢旅人。",
+              "tradeoff": "介于镰仓站与长谷之间，步调悠闲，但大型连锁旅馆较少，夏季海水浴场旺季人车明显增加。",
+              "check": "核对旅馆靠近江之电由比滨站还是和田冢站，以及携带行李步行至 JR 镰仓站的距离。"
+            }
+          },
+          "title": "镰仓住宿区怎么选",
+          "intro": "镰仓以 JR 横须贺线与江之岛电铁（江之电）为骨架。若计划留宿避开日间人潮，可依往东京换乘、大佛与寺庙、山谷禅寺或海岸散步来挑选区域。",
+          "suitableLabel": "适合情境",
+          "tradeoffLabel": "交通取舍",
+          "checkLabel": "入住前检查",
+          "sourceLabel": "官方参考",
+          "checkedLabel": "官方资料核对日期"
+        }
+      }
+    },
+    "gyeongju": {
+      "checkedOn": "2026-12-10",
+      "areaIds": [
+        "hwangnidanGil",
+        "daereungwon",
+        "bomunLake",
+        "bulguksa"
+      ],
+      "sources": {
+        "hwangnidanGil": [
+          {
+            "label": "Visit Gyeongju — Official",
+            "url": "https://www.gyeongju.go.kr/tour/"
+          },
+          {
+            "label": "VISITKOREA — Official",
+            "url": "https://english.visitkorea.or.kr/svc/main/index.do"
+          }
+        ],
+        "daereungwon": [
+          {
+            "label": "UNESCO — Gyeongju Historic Areas",
+            "url": "https://whc.unesco.org/en/list/976/"
+          },
+          {
+            "label": "Visit Gyeongju — Official",
+            "url": "https://www.gyeongju.go.kr/tour/"
+          }
+        ],
+        "bomunLake": [
+          {
+            "label": "Visit Gyeongju — Official",
+            "url": "https://www.gyeongju.go.kr/tour/"
+          },
+          {
+            "label": "KORAIL — Official",
+            "url": "https://www.korail.com/"
+          }
+        ],
+        "bulguksa": [
+          {
+            "label": "UNESCO — Seokguram Grotto and Bulguksa Temple",
+            "url": "https://whc.unesco.org/en/list/736/"
+          },
+          {
+            "label": "Visit Gyeongju — Official",
+            "url": "https://www.gyeongju.go.kr/tour/"
+          }
+        ]
+      },
+      "locales": {
+        "zh-TW": {
+          "areas": {
+            "hwangnidanGil": {
+              "name": "皇理團路",
+              "suitable": "想住韓屋民宿、步行逛咖啡館、選物店與大陵苑周邊的旅人，可先看皇理團路。",
+              "tradeoff": "步行可達市內多數古蹟與高速／市外巴士轉運站，但週末人潮與車流大，往返 KTX 慶州站與佛國寺需搭市區公車或計程車。",
+              "check": "核對韓屋住宿的隔音與獨立衛浴配置、行李拖行路面，以及是否臨主街。"
+            },
+            "daereungwon": {
+              "name": "大陵苑",
+              "suitable": "計畫早晚散步古墳群、瞻星台與東宮月池夜景，並靠近市區公車幹道的旅人。",
+              "tradeoff": "鄰近皇理團路與主要公車站牌，移動往普門湖或佛國寺相對直接，但大型連鎖飯店選擇少於普門湖。",
+              "check": "確認旅館在巴士幹道側還是巷內，並查清前往 KTX 慶州站的直達公車站牌位置。"
+            },
+            "bomunLake": {
+              "name": "普門湖",
+              "suitable": "重視大型渡假飯店、溫泉設施、湖畔散步與親子自駕空間的行程，可先看普門湖。",
+              "tradeoff": "距離市區皇理團路與巴士轉運站較遠，無自駕時需依賴公車或計程車往返古蹟區與火車站。",
+              "check": "確認飯店是否提供往返車站或景點接駁、館內餐飲營業時間與晚間公車末班車。"
+            },
+            "bulguksa": {
+              "name": "佛國寺",
+              "suitable": "希望一早開門就參觀世界遺產佛國寺與石窟庵、避開日間團客的旅人，可比較此區。",
+              "tradeoff": "位處市區東南山麓，晚間商圈清淡，前往大陵苑與市中心需搭市區公車或計程車。",
+              "check": "確認住宿鄰近佛國寺入口或公車站、晚間用餐地點與接駁石窟庵的巴士時刻。"
+            }
+          },
+          "title": "慶州住宿區怎麼選",
+          "intro": "慶州沒有地鐵，KTX 慶州站位於市區西南側，與舊城古蹟區、普門湖渡假區和佛國寺各有一段距離；先決定以步行逛古蹟餐飲為主，還是湖畔渡假飯店。",
+          "suitableLabel": "適合情境",
+          "tradeoffLabel": "交通取捨",
+          "checkLabel": "入住前檢查",
+          "sourceLabel": "官方參考",
+          "checkedLabel": "官方資料核對日期"
+        },
+        "en": {
+          "areas": {
+            "hwangnidanGil": {
+              "name": "Hwangnidan-gil",
+              "suitable": "Ideal for hanok guesthouses, cafes, boutiques, and walkable access to the central tomb complexes.",
+              "tradeoff": "Walkable to downtown heritage sites and bus terminals, but weekends get busy and KTX Gyeongju Station or Bulguksa require a bus or taxi.",
+              "check": "Verify hanok soundproofing, private bathroom setup, and whether luggage must be rolled down narrow alleys."
+            },
+            "daereungwon": {
+              "name": "Daereungwon Area",
+              "suitable": "Well positioned for morning and evening walks around royal tombs, Cheomseongdae, and Donggung Palace & Wolji Pond.",
+              "tradeoff": "Close to major city bus corridors toward Bomun Lake and Bulguksa, though fewer large full-service resorts exist here than at the lake.",
+              "check": "Check the nearest bus stop for direct routes to KTX Gyeongju Station and check evening lighting on side lanes."
+            },
+            "bomunLake": {
+              "name": "Bomun Lake",
+              "suitable": "Best for full-service resort hotels, lakeside walks, spa facilities, and family trips with a car.",
+              "tradeoff": "Set east of downtown heritage streets and bus terminals; without a car, sightseeing relies on city buses or taxis.",
+              "check": "Confirm shuttle options, on-site dining hours, and evening bus frequency back from downtown."
+            },
+            "bulguksa": {
+              "name": "Bulguksa Area",
+              "suitable": "Suited to travelers prioritizing an early-morning visit to UNESCO-listed Bulguksa Temple and Seokguram Grotto.",
+              "tradeoff": "Located in the southeastern foothills away from downtown dining; returning to central tombs requires a bus or taxi.",
+              "check": "Check evening restaurant availability nearby, distance to the temple bus stop, and shuttle connections to Seokguram."
+            }
+          },
+          "title": "How to choose where to stay in Gyeongju",
+          "intro": "Gyeongju has no subway, and KTX Gyeongju Station sits southwest of downtown. Historic core tombs, Bomun Lake resorts, and Bulguksa Temple are spaced apart; choose between walkable heritage streets or lakeside resorts.",
+          "suitableLabel": "Good fit for",
+          "tradeoffLabel": "Transit trade-offs",
+          "checkLabel": "Check before booking",
+          "sourceLabel": "Official references",
+          "checkedLabel": "Official sources checked"
+        },
+        "ja": {
+          "areas": {
+            "hwangnidanGil": {
+              "name": "皇理団通り",
+              "suitable": "韓屋ステイやカフェ巡り、大陵苑周辺の徒歩散策を楽しみたい旅程に向きます。",
+              "tradeoff": "旧市街の遺跡やバスターミナルへ歩きやすい一方、週末は混雑しKTX慶州駅や仏国寺へはバス・タクシーが必要です。",
+              "check": "韓屋宿の防音性・専用バスルーム有無や、路地でのスーツケース移動を確認してください。"
+            },
+            "daereungwon": {
+              "name": "大陵苑周辺",
+              "suitable": "古墳群や瞻星台、東宮と月池の夜景を朝夕に歩いて巡りたい場合に便利です。",
+              "tradeoff": "主要バス路線に近く普門湖や仏国寺へも出やすい反面、大型リゾートホテルは普門湖側より少なめです。",
+              "check": "KTX慶州駅行き直通バス停の位置と、宿が幹線通り側か路地側かを確認してください。"
+            },
+            "bomunLake": {
+              "name": "普門湖",
+              "suitable": "大型リゾートホテルや温泉施設、湖畔の散策、レンタカー利用の家族旅行に適しています。",
+              "tradeoff": "旧市街やバスターミナルから離れており、車がない場合はバスやタクシーでの往復になります。",
+              "check": "ホテルの送迎有無、館内レストランの営業時間、夜間のバス終発時刻を確認してください。"
+            },
+            "bulguksa": {
+              "name": "仏国寺周辺",
+              "suitable": "世界遺産の仏国寺と石窟庵を朝一番の静かな時間帯に訪れたい旅に検討しやすいエリアです。",
+              "tradeoff": "市中心部から離れた山麓にあり夜は飲食店が少なく、大陵苑方面へはバスやタクシー移動が必要です。",
+              "check": "周辺の夕食場所、仏国寺行きバス停までの距離、石窟庵連絡バスの時刻を確認してください。"
+            }
+          },
+          "title": "慶州の宿泊エリアの選び方",
+          "intro": "慶州に地下鉄はなく、KTX慶州駅は市街地南西部にあります。旧市街の古墳群、普門湖リゾート、仏国寺エリアはそれぞれ離れているため、徒歩散策重視か湖畔リゾート重視かで選びます。",
+          "suitableLabel": "向いている旅",
+          "tradeoffLabel": "交通面の注意点",
+          "checkLabel": "予約前の確認ポイント",
+          "sourceLabel": "公式参考情報",
+          "checkedLabel": "公式情報の確認日"
+        },
+        "ko": {
+          "areas": {
+            "hwangnidanGil": {
+              "name": "황리단길",
+              "suitable": "한옥 스테이와 카페·소품숍, 대릉원 일대 도보 산책을 즐기려는 일정에 잘 맞습니다.",
+              "tradeoff": "구도심 유적과 버스터미널 접근이 좋으나 주말 인파가 많고 KTX 경주역·불국사 이동은 버스나 택시가 필요합니다.",
+              "check": "한옥 숙소의 방음·개별 욕실 여부와 골목길 캐리어 이동 편의를 확인하세요."
+            },
+            "daereungwon": {
+              "name": "대릉원 일대",
+              "suitable": "대릉원, 첨성대, 동궁과 월지 야경을 걸어서 둘러보며 주요 버스 노선도 이용하려는 일정에 알맞습니다.",
+              "tradeoff": "보문호·불국사 방면 시내버스 탑승이 수월하지만 대형 리조트형 숙소는 보문호보다 적습니다.",
+              "check": "KTX 경주역 방면 시내버스 정류장 위치와 대로변·골목 위치를 확인하세요."
+            },
+            "bomunLake": {
+              "name": "보문호",
+              "suitable": "대형 리조트 호텔, 온천·부대시설, 호수 산책과 자차 가족 여행에 적합합니다.",
+              "tradeoff": "황리단길 등 시내 유적지와 떨어져 있어 대중교통 이용 시 버스나 택시 이동 시간을 감안해야 합니다.",
+              "check": "호텔 셔틀 운행 여부, 식사 시설 운영 시간과 야간 시내버스 막차를 확인하세요."
+            },
+            "bulguksa": {
+              "name": "불국사 일대",
+              "suitable": "유네스코 세계유산 불국사와 석굴암을 개장 직후 한적하게 관람하려는 일정에 적합합니다.",
+              "tradeoff": "시내 남동쪽 산자락에 위치해 저녁 상권이 한산하며 시내 유적지 이동에는 버스나 택시가 필요합니다.",
+              "check": "인근 저녁 식사 가능 여부, 불국사 정류장 거리와 석굴암 순환버스 시간을 확인하세요."
+            }
+          },
+          "title": "경주 숙소 지역 선택 가이드",
+          "intro": "경주는 지하철이 없으며 KTX 경주역은 시내 남서쪽에 자리합니다. 구도심 유적지, 보문호 리조트 단지, 불국사 일대가 떨어져 있어 도보 유적·식당 중심인지 호반 리조트 중심인지 먼저 정하세요.",
+          "suitableLabel": "추천 여행 유형",
+          "tradeoffLabel": "교통 고려사항",
+          "checkLabel": "예약 전 확인 사항",
+          "sourceLabel": "공식 참고 자료",
+          "checkedLabel": "공식 자료 확인일"
+        },
+        "zh-CN": {
+          "areas": {
+            "hwangnidanGil": {
+              "name": "皇理团路",
+              "suitable": "想住韩屋民宿、步行逛咖啡馆、选物店与大陵苑周边的旅人，可先看皇理团路。",
+              "tradeoff": "步行可达市内多数古迹与高速／市外巴士转运站，但周末人潮与车流大，往返 KTX 庆州站与佛国寺需搭市区公交或打车。",
+              "check": "核对韩屋住宿的隔音与独立卫浴配置、行李拖行路面，以及是否临主街。"
+            },
+            "daereungwon": {
+              "name": "大陵苑",
+              "suitable": "计划早晚散步古坟群、瞻星台与东宫月池夜景，并靠近市区公交干道的旅人。",
+              "tradeoff": "邻近皇理团路与主要公交站牌，移动往普门湖或佛国寺相对直接，但大型连锁酒店选择少于普门湖。",
+              "check": "确认旅馆在巴士干道侧还是巷内，并查清前往 KTX 庆州站的直达公交站牌位置。"
+            },
+            "bomunLake": {
+              "name": "普门湖",
+              "suitable": "重视大型度假酒店、温泉设施、湖畔散步与亲子自驾空间的行程，可先看普门湖。",
+              "tradeoff": "距离市区皇理团路与巴士转运站较远，无自驾时需依赖公交或打车往返古迹区与火车站。",
+              "check": "确认酒店是否提供往返车站或景点接驳、馆内餐饮营业时间与晚间公交末班车。"
+            },
+            "bulguksa": {
+              "name": "佛国寺",
+              "suitable": "希望一早开门就参观世界遗产佛国寺与石窟庵、避开日间团客的旅人，可比较此区。",
+              "tradeoff": "位处市区东南山麓，晚间商圈清淡，前往大陵苑与市中心需搭市区公交或打车。",
+              "check": "确认住宿邻近佛国寺入口或公交站、晚间用餐地点与接驳石窟庵的巴士时刻。"
+            }
+          },
+          "title": "庆州住宿区怎么选",
+          "intro": "庆州没有地铁，KTX 庆州站位于市区西南侧，与旧城古迹区、普门湖度假区和佛国寺各有一段距离；先决定以步行逛古迹餐饮为主，还是湖畔度假酒店。",
+          "suitableLabel": "适合情境",
+          "tradeoffLabel": "交通取舍",
+          "checkLabel": "入住前检查",
+          "sourceLabel": "官方参考",
+          "checkedLabel": "官方资料核对日期"
+        }
+      }
+    },
+    "jeonju": {
+      "checkedOn": "2026-12-10",
+      "areaIds": [
+        "hanokVillage",
+        "nambuMarket",
+        "gaekridanGil",
+        "wansanPark"
+      ],
+      "sources": {
+        "hanokVillage": [
+          {
+            "label": "Jeonju Tourism Organization",
+            "url": "https://www.jjto.or.kr/en/"
+          },
+          {
+            "label": "Visit Jeonju — Official",
+            "url": "https://tour.jeonju.go.kr/"
+          }
+        ],
+        "nambuMarket": [
+          {
+            "label": "Visit Jeonju — Official",
+            "url": "https://tour.jeonju.go.kr/"
+          },
+          {
+            "label": "VISITKOREA — Official",
+            "url": "https://english.visitkorea.or.kr/svc/main/index.do"
+          }
+        ],
+        "gaekridanGil": [
+          {
+            "label": "Jeonju Tourism Organization",
+            "url": "https://www.jjto.or.kr/en/"
+          },
+          {
+            "label": "KORAIL — Official",
+            "url": "https://www.korail.com/"
+          }
+        ],
+        "wansanPark": [
+          {
+            "label": "Visit Jeonju — Official",
+            "url": "https://tour.jeonju.go.kr/"
+          },
+          {
+            "label": "Jeonju Tourism Organization",
+            "url": "https://www.jjto.or.kr/en/"
+          }
+        ]
+      },
+      "locales": {
+        "zh-TW": {
+          "areas": {
+            "hanokVillage": {
+              "name": "韓屋村",
+              "suitable": "想在清晨與夜間人潮散去後漫步韓屋巷弄、體驗傳統暖炕韓屋住宿的旅人，可先看韓屋村。",
+              "tradeoff": "核心區多為步行街，車輛進出受限，往返 KTX 全州站需到外圍幹道搭公車或計程車。",
+              "check": "核對韓屋床型（地墊或西式床）、隔音與衛浴條件，以及攜帶行李從下車點步行的距離。"
+            },
+            "nambuMarket": {
+              "name": "南部市場",
+              "suitable": "想就近體驗南部市場豆芽湯飯、青年商城與週末夜市，同時步行連結韓屋村的旅人。",
+              "tradeoff": "位處韓屋村西南緣與川岸旁，交通進出比村內巷弄方便，但週末夜市周邊晚間較熱鬧。",
+              "check": "確認南部市場夜市開放日（多集中在週末）及住宿與豐南門周邊主街的距離。"
+            },
+            "gaekridanGil": {
+              "name": "客理團路",
+              "suitable": "偏好現代商務飯店、設計咖啡館與多元晚間餐飲，又想步行或短程搭車到韓屋村的旅人。",
+              "tradeoff": "生活機能完整且往返高速巴士站與全州站更順路，但少了住進韓屋村內的傳統街景感。",
+              "check": "核對旅館靠近客舍主街或巷弄，以及步行至韓屋村入口的距離。"
+            },
+            "wansanPark": {
+              "name": "完山公園",
+              "suitable": "想避開觀光主街喧囂、春季賞花或偏好安靜住宅氛圍的慢旅人，可比較完山公園周邊。",
+              "tradeoff": "過全州川即達南部市場與韓屋村，但周邊夜間餐飲與大型飯店選項較少，需過橋往市區覓食。",
+              "check": "確認坡道與夜間照明條件，以及前往主要公車站牌或計程車叫車的便利性。"
+            }
+          },
+          "title": "全州住宿區怎麼選",
+          "intro": "全州無地鐵，KTX 全州站與高速巴士轉運站都位於韓屋村北側，進城多搭市區公車或計程車。先決定想體驗傳統韓屋、就近逛夜市，還是住現代飯店兼顧客理團路餐飲。",
+          "suitableLabel": "適合情境",
+          "tradeoffLabel": "交通取捨",
+          "checkLabel": "入住前檢查",
+          "sourceLabel": "官方參考",
+          "checkedLabel": "官方資料核對日期"
+        },
+        "en": {
+          "areas": {
+            "hanokVillage": {
+              "name": "Jeonju Hanok Village",
+              "suitable": "Best for staying in a traditional hanok and enjoying quiet early-morning or evening walks through historic lanes.",
+              "tradeoff": "Central lanes restrict vehicle access; reaching KTX Jeonju Station requires walking to outer roads for a bus or taxi.",
+              "check": "Confirm floor bedding versus Western beds, sound insulation, private bathroom layout, and luggage walk from drop-off points."
+            },
+            "nambuMarket": {
+              "name": "Nambu Market",
+              "suitable": "Good fit for pairing Jeonju's traditional market, Youth Mall, and weekend night market with easy walks to Hanok Village.",
+              "tradeoff": "Easier taxi access along the southwest edge of Hanok Village, though weekend night market evenings get lively.",
+              "check": "Check night market operating days and confirm distance from the busier market alleys if you prefer quiet nights."
+            },
+            "gaekridanGil": {
+              "name": "Gaekridan-gil",
+              "suitable": "Suited to travelers wanting modern hotels, cafes, and evening restaurants within a walk or short ride of Hanok Village.",
+              "tradeoff": "Closer to downtown amenities and transit toward the bus terminal and KTX station, trading away the historic village doorstep feel.",
+              "check": "Verify walking distance to the Hanok Village entrance and check street noise along the main Gaeksa strips."
+            },
+            "wansanPark": {
+              "name": "Wansan Park Area",
+              "suitable": "Appeals to quieter stays near hillside greenery and spring blossoms just across Jeonjucheon Stream from the historic core.",
+              "tradeoff": "Fewer hotels and evening dining options on the park side; most meals and transit require crossing back toward Nambu Market.",
+              "check": "Check hillside slopes, evening lighting, and ease of hailing taxis or reaching main bus stops."
+            }
+          },
+          "title": "How to choose where to stay in Jeonju",
+          "intro": "Jeonju has no subway; KTX Jeonju Station and the express bus terminal lie north of the historic core, connected by local buses or taxis. Decide between a traditional hanok stay, night-market proximity, modern hotels near Gaekridan-gil, or quiet parkside streets.",
+          "suitableLabel": "Good fit for",
+          "tradeoffLabel": "Transit trade-offs",
+          "checkLabel": "Check before booking",
+          "sourceLabel": "Official references",
+          "checkedLabel": "Official sources checked"
+        },
+        "ja": {
+          "areas": {
+            "hanokVillage": {
+              "name": "韓屋村",
+              "suitable": "朝夕の静かな時間に韓屋街を歩き、伝統的なオンドル韓屋ステイを体験したい旅に向きます。",
+              "tradeoff": "中心部は歩行者優先で車両進入が制限される通りが多く、KTX全州駅へは外周道路からバスやタクシーを利用します。",
+              "check": "布団式かベッド式か、防音や専用浴室の有無、タクシー降車地点からの徒歩距離を確認してください。"
+            },
+            "nambuMarket": {
+              "name": "南部市場",
+              "suitable": "南部市場のコンナムルクッパや青年モール、週末の夜市と韓屋村散策を近距離で楽しみたい旅程に合います。",
+              "tradeoff": "韓屋村の南西縁で車移動がしやすい反面、週末の夜市開催日は夜間まで賑わいます。",
+              "check": "夜市の開催曜日と、宿が市場の賑やかな区画に近すぎないかを確認してください。"
+            },
+            "gaekridanGil": {
+              "name": "客理団通り",
+              "suitable": "現代的なホテルやカフェ、夜の飲食店を重視しつつ韓屋村にも歩いて行ける立地を求める場合に適しています。",
+              "tradeoff": "バスターミナルやKTX駅方面への移動が整う一方、韓屋村の路地に泊まる情緒は控えめです。",
+              "check": "韓屋村入口までの徒歩距離と、客舎周辺の夜間環境を確認してください。"
+            },
+            "wansanPark": {
+              "name": "完山公園周辺",
+              "suitable": "観光エリアの喧騒を避け、春の桜・ツツジや静かな環境を優先したい滞在に比較できます。",
+              "tradeoff": "全州川を渡れば南部市場・韓屋村ですが、公園側は夜の飲食店や大型ホテルが少なめです。",
+              "check": "坂道の有無や夜間の街灯、主要バス停へのアクセスを確認してください。"
+            }
+          },
+          "title": "全州の宿泊エリアの選び方",
+          "intro": "全州に地下鉄はなく、KTX全州駅と高速バスターミナルはいずれも韓屋村の北側にありバスやタクシーで移動します。伝統的な韓屋宿泊、市場グルメ、客理団通りの現代的ホテル、静かな公園周辺のどれを重視するかで選びます。",
+          "suitableLabel": "向いている旅",
+          "tradeoffLabel": "交通面の注意点",
+          "checkLabel": "予約前の確認ポイント",
+          "sourceLabel": "公式参考情報",
+          "checkedLabel": "公式情報の確認日"
+        },
+        "ko": {
+          "areas": {
+            "hanokVillage": {
+              "name": "한옥마을",
+              "suitable": "이른 아침과 저녁 한적한 한옥 골목 산책, 전통 온돌 한옥 숙박 체험을 원하는 일정에 적합합니다.",
+              "tradeoff": "핵심 구역은 차량 통행이 제한되어 KTX 전주역 이동 시 외곽 도로까지 걸어 나가 버스나 택시를 타야 합니다.",
+              "check": "온돌 침구·침대 여부, 방음 및 개별 욕실 구조, 하차 지점에서 숙소까지의 도보 거리를 확인하세요."
+            },
+            "nambuMarket": {
+              "name": "남부시장",
+              "suitable": "콩나물국밥, 청년몰, 주말 야시장과 한옥마을 도보 동선을 가까이 묶으려는 여행자에게 좋습니다.",
+              "tradeoff": "한옥마을 남서쪽 외곽이라 차량 접근이 수월하지만 주말 야시장 시간대에는 주변이 북적입니다.",
+              "check": "야시장 운영 요일과 풍남문·시장 골목과의 거리를 미리 확인하세요."
+            },
+            "gaekridanGil": {
+              "name": "객리단길",
+              "suitable": "현대식 호텔, 카페와 다양한 저녁 식당을 선호하면서 한옥마을까지 도보나 짧은 이동으로 다니려는 일정에 맞습니다.",
+              "tradeoff": "시내 편의시설과 터미널·전주역 이동이 편리한 대신 한옥마을 안쪽의 전통 정취는 덜합니다.",
+              "check": "한옥마을 입구까지의 도보 거리와 객사 상권 소음 정도를 확인하세요."
+            },
+            "wansanPark": {
+              "name": "완산공원 일대",
+              "suitable": "관광지 번화가를 벗어나 봄꽃 산책이나 조용한 주거지 분위기를 원하는 일정에 비교해 볼 만합니다.",
+              "tradeoff": "전주천 다리만 건너면 남부시장·한옥마을이지만 공원 쪽은 숙소와 야간 식당 선택지가 적습니다.",
+              "check": "언덕 경사, 야간 가로등 여건과 주요 버스 정류장·택시 이용 편의를 확인하세요."
+            }
+          },
+          "title": "전주 숙소 지역 선택 가이드",
+          "intro": "전주는 지하철이 없으며 KTX 전주역과 고속버스터미널 모두 한옥마을 북쪽에 있어 시내버스나 택시로 이동합니다. 전통 한옥 체험, 야시장 인접, 객리단길 현대식 호텔, 조용한 공원 주변 중 우선순위를 정해 보세요.",
+          "suitableLabel": "추천 여행 유형",
+          "tradeoffLabel": "교통 고려사항",
+          "checkLabel": "예약 전 확인 사항",
+          "sourceLabel": "공식 참고 자료",
+          "checkedLabel": "공식 자료 확인일"
+        },
+        "zh-CN": {
+          "areas": {
+            "hanokVillage": {
+              "name": "韩屋村",
+              "suitable": "想在清晨与夜间人潮散去后漫步韩屋巷弄、体验传统暖炕韩屋住宿的旅人，可先看韩屋村。",
+              "tradeoff": "核心区多为步行街，车辆进出受限，往返 KTX 全州站需到外围干道搭公交或打车。",
+              "check": "核对韩屋床型（地垫或西式床）、隔音与卫浴条件，以及携带行李从下车点步行的距离。"
+            },
+            "nambuMarket": {
+              "name": "南部市场",
+              "suitable": "想就近体验南部市场豆芽汤饭、青年商城与周末夜市，同时步行连接韩屋村的旅人。",
+              "tradeoff": "位处韩屋村西南缘与川岸旁，交通进出比村内巷弄方便，但周末夜市周边晚间较热闹。",
+              "check": "确认南部市场夜市开放日（多集中在周末）及住宿与丰南门周边主街的距离。"
+            },
+            "gaekridanGil": {
+              "name": "客理团路",
+              "suitable": "偏好现代商务酒店、设计咖啡馆与多元晚间餐饮，又想步行或短程打车到韩屋村的旅人。",
+              "tradeoff": "生活机能完整且往返高速巴士站与全州站更顺路，但少了住进韩屋村内的传统街景感。",
+              "check": "核对旅馆靠近客舍主街或巷弄，以及步行至韩屋村入口的距离。"
+            },
+            "wansanPark": {
+              "name": "完山公园",
+              "suitable": "想避开观光主街喧嚣、春季赏花或偏好安静住宅氛围的慢旅人，可比较完山公园周边。",
+              "tradeoff": "过全州川即达南部市场与韩屋村，但周边夜间餐饮与大型酒店选项较少，需过桥往市区觅食。",
+              "check": "确认坡道与夜间照明条件，以及前往主要公交站牌或打车叫车的便利性。"
+            }
+          },
+          "title": "全州住宿区怎么选",
+          "intro": "全州无地铁，KTX 全州站与高速巴士转运站都位于韩屋村北侧，进城多搭市区公交或打车。先决定想体验传统韩屋、就近逛夜市，还是住现代酒店兼顾客理团路餐饮。",
+          "suitableLabel": "适合情境",
+          "tradeoffLabel": "交通取舍",
+          "checkLabel": "入住前检查",
+          "sourceLabel": "官方参考",
+          "checkedLabel": "官方资料核对日期"
+        }
+      }
+    },
+    "chiang-rai": {
+      "checkedOn": "2026-12-10",
+      "areaIds": [
+        "clockTower",
+        "nightBazaar",
+        "riverside",
+        "oldTown"
+      ],
+      "sources": {
+        "clockTower": [
+          {
+            "label": "Chiang Rai Tourism Office (TAT Chiang Rai–Phayao)",
+            "url": "https://www.tourismchiangrai-phayao.com/"
+          },
+          {
+            "label": "Chiang Rai Municipality — Official",
+            "url": "https://www.chiangraicity.go.th/"
+          }
+        ],
+        "nightBazaar": [
+          {
+            "label": "Chiang Rai Tourism Office (TAT Chiang Rai–Phayao)",
+            "url": "https://www.tourismchiangrai-phayao.com/"
+          },
+          {
+            "label": "Airports of Thailand — Mae Fah Luang Chiang Rai (CEI)",
+            "url": "https://chiangrai.airportthai.co.th/"
+          }
+        ],
+        "riverside": [
+          {
+            "label": "Chiang Rai Tourism Office (TAT Chiang Rai–Phayao)",
+            "url": "https://www.tourismchiangrai-phayao.com/"
+          },
+          {
+            "label": "Airports of Thailand — Mae Fah Luang Chiang Rai (CEI)",
+            "url": "https://chiangrai.airportthai.co.th/"
+          }
+        ],
+        "oldTown": [
+          {
+            "label": "Chiang Rai Municipality — Official",
+            "url": "https://www.chiangraicity.go.th/"
+          },
+          {
+            "label": "Chiang Rai Tourism Office (TAT Chiang Rai–Phayao)",
+            "url": "https://www.tourismchiangrai-phayao.com/"
+          }
+        ]
+      },
+      "locales": {
+        "zh-TW": {
+          "areas": {
+            "clockTower": {
+              "name": "鐘樓",
+              "suitable": "想步行串聯清萊鐘樓、周邊餐廳咖啡館與週末步行街的旅人，可先看鐘樓周邊。",
+              "tradeoff": "位處市中心圓環要衝，叫車與步行都很直覺，但圓環周邊車流聲在傍晚與點燈時段較明顯。",
+              "check": "核對房間是否直接面圓環主路，以及清晨參加包車行程的門口接送動線。"
+            },
+            "nightBazaar": {
+              "name": "夜市",
+              "suitable": "計畫搭客運往返清邁、晚上就近逛清萊夜市覓食與採買手工藝品的旅人，可先看夜市周邊。",
+              "tradeoff": "鄰近市區舊巴士站（Bus Terminal 1），但跨省長途客運另停靠郊區 Terminal 2，兩站不同位置。",
+              "check": "區分巴士 1 號站與 2 號站位置，並確認住宿與夜市表演廣場的距離以兼顧安靜。"
+            },
+            "riverside": {
+              "name": "河畔",
+              "suitable": "重視庭園泳池、郭河（Kok River）景觀與安靜放空節奏的渡假或親子行程，可比較河畔。",
+              "tradeoff": "距離鐘樓與夜市中心需短程搭車，夜間步行外出覓食選項不如市中心密集。",
+              "check": "確認飯店與市區的接駁安排、晚間叫車是否容易，以及雨季河岸防蚊措施。"
+            },
+            "oldTown": {
+              "name": "舊城",
+              "suitable": "對蘭納寺廟（如帕邢寺、玉佛寺）、在地早市與較清幽街區有興趣的慢旅人，可看舊城區。",
+              "tradeoff": "步調比夜市周邊安靜，仍可步行或短程搭車至鐘樓，但大型現代飯店數量較少。",
+              "check": "確認晚間巷弄照明、機場（CEI）往返車程，以及附近是否方便預訂包車接送。"
+            }
+          },
+          "title": "清萊住宿區怎麼選",
+          "intro": "清萊沒有軌道交通，白廟、黑屋與茶園等郊區景點主要靠包車、叫車或客運前往；市區住宿可依步行覓食與巴士站便利，或河畔渡假環境來決定。",
+          "suitableLabel": "適合情境",
+          "tradeoffLabel": "交通取捨",
+          "checkLabel": "入住前檢查",
+          "sourceLabel": "官方參考",
+          "checkedLabel": "官方資料核對日期"
+        },
+        "en": {
+          "areas": {
+            "clockTower": {
+              "name": "Clock Tower",
+              "suitable": "A central base for walking to the Chiang Rai Clock Tower, downtown restaurants, cafes, and the weekend walking street.",
+              "tradeoff": "Central roundabout access makes taxis and walks easy, though traffic noise picks up around evening light-show hours.",
+              "check": "Check whether rooms face the roundabout directly and confirm pickup access for early day-tour vehicles."
+            },
+            "nightBazaar": {
+              "name": "Night Bazaar",
+              "suitable": "Convenient if you want evening street food and handicrafts right outside plus proximity to downtown Bus Terminal 1.",
+              "tradeoff": "Bus Terminal 1 handles local routes, while many interprovincial buses use Terminal 2 outside town — they are separate stations.",
+              "check": "Verify which bus terminal your route uses and check distance from the night bazaar stage if quiet evenings matter."
+            },
+            "riverside": {
+              "name": "Riverside",
+              "suitable": "Suited to relaxed resort stays with gardens, pools, and Kok River views away from downtown streets.",
+              "tradeoff": "Requires a short ride to the Clock Tower and Night Bazaar, with fewer late-night eateries within walking distance.",
+              "check": "Confirm hotel shuttle schedules, evening ride-hailing availability, and mosquito screens near the river."
+            },
+            "oldTown": {
+              "name": "Old Town",
+              "suitable": "Fits slower cultural trips focused on Lanna temples (such as Wat Phra Kaew and Wat Phra Singh) and morning local markets.",
+              "tradeoff": "Calmer than the night bazaar strip with fewer large chain hotels, though still a short walk or ride from central streets.",
+              "check": "Check evening lane lighting, airport transfer options from CEI, and pickup confirmation for suburban tours."
+            }
+          },
+          "title": "How to choose where to stay in Chiang Rai",
+          "intro": "Chiang Rai has no rail transit; suburban landmarks such as White Temple, Baan Dam, and tea plantations are reached by hired car, ride-hailing, or local bus. Choose between walkable town-center dining and bus access or quieter riverside resorts.",
+          "suitableLabel": "Good fit for",
+          "tradeoffLabel": "Transit trade-offs",
+          "checkLabel": "Check before booking",
+          "sourceLabel": "Official references",
+          "checkedLabel": "Official sources checked"
+        },
+        "ja": {
+          "areas": {
+            "clockTower": {
+              "name": "時計塔周辺",
+              "suitable": "時計塔や中心部の飲食店・カフェ、週末の歩行者天国へ歩いて回りたい旅程に向きます。",
+              "tradeoff": "市街地中心のロータリー付近で移動しやすい一方、夕方のライトアップ時間帯は交通量が増えます。",
+              "check": "客室がロータリー大通り沿いかどうかと、早朝ツアー車のピックアップ可否を確認してください。"
+            },
+            "nightBazaar": {
+              "name": "ナイトバザール周辺",
+              "suitable": "夜の食事や工芸品探し、市内バスターミナル1付近の利便性を重視する旅に合います。",
+              "tradeoff": "市内のバスターミナル1に近いですが、長距離バスの多くは郊外のターミナル2発着となるため混同に注意が必要です。",
+              "check": "利用バスの発着ターミナルと、ナイトバザールのステージからの距離を確認してください。"
+            },
+            "riverside": {
+              "name": "川沿い（コック川）",
+              "suitable": "庭園やプール、川辺の静かな環境でのんびり過ごしたいリゾート滞在や家族旅に向いています。",
+              "tradeoff": "時計塔やナイトバザールへは車での移動が必要で、徒歩圏の飲食店は中心部より限られます。",
+              "check": "ホテルの市内送迎有無、夜間の配車アプリの手配しやすさ、川沿いの虫対策を確認してください。"
+            },
+            "oldTown": {
+              "name": "旧市街",
+              "suitable": "ワット・プラケオやワット・プラシンなどランナー様式の寺院巡りと朝の市場歩きに向きます。",
+              "tradeoff": "ナイトバザール周辺より落ち着いていますが、大型ホテルの選択肢は中心部や川沿いより少なめです。",
+              "check": "夜間の路地の明るさやチェンライ国際空港（CEI）からの移動手段を確認してください。"
+            }
+          },
+          "title": "チェンライの宿泊エリアの選び方",
+          "intro": "チェンライには鉄道がなく、白の寺院やバーンダム、茶園などの郊外スポットはチャーター車・配車・バスで巡ります。市街地の徒歩での食事やバスターミナル至近を選ぶか、コック川沿いのリゾートを選ぶかが軸になります。",
+          "suitableLabel": "向いている旅",
+          "tradeoffLabel": "交通面の注意点",
+          "checkLabel": "予約前の確認ポイント",
+          "sourceLabel": "公式参考情報",
+          "checkedLabel": "公式情報の確認日"
+        },
+        "ko": {
+          "areas": {
+            "clockTower": {
+              "name": "시계탑 주변",
+              "suitable": "치앙라이 시계탑, 도심 식당·카페와 주말 워킹스트리트를 걸어서 다니려는 일정에 잘 맞습니다.",
+              "tradeoff": "도심 로터리 중심이라 이동이 직관적이지만 저녁 점등 시간대에는 차량 소음이 커질 수 있습니다.",
+              "check": "객실이 로터리 대로변을 향하는지와 투어 차량 픽업 가능 여부를 확인하세요."
+            },
+            "nightBazaar": {
+              "name": "나이트 바자",
+              "suitable": "저녁 먹거리와 야시장 구경, 시내 1번 버스터미널 인접 편의를 중시하는 여행자에게 적합합니다.",
+              "tradeoff": "시내 1번 터미널과 가깝지만 장거리 시외버스는 외곽 2번 터미널을 이용하는 경우가 많아 구분해야 합니다.",
+              "check": "이용할 버스의 터미널 번호와 야시장 공연장과의 거리를 미리 확인하세요."
+            },
+            "riverside": {
+              "name": "강변(콕강)",
+              "suitable": "정원·수영장과 한적한 강변 리조트 휴식을 원하는 커플·가족 여행에 어울립니다.",
+              "tradeoff": "시계탑과 나이트 바자까지 차량 이동이 필요하며 도보권 야간 식당은 도심보다 적습니다.",
+              "check": "호텔 시내 셔틀 유무, 저녁 차량 호출 편의와 강변 방충 시설을 확인하세요."
+            },
+            "oldTown": {
+              "name": "올드타운",
+              "suitable": "왓 프라깨우, 왓 프라싱 등 란나 사원과 아침 재래시장을 여유롭게 둘러보는 일정에 맞습니다.",
+              "tradeoff": "야시장 일대보다 조용하지만 대형 체인 호텔 선택지는 상대적으로 적습니다.",
+              "check": "저녁 골목 조명, 치앙라이 공항(CEI) 이동 수단과 외곽 투어 픽업 범위를 확인하세요."
+            }
+          },
+          "title": "치앙라이 숙소 지역 선택 가이드",
+          "intro": "치앙라이에는 도시 철도가 없어 백색 사원, 반담, 차밭 등 외곽 명소는 차량 대절·호출 차량·버스로 이동합니다. 도심 도보 식사와 버스터미널 접근을 중시할지, 콕강변 리조트를 선호할지 먼저 정해 보세요.",
+          "suitableLabel": "추천 여행 유형",
+          "tradeoffLabel": "교통 고려사항",
+          "checkLabel": "예약 전 확인 사항",
+          "sourceLabel": "공식 참고 자료",
+          "checkedLabel": "공식 자료 확인일"
+        },
+        "zh-CN": {
+          "areas": {
+            "clockTower": {
+              "name": "钟楼",
+              "suitable": "想步行串联清莱钟楼、周边餐厅咖啡馆与周末步行街的旅人，可先看钟楼周边。",
+              "tradeoff": "位处市中心圆环要冲，打车与步行都很直觉，但圆环周边车流声在傍晚与点灯时段较明显。",
+              "check": "核对房间是否直接面圆环主路，以及清晨参加包车行程的门口接送动线。"
+            },
+            "nightBazaar": {
+              "name": "夜市",
+              "suitable": "计划搭客运往返清迈、晚上就近逛清莱夜市觅食与采买手工艺品的旅人，可先看夜市周边。",
+              "tradeoff": "邻近市区旧巴士站（Bus Terminal 1），但跨省长途客运另停靠郊区 Terminal 2，两站不同位置。",
+              "check": "区分巴士 1 号站与 2 号站位置，并确认住宿与夜市表演广场的距离以兼顾安静。"
+            },
+            "riverside": {
+              "name": "河畔",
+              "suitable": "重视庭园泳池、郭河（Kok River）景观与安静放空节奏的度假或亲子行程，可比较河畔。",
+              "tradeoff": "距离钟楼与夜市中心需短程打车，夜间步行外出觅食选项不如市中心密集。",
+              "check": "确认酒店与市区的接驳安排、晚间打车是否容易，以及雨季河岸防蚊措施。"
+            },
+            "oldTown": {
+              "name": "旧城",
+              "suitable": "对兰纳寺庙（如帕邢寺、玉佛寺）、在地早市与较清幽街区有兴趣的慢旅人，可看旧城区。",
+              "tradeoff": "步调比夜市周边安静，仍可步行或短程打车至钟楼，但大型现代酒店数量较少。",
+              "check": "确认晚间巷弄照明、机场（CEI）往返车程，以及附近是否方便预订包车接送。"
+            }
+          },
+          "title": "清莱住宿区怎么选",
+          "intro": "清莱没有轨道交通，白庙、黑屋与茶园等郊区景点主要靠包车、叫车或客运前往；市区住宿可依步行觅食与巴士站便利，或河畔度假环境来决定。",
+          "suitableLabel": "适合情境",
+          "tradeoffLabel": "交通取舍",
+          "checkLabel": "入住前检查",
+          "sourceLabel": "官方参考",
+          "checkedLabel": "官方资料核对日期"
+        }
+      }
+    },
+    "da-lat": {
+      "checkedOn": "2026-12-10",
+      "areaIds": [
+        "daLatMarket",
+        "xuanHuongLake",
+        "ward3",
+        "oldFrenchQuarter"
+      ],
+      "sources": {
+        "daLatMarket": [
+          {
+            "label": "Vietnam Tourism — Da Lat",
+            "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/dalat/"
+          },
+          {
+            "label": "Vietnam Tourism — Official Portal",
+            "url": "https://vietnam.travel/"
+          }
+        ],
+        "xuanHuongLake": [
+          {
+            "label": "Vietnam Tourism — Da Lat",
+            "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/dalat/"
+          },
+          {
+            "label": "Vietnam Tourism — Official Portal",
+            "url": "https://vietnam.travel/"
+          }
+        ],
+        "ward3": [
+          {
+            "label": "Vietnam Tourism — Da Lat",
+            "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/dalat/"
+          },
+          {
+            "label": "Vietnam Tourism — Official Portal",
+            "url": "https://vietnam.travel/"
+          }
+        ],
+        "oldFrenchQuarter": [
+          {
+            "label": "Vietnam Tourism — Da Lat",
+            "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/dalat/"
+          },
+          {
+            "label": "Vietnam Tourism — Official Portal",
+            "url": "https://vietnam.travel/"
+          }
+        ]
+      },
+      "locales": {
+        "zh-TW": {
+          "areas": {
+            "daLatMarket": {
+              "name": "大叻市場",
+              "suitable": "想晚上步行逛大叻夜市、隨時吃小吃與就近叫車出發一日遊的旅人，可先看大叻市場周邊。",
+              "tradeoff": "餐飲與商店最密集，但街道坡度陡、夜間機車與市場人聲明顯，週末容易壅塞。",
+              "check": "確認房間隔音、是否有暖氣或除濕（高原早晚偏涼），以及斜坡拖行李動線。"
+            },
+            "xuanHuongLake": {
+              "name": "春香湖",
+              "suitable": "偏好較平緩的湖畔散步動線、視野開闊且能步行前往市場與市中心景點的旅人。",
+              "tradeoff": "兼顧市中心機能與景觀，環湖主要幹道方便叫車，但湖岸兩側的飯店價位與房型跨度較大。",
+              "check": "核對飯店位於湖的北側、西側（靠市場）或南側，並確認前往夜市步行的實際距離與照明。"
+            },
+            "ward3": {
+              "name": "第三坊",
+              "suitable": "偏愛松林山谷景觀、安靜渡假氛圍，並計畫串聯大叻纜車與泉林湖方向的旅人。",
+              "tradeoff": "位處市中心南側山坡，環境清幽但地勢起伏較大，往返大叻市場與夜市多需搭計程車。",
+              "check": "確認晚間叫車便利度、山坡進出道路是否陡峭，以及飯店內是否有晚餐選擇。"
+            },
+            "oldFrenchQuarter": {
+              "name": "舊法國區",
+              "suitable": "喜歡殖民時期別墅建築、綠意庭園與較安靜街區，同時不願離市中心太遠的旅人。",
+              "tradeoff": "介於市中心與東側丘陵之間，環境雅致，但老建築改建旅宿在隔音與電梯設施上各不相同。",
+              "check": "核對房源為獨立別墅或現代館別、室內保暖設備，以及步行至春香湖的坡度。"
+            }
+          },
+          "title": "大叻住宿區怎麼選",
+          "intro": "大叻位處高原山城，道路起伏多坡且無軌道交通，主要靠步行、計程車與包車移動。選區時先權衡夜市便利、湖畔平路散步，還是松林山坡與法式別墅安靜度。",
+          "suitableLabel": "適合情境",
+          "tradeoffLabel": "交通取捨",
+          "checkLabel": "入住前檢查",
+          "sourceLabel": "官方參考",
+          "checkedLabel": "官方資料核對日期"
+        },
+        "en": {
+          "areas": {
+            "daLatMarket": {
+              "name": "Da Lat Market",
+              "suitable": "A practical base if you want Da Lat Night Market, street food, and tour pickups right outside.",
+              "tradeoff": "Highest density of shops and cafes, but steep roads, motorbike traffic, and lively market noise run into the night.",
+              "check": "Check room soundproofing, heating or dehumidification for cool highland nights, and steep street access with luggage."
+            },
+            "xuanHuongLake": {
+              "name": "Xuan Huong Lake",
+              "suitable": "Suited to flat lakeside strolls, open views, and walkable access toward downtown cafes and the market.",
+              "tradeoff": "Balances central convenience with scenery along main taxi roads, though different sides of the lake vary widely in distance to the market.",
+              "check": "Verify which side of the lake the hotel sits on and check evening walking routes back from the center."
+            },
+            "ward3": {
+              "name": "Ward 3",
+              "suitable": "Appeals to pine-hill views, quieter stays, and easier departures south toward the cable car and Tuyen Lam Lake.",
+              "tradeoff": "Hilly southern slopes sit outside the central core, so trips to Da Lat Market and downtown dining generally require a taxi.",
+              "check": "Confirm ease of evening ride-hailing, driveway steepness, and on-site dining hours."
+            },
+            "oldFrenchQuarter": {
+              "name": "Old French Quarter",
+              "suitable": "Fits travelers drawn to historic villa architecture, tree-lined gardens, and calmer streets still fairly close to town.",
+              "tradeoff": "Set across eastern hills with quieter charm, though heritage-style villas vary in elevators, insulation, and walkability.",
+              "check": "Confirm whether rooms are in a historic villa or modern wing, check heating, and verify taxi access."
+            }
+          },
+          "title": "How to choose where to stay in Da Lat",
+          "intro": "Da Lat is a hilly highland city with no urban rail; getting around relies on walking, taxis, and hired cars. Balance night-market convenience, flat lakeside walks, hillside pine views, and historic villa quietness.",
+          "suitableLabel": "Good fit for",
+          "tradeoffLabel": "Transit trade-offs",
+          "checkLabel": "Check before booking",
+          "sourceLabel": "Official references",
+          "checkedLabel": "Official sources checked"
+        },
+        "ja": {
+          "areas": {
+            "daLatMarket": {
+              "name": "ダラット市場周辺",
+              "suitable": "ダラット夜市や食べ歩き、ツアー集合のしやすさを最優先する旅程に向きます。",
+              "tradeoff": "飲食店や店が最も集まる一方、坂が多くバイク音や夜市の賑わいが夜まで続きます。",
+              "check": "防音性、高原の冷え込みに備えた暖房・除湿設備、坂道での荷物移動を確認してください。"
+            },
+            "xuanHuongLake": {
+              "name": "スアンフーン湖",
+              "suitable": "湖畔の平坦な散歩と開放的な景色を楽しみつつ、中心部へも歩きやすい滞在に向いています。",
+              "tradeoff": "大通り沿いでタクシー移動がしやすい反面、湖のどの岸側かで市場までの徒歩距離が大きく変わります。",
+              "check": "市場寄りの西側か南・北側かを確認し、夜間の徒歩動線も見ておくと安心です。"
+            },
+            "ward3": {
+              "name": "第3区（ワード3）",
+              "suitable": "松林の丘の眺望や静かな環境、ロープウェイやトゥエンラム湖方面へのアクセスを重視する旅に合います。",
+              "tradeoff": "中心部の南側の丘陵地で静かですが起伏が大きく、市場や中心部への往復はタクシー利用が基本になります。",
+              "check": "夜間の配車のしやすさ、坂道の勾配、館内レストランの有無を確認してください。"
+            },
+            "oldFrenchQuarter": {
+              "name": "旧フランス地区",
+              "suitable": "歴史的なヴィラ建築や緑豊かな庭園、落ち着いた街並みを好む滞在に検討しやすいエリアです。",
+              "tradeoff": "東側の丘に広がり静かですが、歴史建築系の宿はエレベーターや防音・暖房仕様に差があります。",
+              "check": "歴史棟か新館か、暖房設備の有無、スアンフーン湖までの坂道を確認してください。"
+            }
+          },
+          "title": "ダラットの宿泊エリアの選び方",
+          "intro": "ダラットは起伏の多い高原都市で鉄道交通がなく、徒歩・タクシー・チャーター車が基本です。市場周辺の便利さ、湖畔の平坦な散策、松林の丘の静けさ、旧フランス地区の雰囲気で選ぶと整理しやすくなります。",
+          "suitableLabel": "向いている旅",
+          "tradeoffLabel": "交通面の注意点",
+          "checkLabel": "予約前の確認ポイント",
+          "sourceLabel": "公式参考情報",
+          "checkedLabel": "公式情報の確認日"
+        },
+        "ko": {
+          "areas": {
+            "daLatMarket": {
+              "name": "달랏 시장",
+              "suitable": "달랏 야시장과 길거리 음식, 투어 픽업 접근성을 최우선으로 두는 일정에 적합합니다.",
+              "tradeoff": "식당과 상점이 가장 밀집해 있지만 경사가 가파르고 오토바이 소음과 야시장 인파가 밤까지 이어집니다.",
+              "check": "객실 방음, 서늘한 고원 밤을 위한 난방·제습 여부와 경사로 캐리어 이동을 확인하세요."
+            },
+            "xuanHuongLake": {
+              "name": "쑤언흐엉 호수",
+              "suitable": "비교적 평탄한 호숫가 산책과 탁 트인 전망, 도심 접근을 함께 챙기려는 일정에 알맞습니다.",
+              "tradeoff": "호수 순환도로를 따라 택시 이용이 편리하지만 호수 어느 방향인지에 따라 시장까지 도보 거리가 다릅니다.",
+              "check": "시장 쪽(서쪽)인지 남·북쪽인지 위치와 야간 보행 경로를 확인하세요."
+            },
+            "ward3": {
+              "name": "3구역(워드 3)",
+              "suitable": "소나무 숲 언덕 전망과 조용한 휴식, 케이블카·뚜옌람 호수 방면 일정을 중시하는 여행자에게 맞습니다.",
+              "tradeoff": "도심 남쪽 구릉지라 한적하지만 경사가 크고 달랏 시장과 도심 식당 이동은 택시가 필요합니다.",
+              "check": "저녁 차량 호출 가능 여부, 진입로 경사와 숙소 내 식사 옵션을 확인하세요."
+            },
+            "oldFrenchQuarter": {
+              "name": "구 프랑스 구역",
+              "suitable": "콜로니얼 빌라 건축과 정원, 도심과 크게 멀지 않은 조용한 분위기를 선호하는 여행자에게 어울립니다.",
+              "tradeoff": "동쪽 언덕에 자리해 차분하지만 오래된 빌라형 숙소는 엘리베이터와 단열·방음 조건이 제각각입니다.",
+              "check": "구관 빌라 객실인지 신관인지, 난방 설비와 쑤언흐엉 호수까지 경사를 확인하세요."
+            }
+          },
+          "title": "달랏 숙소 지역 선택 가이드",
+          "intro": "달랏은 경사가 많은 고원 도시로 도시 철도가 없어 도보·택시·대절 차량으로 이동합니다. 야시장 편의, 호숫가 평지 산책, 소나무 언덕 전망, 구 프랑스 구역의 고즈넉함 중 우선순위를 정해 보세요.",
+          "suitableLabel": "추천 여행 유형",
+          "tradeoffLabel": "교통 고려사항",
+          "checkLabel": "예약 전 확인 사항",
+          "sourceLabel": "공식 참고 자료",
+          "checkedLabel": "공식 자료 확인일"
+        },
+        "zh-CN": {
+          "areas": {
+            "daLatMarket": {
+              "name": "大叻市场",
+              "suitable": "想晚上步行逛大叻夜市、随时吃小吃与就近打车出发一日游的旅人，可先看大叻市场周边。",
+              "tradeoff": "餐饮与商店最密集，但街道坡度陡、夜间摩托车与市场人声明显，周末容易拥堵。",
+              "check": "确认房间隔音、是否有暖气或除湿（高原早晚偏凉），以及斜坡拖行李动线。"
+            },
+            "xuanHuongLake": {
+              "name": "春香湖",
+              "suitable": "偏好较平缓的湖畔散步动线、视野开阔且能步行前往市场与市中心景点的旅人。",
+              "tradeoff": "兼顾市中心机能与景观，环湖主要干道方便打车，但湖岸两侧的酒店定位与房型跨度较大。",
+              "check": "核对酒店位于湖的北侧、西侧（靠市场）或南侧，并确认前往夜市步行的实际距离与照明。"
+            },
+            "ward3": {
+              "name": "第三坊",
+              "suitable": "偏爱松林山谷景观、安静度假氛围，并计划串联大叻缆车与泉林湖方向的旅人。",
+              "tradeoff": "位处市中心南侧山坡，环境清幽但地势起伏较大，往返大叻市场与夜市多需打车。",
+              "check": "确认晚间打车便利度、山坡进出道路是否陡峭，以及酒店内是否有晚餐选择。"
+            },
+            "oldFrenchQuarter": {
+              "name": "旧法国区",
+              "suitable": "喜欢殖民时期别墅建筑、绿意庭园与较安静街区，同时不愿离市中心太远的旅人。",
+              "tradeoff": "介于市中心与东侧丘陵之间，环境雅致，但老建筑改建旅宿在隔音与电梯设施上各不相同。",
+              "check": "核对房源为独立别墅或现代馆别、室内保暖设备，以及步行至春香湖的坡度。"
+            }
+          },
+          "title": "大叻住宿区怎么选",
+          "intro": "大叻位处高原山城，道路起伏多坡且无轨道交通，主要靠步行、打车与包车移动。选区时先权衡夜市便利、湖畔平路散步，还是松林山坡与法式别墅安静度。",
+          "suitableLabel": "适合情境",
+          "tradeoffLabel": "交通取舍",
+          "checkLabel": "入住前检查",
+          "sourceLabel": "官方参考",
+          "checkedLabel": "官方资料核对日期"
+        }
+      }
+    },
+    "hue": {
+      "checkedOn": "2026-12-10",
+      "areaIds": [
+        "imperialCity",
+        "southPerfumeRiver",
+        "dongBaMarket",
+        "newTown"
+      ],
+      "sources": {
+        "imperialCity": [
+          {
+            "label": "UNESCO — Complex of Hué Monuments",
+            "url": "https://whc.unesco.org/en/list/678/"
+          },
+          {
+            "label": "Vietnam Tourism — Hue",
+            "url": "https://vietnam.travel/place-to-go/north-central-coast/hue/"
+          }
+        ],
+        "southPerfumeRiver": [
+          {
+            "label": "Vietnam Tourism — Hue",
+            "url": "https://vietnam.travel/place-to-go/north-central-coast/hue/"
+          },
+          {
+            "label": "Vietnam Railways — Official",
+            "url": "https://dsvn.vn/"
+          }
+        ],
+        "dongBaMarket": [
+          {
+            "label": "Vietnam Tourism — Hue",
+            "url": "https://vietnam.travel/place-to-go/north-central-coast/hue/"
+          },
+          {
+            "label": "UNESCO — Complex of Hué Monuments",
+            "url": "https://whc.unesco.org/en/list/678/"
+          }
+        ],
+        "newTown": [
+          {
+            "label": "Vietnam Tourism — Hue",
+            "url": "https://vietnam.travel/place-to-go/north-central-coast/hue/"
+          },
+          {
+            "label": "Vietnam Railways — Official",
+            "url": "https://dsvn.vn/"
+          }
+        ]
+      },
+      "locales": {
+        "zh-TW": {
+          "areas": {
+            "imperialCity": {
+              "name": "皇城",
+              "suitable": "想一早步行進阮朝皇城（世界遺產）、感受較清幽歷史街區的旅人，可比較皇城周邊。",
+              "tradeoff": "位處香江北岸，晚間餐飲與咖啡館密度明顯低於南岸，前往順化火車站需過橋搭車。",
+              "check": "確認晚間過橋回房的交通方式，以及雨季低窪路段或巷內計程車進出條件。"
+            },
+            "southPerfumeRiver": {
+              "name": "香江南岸",
+              "suitable": "第一次到順化、重視香江河濱步道、現代飯店選擇與步行覓食的旅人，可先看香江南岸。",
+              "tradeoff": "過長錢橋（Truong Tien Bridge）可達北岸市場與皇城，靠火車站較近，但步行街周邊週末晚間較熱鬧。",
+              "check": "核對旅館在河岸主路側還是步行街酒吧區內，重視安靜時留意週末夜間音量。"
+            },
+            "dongBaMarket": {
+              "name": "東巴市場",
+              "suitable": "對在地市場、北岸傳統小吃與貼近居民日常步調感興趣的旅人，可比較東巴市場周邊。",
+              "tradeoff": "緊鄰北岸橋頭與市場動線，白天人車非常繁忙，但現代大型飯店少且夜間街區迅速轉靜。",
+              "check": "核對房間臨街隔音、巷口叫車空間，以及步行前往皇城或過橋至南岸的動線。"
+            },
+            "newTown": {
+              "name": "新城區",
+              "suitable": "偏好較新穎寬敞飯店、安靜街廓或與機場／往峴港方向主幹道銜接的旅人，可看新城區。",
+              "tradeoff": "位處南岸較外圍或新開發街區，住宿空間通常較新，但步行至皇城與河岸距離較遠，多需搭計程車。",
+              "check": "確認前往皇城、火車站與餐飲街的車程，以及飯店周邊晚間便利商店與餐飲選擇。"
+            }
+          },
+          "title": "順化住宿區怎麼選",
+          "intro": "香江把順化分為北岸（皇城與東巴市場）與南岸（火車站、餐飲步行街與現代飯店群）。郊區皇陵多靠包車或計程車串聯，先決定住古蹟北岸還是機能南岸。",
+          "suitableLabel": "適合情境",
+          "tradeoffLabel": "交通取捨",
+          "checkLabel": "入住前檢查",
+          "sourceLabel": "官方參考",
+          "checkedLabel": "官方資料核對日期"
+        },
+        "en": {
+          "areas": {
+            "imperialCity": {
+              "name": "Imperial City Area",
+              "suitable": "Fits travelers wanting early walks into the UNESCO-listed Hue Citadel and quieter North Bank streets.",
+              "tradeoff": "Fewer evening restaurants and hotels than the South Bank, and Hue Railway Station requires crossing the river by taxi.",
+              "check": "Plan evening dining options across the bridge if needed and check taxi access on narrower lanes."
+            },
+            "southPerfumeRiver": {
+              "name": "South Bank of the Perfume River",
+              "suitable": "The most balanced base for first-time visitors, combining riverfront promenades, hotels, restaurants, and proximity to Hue Station.",
+              "tradeoff": "Easy crossing over Truong Tien Bridge toward the Citadel, though the weekend walking-street blocks stay noisy late.",
+              "check": "Check whether your hotel sits along the calmer riverfront boulevard or inside the weekend nightlife lanes."
+            },
+            "dongBaMarket": {
+              "name": "Dong Ba Market",
+              "suitable": "Suited to travelers focused on local market morning energy, North Bank street food, and everyday riverside life.",
+              "tradeoff": "Busy daytime traffic around the market and bridgehead, with fewer modern full-service hotels and quiet streets after dark.",
+              "check": "Verify street-facing soundproofing, luggage drop-off space, and walking routes to the Citadel or South Bank."
+            },
+            "newTown": {
+              "name": "New Town",
+              "suitable": "Works well for newer, spacious hotels, quieter modern avenues, and straightforward road access toward the airport or Da Nang.",
+              "tradeoff": "Farther from the Citadel and riverfront promenade, making short taxi rides necessary for most sightseeing.",
+              "check": "Confirm typical taxi distance to the Imperial City and railway station, plus nearby evening dining."
+            }
+          },
+          "title": "How to choose where to stay in Hue",
+          "intro": "The Perfume River divides Hue into the North Bank (Imperial City and Dong Ba Market) and the South Bank (Hue Railway Station, dining lanes, and modern hotels). Outlying royal tombs are reached by car or taxi; pick your bank first.",
+          "suitableLabel": "Good fit for",
+          "tradeoffLabel": "Transit trade-offs",
+          "checkLabel": "Check before booking",
+          "sourceLabel": "Official references",
+          "checkedLabel": "Official sources checked"
+        },
+        "ja": {
+          "areas": {
+            "imperialCity": {
+              "name": "王宮（皇城）周辺",
+              "suitable": "朝早くから世界遺産のフエ王宮を歩き、静かな北岸の雰囲気を味わいたい旅程に向きます。",
+              "tradeoff": "香江の北岸側で夜の飲食店やホテル選択肢は南岸より少なく、フエ駅へは川を渡る車移動が必要です。",
+              "check": "夜間の食事場所やタクシー手配、細い路地への車両進入可否を確認してください。"
+            },
+            "southPerfumeRiver": {
+              "name": "フォン川南岸",
+              "suitable": "初訪問で川沿いの散策、ホテル・飲食店の多さ、フエ駅への近さを重視する場合に選びやすいエリアです。",
+              "tradeoff": "チャンティエン橋を渡れば王宮や市場へ出やすい一方、週末の歩行者天国エリアは夜遅くまで賑わいます。",
+              "check": "川沿いの通りか飲食店・バーが集まる通りかを確認して選ぶと安心です。"
+            },
+            "dongBaMarket": {
+              "name": "ドンバ市場周辺",
+              "suitable": "市場の活気や北岸のローカルグルメを間近に楽しみたい旅に比較しやすいエリアです。",
+              "tradeoff": "日中は市場と橋のたもとが混雑する一方、大型の近代ホテルは少なく夜は早めに静かになります。",
+              "check": "大通り沿いの防音やタクシー乗降位置、王宮・南岸への移動経路を確認してください。"
+            },
+            "newTown": {
+              "name": "新市街",
+              "suitable": "新しく広めのホテルや静かな街区、空港・ダナン方面幹線道路への出やすさを重視する滞在に向きます。",
+              "tradeoff": "王宮や川沿い中心部から離れるため、観光のたびにタクシー移動を前提にする必要があります。",
+              "check": "王宮やフエ駅までの車移動と、周辺のコンビニ・夕食先を確認してください。"
+            }
+          },
+          "title": "フエの宿泊エリアの選び方",
+          "intro": "フォン川を挟んで北岸に王宮とドンバ市場、南岸にフエ駅・飲食エリア・近代的なホテル群が広がります。郊外の帝廟群は車やタクシーで巡るため、まず北岸と南岸のどちらに泊まるか決めると整理しやすいです。",
+          "suitableLabel": "向いている旅",
+          "tradeoffLabel": "交通面の注意点",
+          "checkLabel": "予約前の確認ポイント",
+          "sourceLabel": "公式参考情報",
+          "checkedLabel": "公式情報の確認日"
+        },
+        "ko": {
+          "areas": {
+            "imperialCity": {
+              "name": "왕궁(황성) 일대",
+              "suitable": "유네스코 세계유산 후에 왕궁을 이른 아침 걸어서 둘러보고 차분한 북안 분위기를 즐기려는 일정에 맞습니다.",
+              "tradeoff": "향강 북안은 남안보다 야간 식당과 호텔이 적으며 후에 기차역 이동 시 강을 건너야 합니다.",
+              "check": "저녁 식사 동선, 택시 호출 편의와 골목길 진입 가능 여부를 확인하세요."
+            },
+            "southPerfumeRiver": {
+              "name": "향강 남안",
+              "suitable": "후에 첫 방문으로 강변 산책로, 현대식 호텔, 식당가와 후에역 접근성을 두루 챙기려는 여행자에게 적합합니다.",
+              "tradeoff": "짱띠엔 다리를 건너 북안 왕궁·시장으로 이동하기 좋지만 주말 보행자 거리 일대는 밤늦게까지 시끌벅적합니다.",
+              "check": "숙소가 강변 대로변인지 주말 유흥·보행자 거리 안쪽인지 미리 확인하세요."
+            },
+            "dongBaMarket": {
+              "name": "동바 시장",
+              "suitable": "아침 재래시장 활기와 북안 현지 먹거리를 가까이서 경험하려는 여행자에게 비교해 볼 만합니다.",
+              "tradeoff": "낮 시간대 시장과 다리 초입 교통이 매우 혼잡하며 현대식 대형 호텔이 적고 밤에는 금방 한산해집니다.",
+              "check": "도로변 방음 여부, 택시 하차 공간과 왕궁·남안 이동 경로를 확인하세요."
+            },
+            "newTown": {
+              "name": "신시가지",
+              "suitable": "비교적 새롭고 넓은 호텔, 조용한 거리와 공항·다낭 방면 간선도로 접근을 선호하는 일정에 어울립니다.",
+              "tradeoff": "왕궁과 강변 핵심 구역에서 떨어져 있어 주요 관광지 이동 시 택시 이용이 필요합니다.",
+              "check": "왕궁·기차역까지의 차량 이동 거리와 인근 저녁 식사·편의점 위치를 확인하세요."
+            }
+          },
+          "title": "후에 숙소 지역 선택 가이드",
+          "intro": "향강(흐엉강)을 기준으로 북안에는 왕궁과 동바 시장, 남안에는 후에 기차역·식당가·현대식 호텔이 모여 있습니다. 교외 왕릉은 차량이나 택시로 둘러보므로 먼저 북안과 남안 중 거점을 정해 보세요.",
+          "suitableLabel": "추천 여행 유형",
+          "tradeoffLabel": "교통 고려사항",
+          "checkLabel": "예약 전 확인 사항",
+          "sourceLabel": "공식 참고 자료",
+          "checkedLabel": "공식 자료 확인일"
+        },
+        "zh-CN": {
+          "areas": {
+            "imperialCity": {
+              "name": "皇城",
+              "suitable": "想一早步行进阮朝皇城（世界遗产）、感受较清幽历史街区的旅人，可比较皇城周边。",
+              "tradeoff": "位处香江北岸，晚间餐饮与咖啡馆密度明显低于南岸，前往顺化火车站需过桥打车。",
+              "check": "确认晚间过桥回房的交通方式，以及雨季低洼路段或巷内出租车进出条件。"
+            },
+            "southPerfumeRiver": {
+              "name": "香江南岸",
+              "suitable": "第一次到顺化、重视香江河滨步道、现代酒店选择与步行觅食的旅人，可先看香江南岸。",
+              "tradeoff": "过长钱桥（Truong Tien Bridge）可达北岸市场与皇城，靠火车站较近，但步行街周边周末晚间较热闹。",
+              "check": "核对旅馆在河岸主路侧还是步行街酒吧区内，重视安静时留意周末夜间音量。"
+            },
+            "dongBaMarket": {
+              "name": "东巴市场",
+              "suitable": "对在地市场、北岸传统小吃与贴近居民日常步调感兴趣的旅人，可比较东巴市场周边。",
+              "tradeoff": "紧邻北岸桥头与市场动线，白天人车非常繁忙，但现代大型酒店少且夜间街区迅速转静。",
+              "check": "核对房间临街隔音、巷口叫车空间，以及步行前往皇城或过桥至南岸的动线。"
+            },
+            "newTown": {
+              "name": "新城区",
+              "suitable": "偏好较新颖宽敞酒店、安静街廓或与机场／往岘港方向主干道衔接的旅人，可看新城区。",
+              "tradeoff": "位处南岸较外围或新开发街区，住宿空间通常较新，但步行至皇城与河岸距离较远，多需打车。",
+              "check": "确认前往皇城、火车站与餐饮街的车程，以及酒店周边晚间便利店与餐饮选择。"
+            }
+          },
+          "title": "顺化住宿区怎么选",
+          "intro": "香江把顺化分为北岸（皇城与东巴市场）与南岸（火车站、餐饮步行街与现代酒店群）。郊区皇陵多靠包车或打车串联，先决定住古迹北岸还是机能南岸。",
+          "suitableLabel": "适合情境",
+          "tradeoffLabel": "交通取舍",
+          "checkLabel": "入住前检查",
+          "sourceLabel": "官方参考",
+          "checkedLabel": "官方资料核对日期"
+        }
+      }
     }
   }
 }

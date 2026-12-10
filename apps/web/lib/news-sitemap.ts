@@ -1,5 +1,5 @@
 import { locales, type Locale } from "@/i18n/routing";
-import { NEWS_TOPICS, guideHref, type GuideSummary } from "@/lib/guides";
+import { NEWS_PRIMARY_LOCALE, NEWS_TOPICS, guideHref, isIndexableGuideLocale, type GuideSummary } from "@/lib/guides";
 import { getGuideList } from "@/lib/guides.server";
 import { localeUrl } from "@/lib/seo";
 
@@ -75,16 +75,16 @@ export function renderNewsSitemapXml(entries: readonly NewsSitemapEntry[]): stri
 export async function loadRecentNewsSitemap(
   nowMs: number = Date.now(),
 ): Promise<{ available: boolean; entries: NewsSitemapEntry[] }> {
-  const tasks = locales.flatMap((locale) => [
+  const tasks = [
     ...NEWS_TOPICS.map(async (topic) => ({
-      locale,
-      result: await getGuideList(locale, { section: "life", topic, sort: "latest" }, PER_TOPIC_LIMIT),
+      locale: NEWS_PRIMARY_LOCALE,
+      result: await getGuideList(NEWS_PRIMARY_LOCALE, { section: "life", topic, sort: "latest" }, PER_TOPIC_LIMIT),
     })),
-    (async () => ({
+    ...locales.map(async (locale) => ({
       locale,
       result: await getGuideList(locale, { kind: "intel", sort: "latest" }, INTEL_LIMIT),
-    }))(),
-  ]);
+    })),
+  ];
 
   const responses = await Promise.all(tasks);
   if (responses.some(({ result }) => !result.available)) {
@@ -97,6 +97,7 @@ export async function loadRecentNewsSitemap(
   for (const { locale, result } of responses) {
     for (const article of result.articles) {
       if (!isTimelyNewsItem(article)) continue;
+      if (!isIndexableGuideLocale(article.kind, locale, article.news_date)) continue;
       const parsed = parseIsoTimestamp(article.published_at);
       if (!parsed) continue;
       const ageMs = nowMs - parsed.ms;
