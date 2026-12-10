@@ -158,20 +158,56 @@ describe("DestinationGuide", () => {
     extensionIds: [],
     areas: ["難波／心齋橋", "梅田", "京都站", "四條河原町"],
   };
-  const taipei: DestinationSummary = {
-    ...tokyo,
-    id: "taipei",
-    city: "台北",
-    localName: "臺北",
-    englishName: "Taipei",
-    country: "台灣",
-    countryCode: "TW",
-    extensionIds: [],
-    areas: ["台北車站", "西門町", "信義區", "中山"],
-    timezone: "Asia/Taipei",
-    currency: "TWD",
+  const cityFixture = (
+    id: string,
+    city: string,
+    areas: string[],
+    overrides: Partial<DestinationSummary> = {},
+  ): DestinationSummary => ({
+    ...tokyo, id, city, localName: city, englishName: id, extensionIds: [], areas, ...overrides,
+  });
+  const taipei = cityFixture("taipei", "台北", ["台北車站", "西門町", "信義區", "中山"], {
+    localName: "臺北", englishName: "Taipei", country: "台灣", countryCode: "TW", timezone: "Asia/Taipei", currency: "TWD",
+  });
+  const taichung = cityFixture("taichung", "台中", ["中區", "西區", "草悟道", "逢甲"], {
+    localName: "臺中", englishName: "Taichung", country: "台灣", countryCode: "TW", timezone: "Asia/Taipei", currency: "TWD",
+  });
+  const kaohsiung = cityFixture("kaohsiung", "高雄", ["鹽埕", "前金", "左營", "三多商圈"], {
+    englishName: "Kaohsiung", country: "台灣", countryCode: "TW", timezone: "Asia/Taipei", currency: "TWD",
+  });
+  const tainan = cityFixture("tainan", "台南", ["中西區", "安平", "孔廟", "海安路"], {
+    localName: "臺南", englishName: "Tainan", country: "台灣", countryCode: "TW", timezone: "Asia/Taipei", currency: "TWD",
+  });
+  const kanazawa = cityFixture("kanazawa", "金澤", ["金澤站", "近江町", "香林坊", "東茶屋街"], { localName: "金沢", englishName: "Kanazawa" });
+  const hiroshima = cityFixture("hiroshima", "廣島", ["紙屋町", "八丁堀", "廣島站", "和平公園"], { localName: "広島", englishName: "Hiroshima" });
+  const yokohamaWithAreas = cityFixture("yokohama", "橫濱", ["港未來", "關內／馬車道", "中華街／元町", "橫濱站"], {
+    localName: "横浜", englishName: "Yokohama", role: "extension", parentDestinationId: "tokyo",
+  });
+  const kamakura = cityFixture("kamakura", "鎌倉", ["鎌倉站／小町通", "長谷", "北鎌倉", "由比濱"], {
+    englishName: "Kamakura", role: "extension", parentDestinationId: "tokyo",
+  });
+  const gyeongju = cityFixture("gyeongju", "慶州", ["皇理團路", "大陵苑", "普門湖", "佛國寺"], {
+    localName: "경주", englishName: "Gyeongju", country: "韓國", countryCode: "KR", timezone: "Asia/Seoul", currency: "KRW",
+  });
+  const jeonju = cityFixture("jeonju", "全州", ["韓屋村", "南部市場", "客理團路", "完山公園"], {
+    localName: "전주", englishName: "Jeonju", country: "韓國", countryCode: "KR", timezone: "Asia/Seoul", currency: "KRW",
+  });
+  const chiangRai = cityFixture("chiang-rai", "清萊", ["鐘樓", "夜市", "河畔", "舊城"], {
+    localName: "เชียงราย", englishName: "Chiang Rai", country: "泰國", countryCode: "TH", timezone: "Asia/Bangkok", currency: "THB",
+  });
+  const daLat = cityFixture("da-lat", "大叻", ["大叻市場", "春香湖", "第三坊", "舊法國區"], {
+    localName: "Đà Lạt", englishName: "Da Lat", country: "越南", countryCode: "VN", timezone: "Asia/Ho_Chi_Minh", currency: "VND",
+  });
+  const hue = cityFixture("hue", "順化", ["皇城", "香江南岸", "東巴市場", "新城區"], {
+    localName: "Huế", englishName: "Hue", country: "越南", countryCode: "VN", timezone: "Asia/Ho_Chi_Minh", currency: "VND",
+  });
+  const nagoya = cityFixture("nagoya", "名古屋", ["名古屋站", "榮", "伏見", "金山"], { englishName: "Nagoya" });
+  const cities = {
+    tokyo, seoul, "osaka-kyoto": osakaKyoto, taipei,
+    taichung, kaohsiung, tainan, kanazawa, hiroshima,
+    yokohama: yokohamaWithAreas, kamakura, gyeongju, jeonju,
+    "chiang-rai": chiangRai, "da-lat": daLat, hue,
   };
-  const cities = { tokyo, seoul, "osaka-kyoto": osakaKyoto, taipei };
   it.each(decisionDestinationIds.flatMap((id) => locales.map((locale) => [id, locale] as const)))(
     "renders four complete, sourced %s decision cards in %s", (id, locale) => {
     const decisions = destinationDecisions(locale, id)!;
@@ -202,6 +238,18 @@ describe("DestinationGuide", () => {
     ["seoul", seoul],
     ["osaka-kyoto", osakaKyoto],
     ["taipei", taipei],
+    ["taichung", taichung],
+    ["kaohsiung", kaohsiung],
+    ["tainan", tainan],
+    ["kanazawa", kanazawa],
+    ["hiroshima", hiroshima],
+    ["yokohama", yokohamaWithAreas],
+    ["kamakura", kamakura],
+    ["gyeongju", gyeongju],
+    ["jeonju", jeonju],
+    ["chiang-rai", chiangRai],
+    ["da-lat", daLat],
+    ["hue", hue],
   ] as const)("shows %s comparisons in place of its catalog area names", (id, city) => {
     draw({ destination: city });
     const decisions = destinationDecisions("zh-TW", id)!;
@@ -214,10 +262,10 @@ describe("DestinationGuide", () => {
   });
 
   it("preserves the catalog area list for other destinations without Tokyo comparisons", () => {
-    draw({ destination: yokohama });
+    draw({ destination: nagoya });
     const areas = screen.getByText(copy.areasTitle).parentElement as HTMLElement;
-    expect(within(areas).getAllByRole("listitem").map((item) => item.textContent)).toEqual(yokohama.areas);
-    expect(destinationDecisions("zh-TW", "yokohama")).toBeNull();
+    expect(within(areas).getAllByRole("listitem").map((item) => item.textContent)).toEqual(nagoya.areas);
+    expect(destinationDecisions("zh-TW", "nagoya")).toBeNull();
     expect(screen.queryByRole("region", { name: destinationDecisions("zh-TW", "tokyo")!.title })).toBeNull();
     expect(screen.queryByRole("link", { name: /GO TOKYO/ })).toBeNull();
   });

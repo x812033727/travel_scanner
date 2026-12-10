@@ -100,6 +100,36 @@ describe("news-sitemap", () => {
     expect(response.headers.get("Retry-After")).toBe("600");
   });
 
+  it("excludes non-primary-locale dated lifestyle news while keeping zh-TW news and all-locale intel", async () => {
+    const enNews = makeArticle({
+      slug: "en-translated-news-20261113",
+      title: "Translated AI news",
+      published_at: "2026-11-13T06:00:00Z",
+    });
+    const zhTwNews = makeArticle({
+      slug: "zh-tw-primary-news-20261113",
+      title: "繁中主語系 AI 新聞",
+      published_at: "2026-11-13T06:00:00Z",
+    });
+
+    mockGetGuideList.mockImplementation(
+      async (locale: string, filters: { topic?: string }) => {
+        if (locale === "zh-TW" && filters.topic === "ai-news") {
+          return { articles: [zhTwNews], next_cursor: null, available: true };
+        }
+        if (locale === "en" && filters.topic === "ai-news") {
+          return { articles: [enNews], next_cursor: null, available: true };
+        }
+        return { articles: [], next_cursor: null, available: true };
+      },
+    );
+
+    const { available, entries } = await loadRecentNewsSitemap(NOW_MS);
+    expect(available).toBe(true);
+    expect(entries).toHaveLength(1);
+    expect(entries[0].url).toContain("/zh-TW/life/zh-tw-primary-news-20261113");
+  });
+
   it("serves valid empty XML when no stories were published in the last 48 hours", async () => {
     const response = await GET();
     const text = await response.text();

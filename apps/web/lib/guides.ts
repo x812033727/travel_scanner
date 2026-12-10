@@ -90,6 +90,20 @@ export const LIFE_NEWS_TOPIC = "ai-news";
  */
 export const NEWS_TOPICS: readonly string[] = [LIFE_NEWS_TOPIC, "crypto", "tech-news"];
 
+/** Dated lifestyle news is indexed only in zh-TW; other locales stay HTTP 200 readable with
+ *  `noindex, follow` so translated daily news does not dilute site-wide quality signals.
+ *  Evergreen lifestyle guides (`news_date === null`) and all travel guides remain indexable
+ *  in every published locale. */
+export const NEWS_PRIMARY_LOCALE: Locale = "zh-TW";
+
+export function isIndexableGuideLocale(
+  kind: GuideKind,
+  locale: Locale,
+  newsDate?: string | null,
+): boolean {
+  return !(kind === "life" && Boolean(newsDate) && locale !== NEWS_PRIMARY_LOCALE);
+}
+
 export function isNewsTopic(section: GuideSection, topic: string): boolean {
   return section === "life" && NEWS_TOPICS.includes(topic);
 }

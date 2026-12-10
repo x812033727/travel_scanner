@@ -242,3 +242,67 @@ async def test_page_limit_is_validated(database, limit) -> None:
     async with guides.client(guides.make_app(database)) as api:
         response = await api.get("/guides/sitemap", params={"limit": limit})
         assert response.status_code == 422
+
+
+async def test_dated_life_news_indexes_only_in_primary_locale(database) -> None:
+    from datetime import date
+
+    async with database() as session:
+        dated_news = GuideArticle(
+            slug="ai-news-primary-only-20261210",
+            kind="life",
+            news_date=date(2026, 12, 10),
+        )
+        evergreen_life = GuideArticle(
+            slug="evergreen-ai-guide",
+            kind="life",
+            news_date=None,
+        )
+        session.add_all([dated_news, evergreen_life])
+        await session.flush()
+        for article in (dated_news, evergreen_life):
+            for locale in ("zh-TW", "en", "ja", "ko", "zh-CN"):
+                stamp = datetime(2026, 12, 10, tzinfo=UTC)
+                row = GuideArticleLocale(
+                    article_id=article.id,
+                    locale=locale,
+                    draft_json=guides.document(),
+                    published_version=1,
+                    published_at=stamp,
+                )
+                session.add(row)
+                await session.flush()
+                session.add(
+                    GuideArticleRevision(
+                        article_locale_id=row.id,
+                        version=1,
+                        action="published",
+                        document_json=guides.document(),
+                        created_at=stamp + timedelta(seconds=1),
+                    )
+                )
+        await session.commit()
+
+    async with guides.client(guides.make_app(database)) as api:
+        sitemap = await api.get("/guides/sitemap", params={"section": "life"})
+        assert sitemap.status_code == 200
+        entries = sitemap.json()["entries"]
+        news_rows = [row for row in entries if row["slug"] == "ai-news-primary-only-20261210"]
+        assert [(row["locale"], row["locales"]) for row in news_rows] == [("zh-TW", ["zh-TW"])]
+        evergreen_rows = [row for row in entries if row["slug"] == "evergreen-ai-guide"]
+        assert sorted(row["locale"] for row in evergreen_rows) == [
+            "en",
+            "ja",
+            "ko",
+            "zh-CN",
+            "zh-TW",
+        ]
+
+        summary = await api.get("/guides/sitemap/summary")
+        assert summary.status_code == 200
+        counts = {
+            (row["kind"], row["locale"]): row["count"] for row in summary.json()["counts"]
+        }
+        assert counts[("life", "zh-TW")] == 2
+        for secondary in ("en", "ja", "ko", "zh-CN"):
+            assert counts[("life", secondary)] == 1
