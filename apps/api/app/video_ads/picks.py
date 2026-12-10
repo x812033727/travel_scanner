@@ -116,7 +116,7 @@ async def fetch_channel_picks(
 
             if uploads_playlist:
                 try:
-                    video_ids = await yt.list_playlist_video_ids(uploads_playlist, max_results=35)
+                    video_ids = await yt.list_playlist_video_ids(uploads_playlist, max_results=200)
                     raw_videos = await yt.list_videos(video_ids)
                 except AdsUpstreamError as error:
                     summaries.append(
@@ -188,13 +188,9 @@ async def fetch_channel_picks(
                 comments = _int_or_zero(v_stats.get("commentCount"))
                 m = metrics_by_video.get(vid, {})
                 avg_pct = (
-                    float(m["averageViewPercentage"])
-                    if "averageViewPercentage" in m
-                    else None
+                    float(m["averageViewPercentage"]) if "averageViewPercentage" in m else None
                 )
-                subs_gained = (
-                    int(m["subscribersGained"]) if "subscribersGained" in m else None
-                )
+                subs_gained = int(m["subscribersGained"]) if "subscribersGained" in m else None
                 picks.append(
                     AdsChannelPickItem(
                         channel_id=ch_id,
@@ -203,9 +199,7 @@ async def fetch_channel_picks(
                         title=str(v_snippet.get("title") or vid),
                         published_at=published_at,
                         age_hours=age_hours,
-                        duration_seconds=parse_iso_duration(
-                            str(v_details.get("duration") or "")
-                        ),
+                        duration_seconds=parse_iso_duration(str(v_details.get("duration") or "")),
                         views=views,
                         likes=likes,
                         comments=comments,
@@ -216,9 +210,7 @@ async def fetch_channel_picks(
                             else None
                         ),
                         average_view_duration_seconds=(
-                            float(m["averageViewDuration"])
-                            if "averageViewDuration" in m
-                            else None
+                            float(m["averageViewDuration"]) if "averageViewDuration" in m else None
                         ),
                         average_view_percentage=avg_pct,
                         subscribers_gained=subs_gained,
