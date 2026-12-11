@@ -1,13 +1,13 @@
 ---
 id: 2026-12-11-news-automation-writes-a-few-deep
 title: News automation writes a few deep stories a day and marks the rest as briefs
-status: in-progress
+status: done
 priority: P1
 area: api
 owner: claude-fable-5-2-news-depth
 claimed_at: 2026-12-11T00:02:28Z
 created_at: 2026-12-11T00:00:46Z
-completed_at:
+completed_at: 2026-12-11T00:29:40Z
 branch: claude/ai-tech-news-content-a8d027
 depends_on: []
 scope:
