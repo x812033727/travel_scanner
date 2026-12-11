@@ -1,11 +1,11 @@
 ---
 id: 2026-12-11-tai-nainai-next-production
 title: 恁祖媽今年18：照雲端定稿重產第9-60集 shots-en/video.json，第1-8集精修重拍與第9集換聲試做
-status: open
+status: in-progress
 priority: P2
 area: docs
-owner:
-claimed_at:
+owner: claude-opus-5-5
+claimed_at: 2026-12-11T11:22:58Z
 created_at: 2026-12-11T11:15:38Z
 completed_at:
 branch:
