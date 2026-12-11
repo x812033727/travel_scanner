@@ -48,10 +48,18 @@ export type SummaryBlock = { type: "summary"; items: string[] };
 export type FaqItem = { question: string; answer: string };
 /** Questions readers ask, each with its answer; one per article. */
 export type FaqBlock = { type: "faq"; items: FaqItem[] };
+/** One step of a procedure. It opens a run: the image, code and paragraph blocks after it,
+ *  up to the next step or heading, belong to it. Numbered on the page, never in the data. */
+export type StepBlock = { type: "step"; title: string; text?: string };
+export type ProsConsBlock = { type: "pros_cons"; title?: string; pros: string[]; cons: string[] };
+/** A YouTube video by id; the player loads only when the reader presses play. */
+export type VideoBlock = { type: "video"; video_id: string; title: string; caption?: string; published?: string | null };
+const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 export const SUMMARY_ITEMS = { min: 2, max: 5 } as const;
 export const FAQ_ITEMS = { min: 2, max: 10 } as const;
 export type RichContentBlock =
-  | ContentBlock | ImageBlock | TableBlock | CalloutBlock | RichParagraphBlock | CodeBlock | SummaryBlock | FaqBlock;
+  | ContentBlock | ImageBlock | TableBlock | CalloutBlock | RichParagraphBlock | CodeBlock | SummaryBlock | FaqBlock
+  | StepBlock | ProsConsBlock | VideoBlock;
 
 export function isInlineNode(value: unknown): value is InlineNode {
   if (!value || typeof value !== "object") return false;
@@ -135,10 +143,25 @@ export function isContentBlockList(value: unknown): value is ContentBlock[] {
   return Array.isArray(value) && value.every(isContentBlock);
 }
 
+function isTextList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.length > 0
+    && value.every((item) => typeof item === "string" && item.trim().length > 0);
+}
+
 export function isRichContentBlock(block: unknown): block is RichContentBlock {
-  if (isContentBlock(block)) return true;
   if (!block || typeof block !== "object") return false;
   const entry = block as Record<string, unknown>;
+  // Before the plain blocks: a step also has a `text`, and must not be read as one of them.
+  if (entry.type === "step") {
+    return typeof entry.title === "string" && entry.title.trim().length > 0 && isOptionalText(entry.text);
+  }
+  if (entry.type === "pros_cons") return isOptionalText(entry.title) && isTextList(entry.pros) && isTextList(entry.cons);
+  if (entry.type === "video") {
+    return typeof entry.video_id === "string" && YOUTUBE_ID.test(entry.video_id)
+      && typeof entry.title === "string" && entry.title.trim().length > 0 && isOptionalText(entry.caption)
+      && (entry.published === undefined || entry.published === null || typeof entry.published === "string");
+  }
+  if (isContentBlock(block)) return true;
   if (entry.type === "rich_paragraph") return Array.isArray(entry.inlines) && entry.inlines.length > 0 && entry.inlines.every(isInlineNode);
   if (entry.type === "code") return typeof entry.code === "string" && typeof entry.label === "string"
     && codeLanguages.includes(entry.language as CodeBlock["language"]);

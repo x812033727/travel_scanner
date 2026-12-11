@@ -330,9 +330,7 @@ class SummaryBlock(StrictModel):
     support is worse than one without."""
 
     type: Literal["summary"]
-    items: list[Annotated[NonemptyText, Field(max_length=300)]] = Field(
-        min_length=2, max_length=5
-    )
+    items: list[Annotated[NonemptyText, Field(max_length=300)]] = Field(min_length=2, max_length=5)
 
 
 class FaqItem(StrictModel):
@@ -349,6 +347,53 @@ class FaqBlock(StrictModel):
     items: list[FaqItem] = Field(min_length=2, max_length=10)
 
 
+class StepBlock(StrictModel):
+    """One step of a procedure: what to do, in a line, and optionally why or what to expect.
+
+    A step opens a run, it does not contain it: the screenshot, the command and any further
+    explanation are the ordinary image, code and paragraph blocks that follow, up to the next
+    step or heading. That way a step's picture is checked, stored and credited like any other.
+    Steps are numbered on the page, from one after each heading, so the document never
+    carries a number that an edit could leave out of order.
+    """
+
+    type: Literal["step"]
+    title: NonemptyText = Field(max_length=120)
+    text: PlainText = Field(default="", max_length=2000)
+
+
+class ProsConsBlock(StrictModel):
+    """What speaks for and against one thing, side by side. Each line is a finding the
+    article supports, not a slogan."""
+
+    type: Literal["pros_cons"]
+    title: PlainText = Field(default="", max_length=120)
+    pros: list[Annotated[NonemptyText, Field(max_length=300)]] = Field(min_length=1, max_length=8)
+    cons: list[Annotated[NonemptyText, Field(max_length=300)]] = Field(min_length=1, max_length=8)
+
+
+YOUTUBE_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{11}$")
+
+
+def youtube_id(value: str) -> str:
+    if not YOUTUBE_ID_PATTERN.match(value):
+        raise ValueError("video_id must be an 11-character YouTube video id, not a URL")
+    return value
+
+
+class VideoBlock(StrictModel):
+    """A YouTube video in the article body, by id. The page draws a poster and loads the
+    player only when the reader presses play, so an article with a video costs nothing more
+    to open."""
+
+    type: Literal["video"]
+    video_id: Annotated[str, AfterValidator(youtube_id)]
+    title: NonemptyText = Field(max_length=200)
+    caption: PlainText = Field(default="", max_length=300)
+    # When the video went up, for the page's VideoObject data; without it none is written.
+    published: date | None = None
+
+
 GuideBlock = Annotated[
     HeadingBlock
     | ParagraphBlock
@@ -362,7 +407,10 @@ GuideBlock = Annotated[
     | RichParagraphBlock
     | CodeBlock
     | SummaryBlock
-    | FaqBlock,
+    | FaqBlock
+    | StepBlock
+    | ProsConsBlock
+    | VideoBlock,
     Field(discriminator="type"),
 ]
 
