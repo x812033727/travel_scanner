@@ -60,6 +60,7 @@ npm run ws -- done <id>                                     # 整件做完：移
 | VPS、雲端 session | rclone remote `aiworkspace:` | `root_folder_id` 是 `AI/工作區` 的資料夾 ID，範例在 `ops/video/rclone-videos.conf.example` |
 | 其他 | `WORKSPACE_DRIVE_TARGET` 指定路徑或 remote | `--dest` 也可以 |
 
+第一次在 VPS 或雲端環境設定 `aiworkspace`：照 `.agents/skills/workspace-handoff/references/setup.md` 做（站主電腦授權一次、VPS 放設定檔、雲端環境加六個環境變數）。
 不要用 `videobackup:工作區`：`videobackup` 被鎖在 `AI/備份`，那是另一個資料夾。
 `WORKSPACE_AGENT`、`WORKSPACE_ENV` 可以覆寫自動判斷的 AI 與環境名稱，`npm run ws -- status` 看判斷結果。
 
