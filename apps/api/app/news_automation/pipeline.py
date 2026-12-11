@@ -56,8 +56,10 @@ from app.news_automation.policy import (
     trusted_alone_sites,
     with_crypto_disclaimer,
 )
-from app.news_automation.schemas import LocaleReviewResult, Vertical
+from app.news_automation.related import gather_related
+from app.news_automation.schemas import EditorialDraft, LocaleReviewResult, Vertical
 from app.news_automation.service import audit, settings_row
+from app.news_automation.tiering import Tier, choose_tier, daily_allowance, draft_shortfalls
 from app.problems import AppError
 from app.site_pages.schemas import LinkBlock
 
@@ -94,6 +96,9 @@ MAX_AUTOMATIC_RECOVERIES = 2
 # off when its job ran, or the enqueue after the scan failed.
 ORPHAN_AFTER = timedelta(hours=2)
 TOPIC_BY_VERTICAL = {"ai": "ai-news", "tech": "tech-news", "crypto": "crypto"}
+# Runs that record how a story's tier was decided and a draft rewritten for depth.
+TIER_STAGE = "tier"
+DEPTH_REWRITE_STAGE = "draft-depth"
 TARGET_LOCALES: tuple[Locale, ...] = ("zh-CN", "en", "ja", "ko")
 TOPIC_LINK_TEXT: dict[Locale, str] = {
     "zh-TW": "查看同分類最新消息",
@@ -588,6 +593,8 @@ async def process_candidate(
                 .order_by(NewsEvidence.is_first_party.desc(), NewsEvidence.retrieved_at)
             )
         )
+        if candidate.tier is None and _first_run(candidate):
+            evidence = await _decide_tier(session, settings, candidate, evidence, runs)
         usable = [row for row in evidence if row.role == "evidence"]
         candidate.evidence_hash = evidence_fingerprint(
             [{"url": row.url, "content_hash": row.content_hash} for row in evidence]
@@ -779,22 +786,64 @@ async def process_candidate(
                     # No directions for this evidence stand behind the marker: an ordinary
                     # draft, and the row stops saying the judge steered it.
                     candidate.error_code = None
-            await runs.start(
-                "draft", provider=settings.writer_provider, model=settings.writer_model
+            # Which verdict steered this draft, for whoever reads the run afterwards.
+            steered: dict[str, Any] = (
+                {} if directions is None else {"judge_notes": str(directions.id)}
             )
-            steered: dict[str, Any] = {}
-            if directions is None:
-                draft, usage, model = await ai.draft_article(
-                    environment, settings, candidate, evidence
+            tier = cast(Tier, candidate.tier or "brief")
+            notes: list[str] | None = None if directions is None else directions.reasons_json
+            first: EditorialDraft | None = None
+            shortfalls: list[str] = []
+            # A draft that falls short of its tier is written once more with what it lacks
+            # (tiering.draft_shortfalls). The second draft stands whatever its length.
+            for attempt in range(2):
+                await runs.start(
+                    "draft" if attempt == 0 else DEPTH_REWRITE_STAGE,
+                    provider=settings.writer_provider,
+                    model=settings.writer_model,
                 )
-            else:
-                draft, usage, model = await ai.draft_article(
-                    environment, settings, candidate, evidence, notes=directions.reasons_json
+                if notes is None:
+                    draft, usage, model = await ai.draft_article(
+                        environment, settings, candidate, evidence
+                    )
+                else:
+                    draft, usage, model = await ai.draft_article(
+                        environment, settings, candidate, evidence, notes=notes
+                    )
+                if first is not None and not draft.eligible:
+                    # The first draft was a story; asking for more of it does not make it
+                    # stop being one. Keep the first and its shortfalls.
+                    await runs.finish(
+                        usage=usage, model=model, metadata={"slug": first.slug, "kept": "first"}
+                    )
+                    draft = first
+                    break
+                # The owner's switch for deep stories also turns on the length floors; with
+                # it off a draft is taken as written, as before 2026-12-11.
+                shortfalls = (
+                    draft_shortfalls(draft.document, tier, sites=evidence_site_count(usable))
+                    if draft.eligible and settings.deep_enabled
+                    else []
                 )
-                # Which verdict steered this draft, for whoever reads the run afterwards.
-                steered = {"judge_notes": str(directions.id)}
-            # Stage two builds the article under this address after the owner confirms.
-            await runs.finish(usage=usage, model=model, metadata={"slug": draft.slug, **steered})
+                # Stage two builds the article under this address after the owner confirms.
+                await runs.finish(
+                    usage=usage,
+                    model=model,
+                    metadata={
+                        "slug": draft.slug,
+                        **({"tier": tier} if settings.deep_enabled else {}),
+                        **steered,
+                        **({"shortfalls": shortfalls} if shortfalls else {}),
+                    },
+                )
+                if not shortfalls or attempt == 1:
+                    break
+                first = draft
+                notes = [*(notes or []), *shortfalls]
+            if shortfalls and tier == "deep":
+                # Not enough in the evidence for a long story: it is published as the brief
+                # it turned out to be, and gives its place in the day's allowance back.
+                candidate.tier = "brief"
             if not draft.eligible:
                 if directions is not None:
                     # The judge asked for this rewrite and the writer now says there is no
@@ -1022,6 +1071,54 @@ async def process_candidate(
         if paused:
             return "paused"
         raise
+
+
+def _first_run(candidate: NewsCandidate) -> bool:
+    """Nothing has been written for this candidate yet, so its tier is still open."""
+    return (
+        candidate.guide_article_id is None
+        and not candidate.draft_bundle_json
+        and candidate.error_code not in REVERIFY_MARKERS
+        and candidate.error_code != RESUME_MARKER
+    )
+
+
+async def _decide_tier(
+    session: AsyncSession,
+    settings: NewsAutomationSettings,
+    candidate: NewsCandidate,
+    evidence: list[NewsEvidence],
+    runs: _Runs,
+) -> list[NewsEvidence]:
+    """Decide deep or brief once, and return the evidence the story is written from.
+
+    Other websites' reports of the same story are copied onto the candidate first
+    (related.gather_related), because two websites are what a deep story needs. A story
+    that stays a brief gives the copies back: it is written, and revalidated at
+    publication, from its own evidence exactly as before.
+    """
+    if daily_allowance(settings, candidate.vertical) <= 0:
+        candidate.tier = "brief"
+        await session.commit()
+        return evidence
+    await runs.start(TIER_STAGE, provider=None, model=None)
+    added = await gather_related(session, candidate, evidence)
+    tier, reasons = await choose_tier(session, settings, candidate, [*evidence, *added])
+    candidate.tier = tier
+    if tier == "deep" and (
+        ai.draft_input_tokens(candidate, [*evidence, *added]) > ai.STAGE_MAX_INPUT_TOKENS
+    ):
+        # Evidence is never cut to fit, so the long story is the one that gives way.
+        tier, reasons = "brief", ["input_too_large"]
+        candidate.tier = tier
+    if tier == "brief":
+        for row in added:
+            await session.delete(row)
+        added = []
+    await runs.finish(
+        metadata={"tier": tier, "reasons": reasons, "related": [row.url for row in added]}
+    )
+    return [*evidence, *added]
 
 
 async def _drafted_slug(session: AsyncSession, candidate: NewsCandidate) -> str:
