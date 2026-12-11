@@ -649,6 +649,8 @@ export function readingMinutes(document: GuideDocument): number {
     if (block.type === "rich_paragraph") parts.push(...block.inlines.map(node => node.text));
     if (block.type === "summary") parts.push(...block.items);
     if (block.type === "faq") parts.push(...block.items.flatMap((item) => [item.question, item.answer]));
+    if (block.type === "step") parts.push(block.title, block.text ?? "");
+    if (block.type === "pros_cons") parts.push(block.title ?? "", ...block.pros, ...block.cons);
   }
   const text = parts.join(" ");
   const characters = (text.match(CJK) ?? []).length;

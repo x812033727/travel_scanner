@@ -36,7 +36,7 @@ export function projectGeminiArticleContent(state: GuideArticleState, catalogue:
     if (block.type === "list") return { ...block, items: block.items.map(cleanText) };
     if (block.type === "table") return { ...block, header: block.header.map(cleanText), rows: block.rows.map(row => row.map(cleanText)), ...(block.caption ? { caption: cleanText(block.caption) } : {}) };
     if (block.type === "code") return { ...block, code: cleanText(block.code), label: cleanText(block.label) };
-    if ("text" in block) return { ...block, text: cleanText(block.text) };
+    if ("text" in block && typeof block.text === "string") return { ...block, text: cleanText(block.text) };
     return block;
   });
   const document: PublishedGuide = { ...state.document, title: cleanText(state.document.title), description: cleanText(state.document.description), blocks,

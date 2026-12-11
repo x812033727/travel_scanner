@@ -33,6 +33,9 @@ _PROSE_FIELDS = {
     "partner_link": ("label", "note"),
     "offer": ("heading",),
     "code": ("label",),
+    "step": ("title", "text"),
+    "pros_cons": ("title", "pros", "cons"),
+    "video": ("title", "caption"),
 }
 
 

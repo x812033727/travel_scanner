@@ -64,9 +64,12 @@ from app.guides.schemas import (
     Kind,
     LinkInline,
     PartnerLinkBlock,
+    ProsConsBlock,
     RichParagraphBlock,
+    StepBlock,
     SummaryBlock,
     TableBlock,
+    VideoBlock,
     section_of,
 )
 from app.guides.taxonomy import (
@@ -89,8 +92,10 @@ PHOTO_MAX_BYTES = 150_000
 IMAGE_HARD_CAP = 300_000
 MIN_LEVEL_2_HEADINGS = 3
 #: Warn outside this: a stub or a monster. The guideline is 1,800–3,000 CJK characters, but
-#: the reviewed travel articles run to 4,000 and an English translation to 8,000.
-TEXT_RANGE = (1_500, 6_000)
+#: the reviewed travel articles run to 4,000 and an English translation to 8,000. The ceiling
+#: was 6,000 until 2026-12, when the owner asked for hands-on comparisons of 8,000 characters
+#: and more; it now marks only what could not fit the 120,000-character document limit.
+TEXT_RANGE = (1_500, 40_000)
 INTEL_TEXT_RANGE = (700, 3_000)
 #: ``GuideDocument`` refuses 120,000; warn well before an editor's next paragraph trips it.
 DOCUMENT_JSON_LIMIT = 110_000
@@ -198,6 +203,12 @@ def _document_text(document: GuideDocument) -> str:
         elif isinstance(block, FaqBlock):
             parts.extend(item.question for item in block.items)
             parts.extend(item.answer for item in block.items)
+        elif isinstance(block, StepBlock):
+            parts.extend((block.title, block.text))
+        elif isinstance(block, ProsConsBlock):
+            parts.extend((block.title, *block.pros, *block.cons))
+        elif isinstance(block, VideoBlock):
+            parts.extend((block.title, block.caption))
     return "\n".join(part for part in parts if part)
 
 
@@ -233,6 +244,10 @@ def _body_parts(document: GuideDocument) -> list[str]:
             parts.extend(block.items)
         elif isinstance(block, FaqBlock):
             parts.extend(f"{item.question}{item.answer}" for item in block.items)
+        elif isinstance(block, StepBlock):
+            parts.extend((block.title, block.text))
+        elif isinstance(block, ProsConsBlock):
+            parts.extend((*block.pros, *block.cons))
     return parts
 
 

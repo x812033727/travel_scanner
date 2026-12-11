@@ -10,7 +10,7 @@ from typing import Any, Protocol
 from urllib.parse import urlsplit
 
 from app.guides.pack_ingest import lint_document
-from app.guides.schemas import CalloutBlock, FaqBlock, GuideDocument, SummaryBlock
+from app.guides.schemas import CalloutBlock, FaqBlock, GuideDocument, SummaryBlock, VideoBlock
 from app.news_automation.schemas import GateView, Vertical
 from app.site_pages.schemas import LinkBlock
 
@@ -546,6 +546,9 @@ _PROSE_FIELDS = {
     "partner_link": ("label", "note"),
     "offer": ("heading",),
     "code": ("label",),
+    "step": ("title", "text"),
+    "pros_cons": ("title", "pros", "cons"),
+    "video": ("title", "caption"),
 }
 
 
@@ -638,6 +641,10 @@ def hard_policy_problems(
         problems.append("news_summary: a summary block is required")
     if not any(isinstance(block, FaqBlock) for block in document.blocks):
         problems.append("news_faq: an FAQ block is required")
+    # The writer's reply schema is the article's, so it can name a video; it cannot know one.
+    # A video reaches a story only from an editor, after the story exists.
+    if any(isinstance(block, VideoBlock) for block in document.blocks):
+        problems.append("news_video: an automated story cannot embed a video")
     # The owner retired the fixed editorial-process figure. ensure_assets now supplies
     # hero/social artwork only; requiring that removed figure blocks every publication.
     topic = {"ai": "ai-news", "tech": "tech-news", "crypto": "crypto"}[vertical]

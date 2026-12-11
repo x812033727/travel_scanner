@@ -38,7 +38,7 @@ import * as guidesServer from "@/lib/guides.server";
 import { getGuideTopics, getGuideArticle, getGuideList, getGuideSeries } from "@/lib/guides.server";
 import { ARTICLE_OG_HEIGHT, ARTICLE_OG_WIDTH, articleOgImagePath } from "@/lib/article-og";
 import { DISCOVER_ROBOTS, localeUrl } from "@/lib/seo";
-import { faqPage, definedTerm, breadcrumbs, guideArticle, videoObject, type Crumb } from "@/lib/structured-data";
+import { bodyVideos, faqPage, definedTerm, breadcrumbs, guideArticle, howTo, videoObject, type Crumb } from "@/lib/structured-data";
 
 /**
  * The one article page, shared by `/guides/[kind]/[slug]` and `/life/[slug]`.
@@ -424,6 +424,7 @@ export async function renderGuideArticle({ locale, kind, slug }: GuideArticleRou
       imageCredit: t("guides.imageCredit"), imageDescription: t("guides.imageDescriptionToggle"),
       viewOriginalImage: state.news_date ? t("guides.viewOriginalImage") : undefined,
       tip: t("guides.calloutTip"), warning: t("guides.calloutWarning"), info: t("guides.calloutInfo"),
+      step: t("guides.stepLabel"), pros: t("guides.prosLabel"), cons: t("guides.consLabel"), playVideo: t("guides.playVideo"),
     },
     term: { card: t("guides.termCard"), readMore: t("guides.termReadMore") },
     summary: t("guides.summary"),
@@ -578,6 +579,15 @@ export async function renderGuideArticle({ locale, kind, slug }: GuideArticleRou
           // The editor's questions, and the glossary entry, as their own graphs: each is
           // present exactly when the page shows the thing it describes.
           extras.faq ? faqPage(locale, guideHref(kind, slug), extras.faq.items) : null,
+          howTo(locale, {
+            path: guideHref(kind, slug), title: state.document.title,
+            description: state.document.description, blocks: state.document.blocks,
+          }),
+          ...bodyVideos(state.document.blocks).map((video) => videoObject(locale, {
+            slug: video.youtubeVideoId, title: video.title, youtubeVideoId: video.youtubeVideoId,
+            publishedAt: video.publishedAt, description: video.description,
+            pagePath: guideHref(kind, slug), articlePath: guideHref(kind, slug),
+          })),
           state.term_set
             ? definedTerm(locale, {
               path: guideHref(kind, slug),
