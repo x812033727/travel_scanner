@@ -27,6 +27,7 @@ scope:
   - apps/api/app/news_automation/policy.py
   - apps/api/app/news_automation/typography.py
   - apps/api/tests/test_guide_step_blocks.py
+  - apps/api/tests/test_structured_output.py
 ---
 
 # Article body gains step, comparison, pros and cons, verdict, video and gallery blocks with HowTo data
@@ -78,6 +79,9 @@ PR #2103 (open, 2026-11-14) also edits `apps/web/lib/structured-data.ts`; check 
 - Google stopped showing HowTo rich results in 2023. The data is written for answer engines.
 - A video block writes VideoObject only when it carries `published`.
 - The admin article editor cannot add the new blocks; they arrive through content packs.
-- The news writer's schema (`news_automation/provider_schema.py`) does not offer them.
+- The news writer's reply schema is derived from the article's blocks, so the model can now
+  write the three new blocks. Steps and pros and cons are harmless there; a video id it
+  cannot know, so `hard_policy_problems` refuses a video block in an automated story
+  (`news_video`). CI caught this: `test_structured_output` counts the block types.
 - Not verified in a browser: only component tests. Check one article on desktop and phone
   when the first pack that uses them is ingested (ticket 6).

@@ -83,3 +83,13 @@ def test_every_reader_of_article_text_sees_the_new_blocks() -> None:
         assert table["step"] == ("title", "text")
         assert table["pros_cons"] == ("title", "pros", "cons")
         assert table["video"] == ("title", "caption")
+
+
+def test_an_automated_story_cannot_embed_a_video() -> None:
+    """The news writer's reply schema is the article's, so the model can write a video block
+    with an id it made up. Steps and pros and cons are its own words; a video is not."""
+    with_video = policy.hard_policy_problems(document(), "ai", "zh-TW", source_count=1)
+    without = policy.hard_policy_problems(document(BLOCKS[:-1]), "ai", "zh-TW", source_count=1)
+    assert [p for p in with_video if p not in without] == [
+        "news_video: an automated story cannot embed a video"
+    ]
