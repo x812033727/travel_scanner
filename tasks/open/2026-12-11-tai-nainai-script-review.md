@@ -1,0 +1,41 @@
+---
+id: 2026-12-11-tai-nainai-script-review
+title: 恁祖媽今年18 第1-60集劇本評分審稿（100分制、A/B/C）
+status: in-progress
+priority: P1
+area: docs
+owner: claude-opus-5-5
+claimed_at: 2026-12-11T07:48:44Z
+created_at: 2026-12-11T07:48:38Z
+completed_at:
+branch:
+depends_on: []
+scope:
+  - docs/videos/series-plans/top40-2025-2026/2025-01-tai-nainai/production/script-review
+---
+
+# 恁祖媽今年18 第1-60集劇本評分審稿（100分制、A/B/C）
+
+## Why
+
+站主 2026-12-11「好 1-60都審」。11-12 的審稿只審拍法（鏡位、連戲、廣告安全），沒有人替劇情與台詞打分；種田 11-12 後的新規則也沒套進第 9–60 集。第 9–60 集的 `shots-en.json` 本來就要照新稿重產，先審完再產。
+
+## Definition of done
+
+- [ ] 第 1–60 集每集一份評分報告（100 分九項、A/B/C、第 1–8 集多標「已拍」欄），加每段彙整，傳到雲端 `AI劇/恁祖媽今年18/_共用/製作檔/script-review-20261211/`（rclone check 0 差異）。
+- [ ] 全季總表與要站主決定的事交站主；站主同意後另開改稿票。
+
+## Steps
+
+- [x] 交辦與評分尺 `work/video-episodes/tai-nainai-script-review/BRIEF.md`（gitignored；隨報告傳雲端）。
+- [ ] 試審第 1–4 集、第 9–12 集，校準尺度。
+- [ ] 其餘各段獨立審稿（每段四集，看前後集接點）。
+- [ ] 彙整、傳雲端、交站主。
+
+## How to verify
+
+`rclone check work/video-episodes/tai-nainai-script-review "videobackup:AI劇/恁祖媽今年18/_共用/製作檔/script-review-20261211"` 0 差異；60 份 `reports/eNNN.md` 都有總分與結論。
+
+## Notes
+
+- 審稿全程唯讀；報告不進 repo（Route B）。scope 只是佔位，這張票不改 repo 檔。
