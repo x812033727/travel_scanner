@@ -267,6 +267,53 @@ OpenAI strict mode and Anthropic structured outputs both accept (every property 
 `anyOf` only, no length/number/array bounds). Pydantic still enforces the full model on the
 reply, and the dropped bounds are written into the field descriptions.
 
+## Deep stories and briefs
+
+The owner decided on 2026-12-11 that automated news read as a short rewrite of one vendor
+page (about 1,500 characters, one website). Since migration 0152 a story has a tier:
+
+- **deep**: written from at least two websites, 3,000-5,000 characters, with sections for
+  what happened, background, a comparison table, what a reader in Taiwan can do now, and what
+  is still unknown. At most `deep_daily_<vertical>` per Taipei day (default AI 3, tech 2,
+  crypto 0).
+- **brief**: every other story, written as before, with an 800-character floor.
+
+The switch `deep_enabled` ships **off**. While it is off every story is a brief, nothing is
+copied and no draft is rewritten for length: the pipeline behaves as it did before.
+
+How a candidate's first run decides (`pipeline._decide_tier`, recorded as a `tier` run whose
+metadata holds the tier, the reasons and the copied pages):
+
+1. `related.gather_related` looks at the candidates of the last 14 days whose titles match
+   this one (`duplicates._cross_title_match`, the cross-category matcher) and copies up to
+   four of their evidence pages from websites this candidate has no page from. These are the
+   other outlets' reports of the same event, which used to be closed as duplicates unread.
+   Nothing is fetched; a copy keeps its hashes, so publication revalidates it like any page.
+2. `tiering.choose_tier` makes it deep when the evidence spans two websites, holds at least
+   6,000 characters, scores 6 or more (`tiering.deep_score`) and the day's allowance has room.
+3. A story that stays a brief gives the copied pages back.
+
+The writer gets `WRITER_INSTRUCTIONS` plus one addendum for the tier (`ai.writer_instructions`).
+A draft that falls short of its tier (`tiering.draft_shortfalls`) is written once more with
+what it lacks as revision notes (run stage `draft-depth`). A deep draft that is still short is
+kept and published as a brief, and its place in the allowance is free again.
+
+Turn it on from the host, after reading the dry run:
+
+```bash
+python -m app.news_automation.settings_cli --deep-enable --deep-daily ai=3 --deep-daily tech=2
+python -m app.news_automation.settings_cli --deep-enable --apply --actor-email <admin>
+```
+
+What to watch after turning it on: copied pages are revalidated at publication, so a deep
+story has more pages that can change and hold it as `news_evidence_changed`; and two websites
+with a first-party page also satisfy `policy.evidence_sufficient`, so a deep story can publish
+on its own where the same story alone would have waited. Read the first five before leaving
+it unattended.
+
+Not done yet: the public article does not say which tier it is (join `news_candidates` on
+`guide_article_id`), and the admin settings page has no control for the switch.
+
 ## Switching it on
 
 1. **Start the services.** `/root/deploy-travel-scanner.sh` has passed `--profile news`

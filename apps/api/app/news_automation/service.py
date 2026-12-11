@@ -1117,6 +1117,10 @@ async def gate_for(
     )
 
 
+# The deep-story switch and allowances: a settings save that leaves one out keeps it.
+DEEP_KEYS = ("deep_enabled", "deep_daily_ai", "deep_daily_tech", "deep_daily_crypto")
+
+
 async def settings_view(session: AsyncSession) -> SettingsView:
     row = await settings_row(session)
     gates = {
@@ -1137,6 +1141,10 @@ async def settings_view(session: AsyncSession) -> SettingsView:
         judge_enabled=row.judge_enabled,
         judge_provider=cast(Any, row.judge_provider),
         judge_model=row.judge_model,
+        deep_enabled=row.deep_enabled,
+        deep_daily_ai=row.deep_daily_ai,
+        deep_daily_tech=row.deep_daily_tech,
+        deep_daily_crypto=row.deep_daily_crypto,
         global_concurrency=row.global_concurrency,
         per_vertical_concurrency=row.per_vertical_concurrency,
         min_shadow_days=row.min_shadow_days,
@@ -1197,6 +1205,9 @@ async def update_settings(
         values[key] = getattr(row, key)
     if values["judge_enabled"] is None:
         values["judge_enabled"] = row.judge_enabled
+    for key in DEEP_KEYS:
+        if values[key] is None:
+            values[key] = getattr(row, key)
     major_change = any(values[key] != value for key, value in before.items())
     # The owner removed the shadow gate on 2026-09-25: the final editor and Jev's last call
     # decide each article, so auto-publish no longer waits for labelled days, and a model
@@ -1220,6 +1231,7 @@ async def update_settings(
             vertical: values[f"auto_publish_{vertical}"] for vertical in ("ai", "tech", "crypto")
         },
         judge_enabled=values["judge_enabled"],
+        deep={key: values[key] for key in DEEP_KEYS},
     )
     await session.commit()
     return await settings_view(session)

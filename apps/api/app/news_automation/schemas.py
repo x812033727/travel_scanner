@@ -192,6 +192,12 @@ class SettingsWrite(StrictModel):
     judge_enabled: bool | None = None
     judge_provider: ProviderName | None = None
     judge_model: str | None = Field(default=None, max_length=128)
+    # Deep stories (tiering.py). Left out, each keeps what is stored, so a page loaded
+    # before the tiers existed cannot switch them off or change an allowance.
+    deep_enabled: bool | None = None
+    deep_daily_ai: int | None = Field(default=None, ge=0, le=10)
+    deep_daily_tech: int | None = Field(default=None, ge=0, le=10)
+    deep_daily_crypto: int | None = Field(default=None, ge=0, le=10)
     global_concurrency: int = Field(ge=1, le=8)
     per_vertical_concurrency: int = Field(ge=1, le=4)
     min_shadow_days: int = Field(ge=1, le=90)
@@ -246,6 +252,10 @@ class SettingsView(SettingsWrite):
     editor_provider: ProviderName
     judge_enabled: bool
     judge_provider: ProviderName
+    deep_enabled: bool
+    deep_daily_ai: int
+    deep_daily_tech: int
+    deep_daily_crypto: int
     gates: dict[Vertical, GateView]
     # The admin model dropdowns: catalog models each vendor's news adapter can drive,
     # and the model an empty choice falls back to.
@@ -370,7 +380,8 @@ class EditorialDraft(NewsProviderReply):
     event_date: date
     slug: str = Field(pattern=r"^(?:ai|tech|crypto)-news-[a-z0-9]+(?:-[a-z0-9]+)*-[0-9]{8}$")
     topics: list[str] = Field(min_length=1, max_length=6)
-    claims: list[Claim] = Field(min_length=1, max_length=40)
+    # A deep story (tiering.py) carries about twice a brief's claims.
+    claims: list[Claim] = Field(min_length=1, max_length=80)
     document: GuideDocument
 
 
