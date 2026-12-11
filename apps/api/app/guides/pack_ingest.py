@@ -1087,6 +1087,9 @@ def _stage_image_block(
             }
         )
         return problems
+    shot = (manifest.get("screenshots") or {}).get(stem)
+    if shot is not None:
+        return _stage_screenshot(block, shot, slug=slug, stem=stem, source=source, staging=staging)
     entry = (manifest.get("photos") or {}).get(stem) or {}
     if not entry.get("title"):
         raise PackIngestError(f"{name}: images.json names no Commons file for '{stem}'")
@@ -1110,6 +1113,70 @@ def _stage_image_block(
                 "author": info.author,
                 "license": info.license,
                 "source_url": info.file_page,
+            },
+        }
+    )
+    return []
+
+
+#: A screenshot keeps its text readable at the article column's width, so it may be wider and
+#: heavier than a photograph; ``IMAGE_HARD_CAP`` still applies.
+SCREENSHOT_MAX_WIDTH = 1600
+SCREENSHOT_MAX_BYTES = 220_000
+SCREENSHOT_LICENSE = "Screenshot by Mokaair"
+_SCREENSHOT_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _stage_screenshot(
+    block: dict[str, Any],
+    entry: dict[str, Any],
+    *,
+    slug: str,
+    stem: str,
+    source: Path,
+    staging: Path,
+) -> list[Problem]:
+    """A screenshot the site took itself (``tools/article-capture``), from the workspace.
+
+    ``images.json`` names it under ``screenshots``: ``{"<stem>": {"file": "step-01.png",
+    "taken_on": "2026-12-11", "source_url": "https://..."}}``. The date and the page are
+    required: an interface changes, and a reader has to be able to tell how old the picture
+    is and where it was taken. The credit says the site took it and links that page.
+    """
+    name = str(entry.get("file") or "")
+    file = source / name
+    if not name or Path(name).name != name or not file.is_file():
+        raise PackIngestError(
+            f"{stem}: images.json screenshot file '{name}' is not in the workspace"
+        )
+    taken_on = str(entry.get("taken_on") or "")
+    source_url = str(entry.get("source_url") or "")
+    if not _SCREENSHOT_DATE.match(taken_on):
+        raise PackIngestError(f"{stem}: a screenshot needs taken_on as YYYY-MM-DD")
+    if not source_url.startswith("https://"):
+        raise PackIngestError(f"{stem}: a screenshot needs the https source_url it was taken on")
+    try:
+        with Image.open(file) as opened:
+            picture = opened.convert("RGB")
+    except (OSError, ValueError) as error:
+        raise PackIngestError(f"{stem}: '{name}' is not a readable image") from error
+    if picture.width > SCREENSHOT_MAX_WIDTH:
+        picture = picture.resize(
+            (SCREENSHOT_MAX_WIDTH, round(picture.height * SCREENSHOT_MAX_WIDTH / picture.width)),
+            Image.Resampling.LANCZOS,
+        )
+    width, height = fit_bytes(
+        picture, staging / f"{stem}.webp", SCREENSHOT_MAX_BYTES, "WEBP", hard_cap=IMAGE_HARD_CAP
+    )
+    block["src"] = f"/guides/{slug}/{stem}.webp"
+    block.update(
+        {
+            "width": width,
+            "height": height,
+            "credit": {
+                "author": "Mokaair",
+                "license": f"{SCREENSHOT_LICENSE} ({taken_on})",
+                "source_url": source_url,
             },
         }
     )

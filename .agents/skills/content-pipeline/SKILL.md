@@ -106,6 +106,7 @@ docker compose -f docker-compose.prod.yml exec -T api python -m app.cli guides-l
 | --- | --- |
 | `pack.json` 欄位、區塊種類、結構下限、字數 | `docs/travel-guides-batch-7/README.md` §`pack.json`；`docs/travel-guides-batch-6/README.md` §`pack.json` |
 | 照片授權與 hero 規格；圖解規格 | `docs/travel-guides-batch-7/README.md` §照片、§圖解；配色與字型在 `docs/life-ai-series-brief.md` 第 6 節 |
+| 實測、同題比較與截圖（2026-12-11 起教學與評比文必用；自動新聞除外）；`step`／`pros_cons`／`video` 區塊 | `docs/life-ai-series-brief.md` 第 11 節；截圖工具 `tools/article-capture/cli.mjs`（先 `--check`），`images.json` 的 `screenshots` 由 `pack_cli ingest` 轉檔並標拍攝日 |
 | 機器能讀的審核標準 | `docs/travel-guides.md` §Editorial rules；程式在 `apps/api/app/guides/pack_ingest.py` 的 `lint_document` |
 | 讀者優先寫法 | `docs/korea-food-specials/README.md` §讀者優先 |
 | 兩個官方來源打架、HTML 註解、轉址、讀不到的官方站 | `docs/travel-guides-batch-8/README.md` §本批與第七批不同的地方、§「讀不到的官方站」更新 |

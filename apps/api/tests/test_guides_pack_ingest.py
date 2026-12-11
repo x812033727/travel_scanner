@@ -729,6 +729,104 @@ def test_ingest_fetches_a_commons_hero_and_photo_with_credit(tmp_path: Path) -> 
     assert photo["width"] <= 1200 and photo["credit"]["license"] == "CC BY-SA 4.0"
 
 
+def _screenshot_workspace(tmp_path: Path, entry: dict[str, str]) -> tuple[Path, Path, Path]:
+    workdir, content, public = tmp_path / "work", tmp_path / "content", tmp_path / "public"
+    workspace = _write_workspace(workdir)
+    pack = json.loads((workspace / "pack.json").read_text(encoding="utf-8"))
+    pack["locales"]["zh-TW"]["blocks"].append(
+        {
+            "type": "image",
+            "src": "/guides/chatgpt-beginner-guide/step-01.webp",
+            "alt": "設定頁的資料控制",
+            "width": 1,
+            "height": 1,
+        }
+    )
+    (workspace / "pack.json").write_text(json.dumps(pack, ensure_ascii=False), encoding="utf-8")
+    manifest_file = workspace / "images.json"
+    manifest = (
+        json.loads(manifest_file.read_text(encoding="utf-8")) if manifest_file.is_file() else {}
+    )
+    manifest["screenshots"] = {"step-01": entry}
+    manifest_file.write_text(json.dumps(manifest), encoding="utf-8")
+    # Flat panels, as an interface is: it compresses, so only the width limit resizes it.
+    screen = Image.new("RGB", (1920, 1080), (250, 250, 250))
+    screen.paste((32, 120, 110), (0, 0, 1920, 96))
+    screen.paste((225, 228, 232), (80, 200, 900, 760))
+    screen.save(workspace / "step-01.png")
+    return workdir, content, public
+
+
+def test_ingest_takes_a_screenshot_from_the_workspace_with_its_date_and_page(
+    tmp_path: Path,
+) -> None:
+    workdir, content, public = _screenshot_workspace(
+        tmp_path,
+        {"file": "step-01.png", "taken_on": "2026-12-11", "source_url": "https://chatgpt.com/"},
+    )
+    report = ingest(
+        workdir,
+        "chatgpt-beginner-guide",
+        content_dir=content,
+        public_dir=public,
+        renderer=fake_renderer,
+    )
+    assert report.ok, report.problems
+    stored = public / "guides" / "chatgpt-beginner-guide" / "step-01.webp"
+    assert stored.stat().st_size <= pack_ingest.IMAGE_HARD_CAP
+    document = json.loads((content / "chatgpt-beginner-guide.json").read_text(encoding="utf-8"))[
+        "locales"
+    ]["zh-TW"]
+    shot = next(b for b in document["blocks"] if b.get("src", "").endswith("step-01.webp"))
+    assert (shot["width"], shot["height"]) == (pack_ingest.SCREENSHOT_MAX_WIDTH, 900)
+    assert shot["credit"] == {
+        "author": "Mokaair",
+        "license": "Screenshot by Mokaair (2026-12-11)",
+        "source_url": "https://chatgpt.com/",
+    }
+
+
+@pytest.mark.parametrize(
+    ("entry", "message"),
+    [
+        (
+            {"file": "missing.png", "taken_on": "2026-12-11", "source_url": "https://a.example/"},
+            "not in the workspace",
+        ),
+        (
+            {
+                "file": "../step-01.png",
+                "taken_on": "2026-12-11",
+                "source_url": "https://a.example/",
+            },
+            "not in the workspace",
+        ),
+        (
+            {"file": "step-01.png", "taken_on": "last week", "source_url": "https://a.example/"},
+            "taken_on",
+        ),
+        (
+            {"file": "step-01.png", "taken_on": "2026-12-11", "source_url": "http://a.example/"},
+            "source_url",
+        ),
+        ({"file": "step-01.png", "taken_on": "2026-12-11"}, "source_url"),
+    ],
+    ids=["missing", "outside", "undated", "plain_http", "no_page"],
+)
+def test_a_screenshot_without_a_file_a_date_or_a_page_is_refused(
+    tmp_path: Path, entry: dict[str, str], message: str
+) -> None:
+    workdir, content, public = _screenshot_workspace(tmp_path, entry)
+    with pytest.raises(PackIngestError, match=message):
+        ingest(
+            workdir,
+            "chatgpt-beginner-guide",
+            content_dir=content,
+            public_dir=public,
+            renderer=fake_renderer,
+        )
+
+
 def test_ingest_writes_nothing_on_a_dry_run_or_a_broken_diagram(tmp_path: Path) -> None:
     workdir, content, public = tmp_path / "work", tmp_path / "content", tmp_path / "public"
     workspace = _write_workspace(workdir)
