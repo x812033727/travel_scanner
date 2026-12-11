@@ -341,7 +341,13 @@ describe("synthetic news artwork helpers", () => {
   };
 
   it("suppresses news-assets rasters and Original editorial artwork placeholders while keeping real editorial images", () => {
-    const byPath = { ...realHero, src: "/guides/news-assets/0123456789abcdef-hero.webp" };
+    // An older API sent the brand card without a credit; the path alone still hides it.
+    const byPath = { src: "/guides/news-assets/0123456789abcdef-hero.webp", alt: "x", width: 1600, height: 900 };
+    // The announcement's own picture lives under the same path, credited to its publisher.
+    const pressImage = {
+      ...byPath,
+      credit: { author: "Google DeepMind", license: "Publisher's press image", source_url: "https://deepmind.google/blog/x" },
+    };
     const byLicense = { ...realHero, credit: { author: "Mokaair", license: "Original editorial artwork", source_url: null } };
     expect(isSyntheticNewsArtwork(byPath)).toBe(true);
     expect(isSyntheticNewsArtwork(byLicense)).toBe(true);
@@ -350,6 +356,8 @@ describe("synthetic news artwork helpers", () => {
     expect(visibleGuideHero(byPath)).toBeNull();
     expect(visibleGuideHero(byLicense)).toBeNull();
     expect(visibleGuideHero(realHero)).toBe(realHero);
+    expect(isSyntheticNewsArtwork(pressImage)).toBe(false);
+    expect(visibleGuideHero(pressImage)).toBe(pressImage);
     expect(visibleGuideHero(undefined)).toBeNull();
   });
 

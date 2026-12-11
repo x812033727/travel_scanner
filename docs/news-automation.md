@@ -314,6 +314,28 @@ it unattended.
 Not done yet: the public article does not say which tier it is (join `news_candidates` on
 `guide_article_id`), and the admin settings page has no control for the switch.
 
+## Pictures
+
+Every story used to get the same brand card (`assets.render_brand_raster`), which the site
+hides, so a reader saw no picture. Since 2026-12 the asset stage first asks
+`images.source_hero` for the announcement's own picture:
+
+- Only evidence pages of an **enabled first-party source** are read. A newsroom's photograph
+  is never taken.
+- The page's `og:image` / `twitter:image` is fetched from the host the page named, with the
+  fetcher's address checks, robots.txt and a 6 MB limit; a redirect is not followed.
+- It must be JPEG, PNG or WebP, at least 800x400 and between 1.2:1 and 3:1; it is cropped to
+  1600x900 WebP and stored as the `hero` asset. The credit names the source, links the
+  announcement and carries the licence text `Publisher's press image`.
+- Any failure falls back to the brand card. A picture never holds a story.
+
+The web hides a hero under `/guides/news-assets/` only when it is credited as
+`Original editorial artwork` or has no credit (`isSyntheticNewsArtwork`).
+
+Ships off: set `NEWS_SOURCE_IMAGES_ENABLED=true` in the API and worker environment. Stories
+already published keep their card until they are processed again. The social card is still
+the brand card. If a publisher objects, turn the switch off and reprocess that story.
+
 ## Switching it on
 
 1. **Start the services.** `/root/deploy-travel-scanner.sh` has passed `--profile news`

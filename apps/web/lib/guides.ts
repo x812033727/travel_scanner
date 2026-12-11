@@ -278,8 +278,11 @@ export function isSyntheticNewsArtwork(
   hero: { src: string; credit?: { license?: string | null } | null } | null | undefined,
 ): boolean {
   if (!hero) return false;
-  return hero.src.startsWith(SYNTHETIC_NEWS_ASSET_PREFIX)
-    || hero.credit?.license === SYNTHETIC_NEWS_ARTWORK_LICENSE;
+  // The news pipeline stores two kinds of hero under the same path: its own brand card,
+  // and since 2026-12 the announcement's press image, credited to the publisher. Only the
+  // brand card is hidden; an uncredited picture under that path is one, from an older API.
+  if (hero.credit?.license === SYNTHETIC_NEWS_ARTWORK_LICENSE) return true;
+  return hero.src.startsWith(SYNTHETIC_NEWS_ASSET_PREFIX) && !hero.credit?.license;
 }
 
 export function visibleGuideHero<T extends { src: string; credit?: { license?: string | null } | null }>(

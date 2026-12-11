@@ -16,7 +16,8 @@ from app.community.media import storage
 from app.config import get_settings
 from app.guides.schemas import GuideDocument, HeroImage, ImageCredit
 from app.i18n import Locale
-from app.news_automation.models import NewsAsset, NewsCandidate
+from app.news_automation.images import SOURCE_IMAGE_LICENSE, SourceImage, source_hero
+from app.news_automation.models import NewsAsset, NewsCandidate, NewsEvidence
 from app.problems import AppError
 
 if TYPE_CHECKING:
@@ -168,8 +169,16 @@ async def ensure_assets(
         existing[(variant, locale)] = row
         return row
 
+    # The source's own picture first (owner decision, 2026-12-11); the brand card, which the
+    # site does not show, only when the announcement has none the site can use.
+    picture = await _source_picture(session, candidate)
     hero = await create(
-        "hero", None, render_brand_raster(candidate.vertical, (1600, 900)), "image/webp", 1600, 900
+        "hero",
+        None,
+        picture.body if picture else render_brand_raster(candidate.vertical, (1600, 900)),
+        "image/webp",
+        1600,
+        900,
     )
     await create(
         "social",
@@ -187,7 +196,15 @@ async def ensure_assets(
         if variant == "diagram" and row.deleted_at is None:
             row.deleted_at = now
             row.is_public = False
-    credit = ImageCredit(author="Mokaair", license="Original editorial artwork")
+    credit = (
+        ImageCredit(
+            author=picture.publisher[:120],
+            license=SOURCE_IMAGE_LICENSE,
+            source_url=picture.page_url,
+        )
+        if picture
+        else ImageCredit(author="Mokaair", license="Original editorial artwork")
+    )
     output: dict[Locale, GuideDocument] = {}
     for locale, document in documents.items():
         encoded = document.model_dump(mode="json")
@@ -205,6 +222,19 @@ async def ensure_assets(
         ]
         output[locale] = GuideDocument.model_validate(encoded)
     return output
+
+
+async def _source_picture(session: AsyncSession, candidate: NewsCandidate) -> SourceImage | None:
+    if not get_settings().news_source_images_enabled:
+        return None
+    evidence = list(
+        await session.scalars(
+            select(NewsEvidence)
+            .where(NewsEvidence.candidate_id == candidate.id)
+            .order_by(NewsEvidence.retrieved_at)
+        )
+    )
+    return await source_hero(session, evidence)
 
 
 async def mark_assets_public(session: AsyncSession, candidate_id: UUID) -> None:
