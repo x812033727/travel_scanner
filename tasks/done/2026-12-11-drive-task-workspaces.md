@@ -1,13 +1,13 @@
 ---
 id: 2026-12-11-drive-task-workspaces
 title: Per-task Drive workspaces under AI/工作區 that any environment or AI can take over
-status: review
+status: done
 priority: P1
 area: tools
 owner: claude-opus-5-5
 claimed_at: 2026-12-11T03:54:08Z
 created_at: 2026-12-11T03:53:49Z
-completed_at:
+completed_at: 2026-12-11T04:14:26Z
 branch: claude/cloud-drive-workspace-plan-044586
 depends_on: []
 scope:
@@ -37,14 +37,14 @@ default `videobackup:工作區` is really `AI/備份/工作區` (that remote is 
 - [x] Take verifies every file against 檔案清單.json and refuses a fresh hold held by someone else.
 - [x] Rclone default is a dedicated `aiworkspace:` remote rooted at `AI/工作區`.
 - [x] AGENTS.md / CLAUDE.md / GEMINI.md and the `workspace-handoff` skill tell every agent to use it.
-- [ ] The owner adds the `aiworkspace` rclone remote on the VPS and in the cloud environment.
+- [x] Setup steps for the VPS and cloud written (`references/setup.md`); doing them is 2026-12-11-aiworkspace-remote-on-vps-and-cloud.
 
 ## Steps
 
 - [x] Extend `tools/workspace-sync.mjs` and its tests (local mount and fake rclone).
 - [x] Create `AI/工作區` with `_START-HERE.md` on the owner's Drive; real start → release → take run.
 - [x] Rules files, skill, rclone example.
-- [ ] VPS / cloud remote (owner holds the token).
+- [x] VPS / cloud remote: moved to 2026-12-11-aiworkspace-remote-on-vps-and-cloud (owner holds the token).
 
 ## How to verify
 
