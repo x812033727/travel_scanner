@@ -79,22 +79,29 @@ Legacy files still under `docs/videos/` are frozen for migration to Google Drive
 (`tasks/open/2026-11-25-slim-docs-videos-pools-and-plans.md`); always treat Drive `_規則/` as
 authoritative over any stale copy in `docs/videos/`.
 
-## Multi-agent workspaces on Google Drive (`Claude`, `Codex`, `Gemini`)
+## Per-task workspaces on Google Drive (any environment, any AI)
 
-Never place a live `.git` worktree, `node_modules` or `.venv` directly on a mounted Google Drive
-folder (`G:\我的雲端硬碟` or `rclone mount`): `.git/index.lock` races, symlink limitations and
-100k-file rate limits corrupt the checkout. Instead, keep active checkouts on local/VPS disk and
-hand off uncommitted work across Claude Code, Codex and Gemini (`agy` / Antigravity) through a
-hash-verified Google Drive workspace capsule (`tools/workspace-sync.mjs`, `npm run ws`), stored under
-`AI/工作區/<id>/` (or `videobackup:工作區/<id>/`):
+Every piece of unfinished work has one folder under `AI/工作區/<id>/` on Google Drive
+(`G:\我的雲端硬碟\AI\工作區` on the owner's PC, rclone remote `aiworkspace:` on the VPS and in cloud
+sessions — not `videobackup:`, which is confined to `AI/備份`). The PC, the VPS, cloud sessions and
+Claude Code, Codex or Gemini (`agy`) in any conversation take work over from it when quota runs
+out or the machine changes. Each folder holds `任務.md` (goal, done criteria), `進度.md` (one line per
+save: time | AI | environment | what is done, what is next), `持有.json` (who holds it, heartbeat),
+`code/` (the branch's uncommitted work) and `檔案/` (work files outside git, SHA-256 checked).
+Read the `workspace-handoff` skill; the tool is `tools/workspace-sync.mjs`:
 
 ```bash
-npm run ws -- status                                          # branch, base SHA, tracked/untracked & Drive target
-npm run ws -- push [id] --note "Ready for cross-model review" # pack wip.patch + untracked/ + HANDOFF.md to Drive
-npm run ws -- pull <id>                                       # verify SHA-256, checkout branch, apply patch & files
-npm run ws -- list                                            # list capsules on Drive
-npm run ws -- delegate --to <claude|codex|gemini> --slot a --prompt "..."  # cross-agent call via host account pool
+npm run ws -- list                                     # every task, who holds it, last note
+npm run ws -- take <id>                                # pull code/ and 檔案/, verify, print the progress
+npm run ws -- start <id> --title "..." [--files <dir>] # new task (--no-code for work outside git)
+npm run ws -- save <id> --note "done X; next Y"        # after every finished step
+npm run ws -- release <id> --note "..."                # before stopping, running out of quota or handing over
+npm run ws -- done <id>                                # finished: moves to _完成/
 ```
+
+Drive is the hand-over point, never the working directory: keep `.git`, `node_modules` and `.venv`
+on local or VPS disk (a checkout on a Drive mount corrupts through `.git/index.lock` races), and
+never put secrets in `檔案/`. Finished episodes still go to `AI/備份/AI劇/` through `vdrive push-episode`.
 
 `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` at the repository root are byte-identical (`npm run test:tools`
 enforces parity) so all three agent harnesses load the same rules on startup.
@@ -108,7 +115,7 @@ boundaries; `README.md` describes the product. `.agents/skills/` holds the skill
 Claude Code share (Claude reads the byte-identical copy under `.claude/skills/`, and
 `npm run test:tools` keeps the two in step); start any article batch with the
 `content-pipeline` skill, a production deploy with `deploy`, and board work with
-`task-board`. The others: `article-localization` (translating published articles),
+`task-board`; hand work between environments or AIs with `workspace-handoff`. The others: `article-localization` (translating published articles),
 `catalog-import` (host data CLIs), `catchtable-discovery`, `hotspot-review` (review
 queues, Place IDs, coordinates), `prod-host-ops` (nginx, admin settings, host CLIs),
 `backend-conventions` (migrations, session helpers, admin pages), `dev-and-ci` (local
