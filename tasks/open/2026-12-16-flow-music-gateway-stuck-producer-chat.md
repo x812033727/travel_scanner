@@ -1,7 +1,7 @@
 ---
 id: 2026-12-16-flow-music-gateway-stuck-producer-chat
 title: Flow Music gateway: stuck Producer chat, quota notices and fast failure when a send is not accepted
-status: in-progress
+status: review
 priority: P1
 area: tools
 owner: claude-cloud-flow-music-stuck-chat
