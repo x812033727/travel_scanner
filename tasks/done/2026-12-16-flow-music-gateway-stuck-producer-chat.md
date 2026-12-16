@@ -1,13 +1,13 @@
 ---
 id: 2026-12-16-flow-music-gateway-stuck-producer-chat
 title: Flow Music gateway: stuck Producer chat, quota notices and fast failure when a send is not accepted
-status: review
+status: done
 priority: P1
 area: tools
 owner: claude-cloud-flow-music-stuck-chat
 claimed_at: 2026-12-16T11:28:23Z
 created_at: 2026-12-16T11:28:17Z
-completed_at:
+completed_at: 2026-12-16T12:18:16Z
 branch: claude/elegant-cori-y58rwl
 depends_on: []
 scope:
@@ -83,6 +83,10 @@ on the first run, and a new track), then a batch of three.
 
 ## Notes
 
+- The four unticked boxes (gateway reinstall, one track then three through the gateway, reading
+  the host screenshots, writing the cause down) happen after merge, on a machine that can reach
+  the host. Their result goes in the PR conversation and the deploy notes, not a new ticket,
+  the same way the 2026-12-16 bearer-auth ticket closed.
 - **Not checked on the host.** The session that wrote this ran in a cloud container with no SSH
   client, no key and no paired `mkv_` token, so it could not open the three screenshots under
   `/home/flowbot/.mokaair-flow-music/diagnostics/` (`2026-12-16T08-53-44-544Z`,
