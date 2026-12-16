@@ -115,6 +115,11 @@ export const SCORE_MAX_SPEECH_LUFS = -26;
 export const SCORE_MAX_LUFS = -16;
 export const SCORE_TOLERANCE_LU = 2;
 export const SCORE_WINDOW_SECONDS = 3;
+// Under speech the loudest third of every stretch is left out: one second of three. A hit or a
+// sting placed between two lines rings on under the next one, and that is the score's design
+// (it is over in a moment and masks no word for long); what must stay down under a voice is the
+// music that keeps playing. The hit itself still answers to SCORE_MAX_LUFS, like any passage.
+export const SCORE_HIT_SHARE = 1 / 3;
 // ebur128's momentary window: speech closer together than this is one stretch of speech.
 export const SCORE_MOMENTARY_SECONDS = 0.4;
 // A score is built for one cut. The cut may come out a few frames longer or shorter when it is
@@ -784,6 +789,9 @@ export function speechIntervals(timeline) {
 
 const power = (lufs) => (Number.isFinite(lufs) ? 10 ** (lufs / 10) : 0);
 const EDGE = 1e-6;
+// ebur128 prints a window every 100 ms, at times that are not exact tenths (0.399979): a
+// stretch's length is compared with half a step of slack.
+const STEP_SLACK = 0.05;
 // Two stretches whose energies differ by less than this (0.0004 dB) are as loud as each other.
 const LEVEL = 1e-4;
 
@@ -792,8 +800,10 @@ const LEVEL = 1e-4;
  * momentary windows (`{ t, m }`, the window ending at t; sfx.mjs parseEbur128Windows): the mean
  * energy of the windows lying wholly inside, which is the stretch's loudness. A span shorter
  * than one window takes the window centred on it. `{ lufs, from, to }`, or null with no window.
+ * `leaveOut` (0 to 1) drops that share of each stretch's windows, the loudest first, before the
+ * mean: the level the music holds, with a hit taken out of it.
  */
-export function loudestStretch(windows, start, end) {
+export function loudestStretch(windows, start, end, { leaveOut = 0 } = {}) {
   const inside = windows.filter((window) => window.t - SCORE_MOMENTARY_SECONDS >= start - EDGE && window.t <= end + EDGE);
   if (!inside.length) {
     const centre = (start + end) / 2 + SCORE_MOMENTARY_SECONDS / 2;
@@ -801,17 +811,24 @@ export function loudestStretch(windows, start, end) {
     if (!nearest || Math.abs(nearest.t - centre) > SCORE_MOMENTARY_SECONDS) return null;
     return { lufs: Number.isFinite(nearest.m) ? nearest.m : -Infinity, from: Math.max(0, nearest.t - SCORE_MOMENTARY_SECONDS), to: nearest.t };
   }
+  // A stretch is the full three seconds wherever the span holds one; only a shorter span is
+  // judged on all of itself. Without this the first windows of a span were stretches of their
+  // own, and a hit's tail under the first syllable was held to a momentary level, not a short-term one.
+  const whole = Math.min(SCORE_WINDOW_SECONDS, inside.at(-1).t - inside[0].t + SCORE_MOMENTARY_SECONDS);
   let best = null;
   let sum = 0;
   let first = 0;
   for (let last = 0; last < inside.length; last += 1) {
     sum += power(inside[last].m);
-    while (inside[last].t - inside[first].t + SCORE_MOMENTARY_SECONDS > SCORE_WINDOW_SECONDS + EDGE) {
+    while (inside[last].t - inside[first].t + SCORE_MOMENTARY_SECONDS > SCORE_WINDOW_SECONDS + STEP_SLACK) {
       sum -= power(inside[first].m);
       first += 1;
     }
+    if (inside[last].t - inside[first].t + SCORE_MOMENTARY_SECONDS < whole - STEP_SLACK) continue;
     const count = last - first + 1;
-    const mean = Math.max(sum, 0) / count;
+    const dropped = Math.floor(count * leaveOut);
+    const held = dropped ? inside.slice(first, last + 1).map((window) => power(window.m)).sort((a, b) => a - b).slice(0, count - dropped) : null;
+    const mean = held ? held.reduce((total, each) => total + each, 0) / held.length : Math.max(sum, 0) / count;
     // Of stretches as loud as each other (a steady passage), the longest and then the first is named.
     const louder = best === null || mean > best.mean * (1 + LEVEL) || (mean >= best.mean * (1 - LEVEL) && count > best.count);
     if (louder) best = { mean, count, from: inside[first].t - SCORE_MOMENTARY_SECONDS, to: inside[last].t };
@@ -824,14 +841,15 @@ export function loudestStretch(windows, start, end) {
  * mix (gained, ducked when the script asks), `intervals` are speechIntervals, `move` is what
  * the normalization adds to music between lines (normalizationOf's `move_db`; under a voice it
  * holds down, the music is held down with it, so a level under speech is never understated).
- * `speech` has the loudest stretch under every stretch of speech, `loudest` the loudest stretch
- * of the whole track; every level in LUFS in the finished mix, null where the music is silent.
+ * `speech` has the loudest stretch under every stretch of speech, its loudest third left out
+ * (SCORE_HIT_SHARE), `loudest` the loudest stretch of the whole track with nothing left out;
+ * every level in LUFS in the finished mix, null where the music is silent.
  */
 export function scoreLevels(windows, intervals, totalSeconds, move = 0) {
   const placed = (stretch) => (stretch ? { lufs: tenth(stretch.lufs + move), from: hundredth(stretch.from), to: hundredth(stretch.to) } : null);
   return {
     speech: intervals.map((interval) => {
-      const stretch = loudestStretch(windows, interval.start, interval.end);
+      const stretch = loudestStretch(windows, interval.start, interval.end, { leaveOut: SCORE_HIT_SHARE });
       // The lines the loudest stretch lies under; every line of the stretch when it was not measured.
       const under = stretch ? interval.lines.filter((line) => line.end > stretch.from && line.start < stretch.to) : [];
       return { start: hundredth(interval.start), end: hundredth(interval.end), lines: (under.length ? under : interval.lines).map((line) => line.id), measured: placed(stretch) };
@@ -854,7 +872,7 @@ export function checkScore(levels) {
   if (unmeasured.length) problems.push(`the score was not measured under ${unmeasured.length} of ${levels.speech.length} stretches of speech (first at ${unmeasured[0].start.toFixed(2)} s): no ebur128 window covers them`);
   const loud = levels.speech.filter((each) => each.measured && each.measured.lufs !== null && each.measured.lufs > speechLimit);
   for (const each of loud.slice(0, SCORE_PROBLEMS_LISTED)) {
-    problems.push(`the score is at ${each.measured.lufs} LUFS under speech from ${each.measured.from.toFixed(2)} to ${each.measured.to.toFixed(2)} s (${linesOf(each.lines)}), above ${SCORE_MAX_SPEECH_LUFS} ± ${SCORE_TOLERANCE_LU}; lower the track under those lines, or music.gain_db`);
+    problems.push(`the score is at ${each.measured.lufs} LUFS under speech from ${each.measured.from.toFixed(2)} to ${each.measured.to.toFixed(2)} s (${linesOf(each.lines)}), above ${SCORE_MAX_SPEECH_LUFS} ± ${SCORE_TOLERANCE_LU} with its loudest second left out; lower the music that keeps playing under those lines, or music.gain_db`);
   }
   if (loud.length > SCORE_PROBLEMS_LISTED) problems.push(`the score is above ${SCORE_MAX_SPEECH_LUFS} ± ${SCORE_TOLERANCE_LU} LUFS under ${loud.length - SCORE_PROBLEMS_LISTED} more stretches of speech`);
   const loudest = levels.loudest;
@@ -877,7 +895,7 @@ export function scoreRecord(levels, { voiceIntegrated, gainDb, trackSeconds, nor
     speech_stretches: levels.speech.length,
     loudest_under_speech: loudestSpeech,
     loudest: levels.loudest,
-    limits: { under_speech_lufs: SCORE_MAX_SPEECH_LUFS, lufs: SCORE_MAX_LUFS, tolerance_lu: SCORE_TOLERANCE_LU, window_seconds: SCORE_WINDOW_SECONDS },
+    limits: { under_speech_lufs: SCORE_MAX_SPEECH_LUFS, lufs: SCORE_MAX_LUFS, tolerance_lu: SCORE_TOLERANCE_LU, window_seconds: SCORE_WINDOW_SECONDS, under_speech_left_out_seconds: Number((SCORE_WINDOW_SECONDS * SCORE_HIT_SHARE).toFixed(1)) },
   };
 }
 
