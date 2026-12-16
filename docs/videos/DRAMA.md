@@ -65,7 +65,7 @@
 | `characters[]` | `{ id（小寫，不可是 narrator）, name, appearance（≤800，英文，給圖片模型）, voice（同 doc.voice 的物件）, sheet_prompt? }` |
 | 鏡頭場景 | `template: "shot"`，`data: { prompt (≤1000), camera?, motion?, negative?, characters?: [id]（≤3）, fit?: auto\|freeze\|slow\|trim, seed?, transition?: cut\|dissolve, start_frame?: { shot, at: "last" }, end_frame?: { prompt }, visual?: clip\|still, source?: { shot, from_s } }`；`visual` 預設 `clip`，`still` 不買片段，由 `assemble` 用關鍵影格加運鏡（下面「畫面等級與運鏡」）；`source` 從更早一個 clip 鏡頭的素材第 `from_s` 秒切進來，不畫關鍵影格、不買素材（下面「同一份素材切幾次」）；有角色、沒有時長下限、`category` 不是 anime 的漫劇，與政策有效的 `long-anime-v1` 長篇動畫，可用場景層的 `action_seconds`（1–8）加空 `lines` 寫沒有人說話的鏡頭（下面「沒有人說話的鏡頭」）；句子不能有 `reveal`。`title`／`chapter`／`outro` 卡片仍可用 |
 | 句子 | 多 `speaker?: narrator\|<角色 id>`（預設 narrator）與 `emotion?`（≤80，Gemini 併進 style；Azure 忽略並警告） |
-| `music` | `{ prompt? , track?, sha256?, gain_db (-20), duck_db (-10), fade_in_ms (1500), fade_out_ms (3000), scored? }`：有 `prompt` 由 `music` 階段經伺服器生成；有 `track` 用 `<VIDEO_WORKDIR>/_music/` 的檔案。`scored: true` 表示 `track` 是一條跟成片一樣長、強弱已經排好的配樂軌：不循環、預設不淡入淡出也不壓低，`gain_db` 預設 0（−40 到 12）、`duck_db` 預設 0，檢查換成下面「配樂軌」那一套 |
+| `music` | `{ prompt? , track?, sha256?, gain_db (-20), duck_db (-10), fade_in_ms (1500), fade_out_ms (3000), scored? }`：有 `prompt` 由 `music` 階段經伺服器生成；有 `track` 用 `<VIDEO_WORKDIR>/_music/` 的檔案；`fade_in_ms`、`fade_out_ms` 寫 0 就是不淡（2026-12-16 以前寫 0 仍會淡入約一秒：ffmpeg 把 `afade` 的 `d=0` 當成沒給；`mixHash` 沒變，所以之前組好的成片與配音不會被標成過期，要一致就重跑 `assemble` 與 `dub`）。`scored: true` 表示 `track` 是一條跟成片一樣長、強弱已經排好的配樂軌：不循環、預設不淡入淡出也不壓低，`gain_db` 預設 0（−40 到 12）、`duck_db` 預設 0，檢查換成下面「配樂軌」那一套 |
 | `subtitles` | `{ burn_in（預設 false；新自動製作固定 false）, style: drama\|plain, speaker_prefix (false) }`；舊手動影片仍可讀取其明確的燒錄設定 |
 | `thumbnail.data.shot?` | 用該鏡頭的關鍵影格當縮圖底圖 |
 
@@ -185,7 +185,12 @@ node tools/video/cli.mjs clips import --slug <SLUG> --shot <id> --file <mp4> --p
 
 容許的 2 LU 有來由：配樂軌用整首曲子的平均響度定位，最大聲的 3 秒本來就會比平均高一點；`peak`（−16）段落上再落一下半秒 −10 的重擊，3 秒量起來約 −14。台詞下太大聲的訊息會列出秒數與那一段底下的句子 id，最多列 8 段，其餘只報數量。`checks.json` 的 `metrics.music_score` 留下旁白響度、實際混入的增益、台詞下與全片最大聲的 3 秒在哪裡，`music_bed_lufs` 仍是整條在成品裡的平均。
 
-其他地方：音效（`sfx`）照舊疊在上面，每個音效「有沒有被音樂蓋住」量的是同一條配樂軌；`dub` 用同一條配樂軌，各語言照自己的旁白重新定音量基準；Shorts 的 `music` 還不收 `scored`。
+其他地方：音效（`sfx`）照舊疊在上面，每個音效「有沒有被音樂蓋住」量的是同一條配樂軌；Shorts 的 `music` 還不收 `scored`。
+
+配音（`dub`）用同一條配樂軌，各語言照自己的旁白重新定音量基準，並且做同樣兩件事（`tools/video/dubs/cli.mjs`）：
+
+- 長度：`dub` 可以在 `assemble` 之前跑，所以它自己也比一次；差超過 0.5 秒就以結束碼 2 停下，`the dub cannot carry the music: music.track score.wav is a scored track of …`。
+- 台詞下的音量：用這個語言每一句實際擺進去的位置（不是 `timeline.json` 的中文句子）去量。配樂軌是照中文台詞排的，譯文念得比較久的句子會講到音樂已經回來的地方。配音沒辦法改配樂軌，所以這裡**只警告、不擋**：音軌照樣寫出，標準輸出多一行 `  WARNING the score is at … under speech from … to … s (line …)`，同一份結果記在該語言 `timeline.json` 的 `music_score`（`problems` 是那些訊息，沒問題時是空陣列；裡面的秒數是本體的時間，不含片頭，跟 `checks.json` 一樣）。自動產線只看結束碼，不會讀這個警告，要自己看輸出或這個欄位。要消掉警告有三條路：把那幾句譯文縮短、排軌時在台詞後多留一點空間、或在 `music` 寫 `duck_db`（負值）讓人聲把音樂壓下去，之後重跑 `assemble` 與 `dub`。
 
 ### 外面畫的首格：`keyframes import`（2026-10-28 加，票 `2026-10-28-keyframes-import-keyframes-manifest-judge`）
 

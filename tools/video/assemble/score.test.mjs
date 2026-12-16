@@ -84,10 +84,13 @@ test("a bed without music.scored is mixed exactly as before the field existed", 
     "[bed][side]sidechaincompress=threshold=0.03:ratio=2:attack=30:release=500:makeup=1:level_sc=1[ducked]",
     "[voice][ducked]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[mix]",
   ].join(";"));
-  // duck_db 0 on a bed keeps its compressor at ratio 1 and its zero fades in the graph, as it always did.
+  // duck_db 0 on a bed keeps its compressor at ratio 1, as it always did. A fade of 0 ms is no
+  // afade (ffmpeg would read d=0 as its default second); one fade set keeps the other out.
   const flat = mixFilter({ ...bed, duck_db: 0, fade_in_ms: 0, fade_out_ms: 0 }, 92);
-  assert.match(flat, /afade=t=in:st=0:d=0\.000,afade=t=out:st=92\.000000:d=0\.000,volume=-20dB\[bed\];/);
+  assert.match(flat, /^\[1:a\]aformat=sample_rates=48000:channel_layouts=stereo,atrim=0:92\.000000,asetpts=PTS-STARTPTS,volume=-20dB\[bed\];/);
   assert.match(flat, /sidechaincompress=threshold=0\.03:ratio=1:/);
+  assert.match(mixFilter({ ...bed, fade_in_ms: 0 }, 92), /asetpts=PTS-STARTPTS,afade=t=out:st=89\.000000:d=3\.000,volume=-20dB\[bed\];/);
+  assert.match(mixFilter({ ...bed, fade_out_ms: 0 }, 92), /asetpts=PTS-STARTPTS,afade=t=in:st=0:d=1\.500,volume=-20dB\[bed\];/);
   assert.match(filterOf(measureMixArgs("n.wav", "bed.mp3", bed, 92)), /loudnorm=I=-14:TP=-1:LRA=11:print_format=json\[out\]$/);
   assert.match(filterOf(duckedBedArgs("n.wav", "bed.mp3", bed, 92)), /\[bed\];\[0:a\]aformat=sample_rates=48000:channel_layouts=mono,pan=stereo\|c0=c0\|c1=c0\[side\];\[bed\]\[side\]sidechaincompress=threshold=0\.03:ratio=2:attack=30:release=500:makeup=1:level_sc=1\[ducked\];\[ducked\]ebur128=peak=true\[out\]$/);
 });
@@ -403,6 +406,28 @@ test("ffmpeg: a flat bed passes and fails its one ceiling exactly as before", as
   const measured = parseLoudnorm((await runTool(tools.ffmpeg, measureMixArgs(narration, path.join(dir, "score.wav"), asBed, TOTAL))).stderr);
   const level = bedLevel(parseEbur128((await runTool(tools.ffmpeg, bedLoudnessArgs(narration, path.join(dir, "score.wav"), asBed, TOTAL))).stderr).integrated, measured);
   assert.match(checkBed(level)[0], /music bed at .* LUFS in the mix, above -24/);
+});
+
+test("ffmpeg: a bed with fade_in_ms 0 starts at full level, and one with a fade still rises", async (t) => {
+  const tools = await ffmpegOr(t);
+  if (!tools) return;
+  const dir = mkdtempSync(path.join(tmpdir(), "score-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const narration = path.join(dir, "narration.wav");
+  const bedFile = path.join(dir, "bed.wav");
+  // No voice, so the compressor leaves the bed alone and only the fade moves its level.
+  writeFileSync(narration, encodeWav(new Int16Array(TOTAL * RATE), RATE));
+  writeFileSync(bedFile, scoreWav(() => -20, 5));
+  // The bed's first full momentary window (0 to 0.4 s) against one from the middle of the cut.
+  const opening = async (music) => {
+    const { windows } = parseEbur128Windows((await runTool(tools.ffmpeg, duckedBedArgs(narration, bedFile, music, TOTAL))).stderr);
+    const at = (seconds) => windows.find((window) => Math.abs(window.t - seconds) < 0.05).m;
+    return at(10) - at(0.4);
+  };
+  const plain = resolveMusic({ music: { track: "bed.wav", gain_db: -6, fade_in_ms: 0, fade_out_ms: 0 } });
+  assert.ok(Math.abs(await opening(plain)) < 1, `no fade: the first 0.4 s is ${await opening(plain)} dB under the middle`);
+  const faded = resolveMusic({ music: { track: "bed.wav", gain_db: -6 } });
+  assert.ok(await opening(faded) > 6, `the default 1.5 s fade: ${await opening(faded)} dB under the middle`);
 });
 
 test("assemble refuses a scored track of another length before it encodes a segment", async (t) => {

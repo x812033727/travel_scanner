@@ -122,13 +122,12 @@ exits 2 before encoding anything.
   any segment is encoded; padding or trimming more than that would put every cue on the wrong frame.
 - **Shorts** validate `music` on their own (`tools/video/shorts/core.mjs`) and refuse `scored`;
   nothing was changed there.
-- **Not fixed, seen on the way:** a bed with `fade_in_ms: 0` still gets `afade ... d=0`, and
-  ffmpeg reads a zero duration as its default, about a second. A scored track omits the filter
-  instead. Changing the bed would change existing episodes' audio, so it is its own task:
-  `2026-12-16-a-music-bed-with-fade-in`.
-- **Dubs place the score but do not check it.** `dub` sets the track against each dub's own
-  narration, but runs neither the length rule nor `checkScore`; the zh-TW `assemble` is the
-  gate. Filed as `2026-12-16-dubs-check-a-scored-music-track` (the duration reviewer's remark).
+- **The bed's zero fade**, seen on the way: a bed with `fade_in_ms: 0` got `afade ... d=0`,
+  which ffmpeg reads as its default, about a second. Fixed in this pull request under its own
+  task, `2026-12-16-a-music-bed-with-fade-in`; it changes only cuts whose script wrote a 0.
+- **Dubs check the score too**, under `2026-12-16-dubs-check-a-scored-music-track` (the duration
+  reviewer's remark), also in this pull request: the length rule refuses, the under-speech check
+  warns and records.
 - **A cut with no voice at all** cannot take a scored track: `placeScore` stops with
   `the narration is silent: a scored track has no voice to be set against`, after the segments
   are encoded. loudnorm would lift music alone to -14 LUFS whatever was built.

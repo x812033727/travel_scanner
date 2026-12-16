@@ -14,9 +14,22 @@ import { existsSync, mkdirSync, readFileSync, renameSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import { isScored, measureMixArgs, mixArgs } from "../assemble/drama.mjs";
+import {
+  checkScore,
+  decodedLengthArgs,
+  isScored,
+  measureMixArgs,
+  mixArgs,
+  normalizationOf,
+  parseDecodedSeconds,
+  scoreLengthProblem,
+  scoreLevels,
+  scoreRecord,
+  speechIntervals,
+} from "../assemble/drama.mjs";
 import { verifyBrandingAssets, wrapAudio } from "../assemble/branding.mjs";
 import { locateFfmpeg, runTool, ToolMissing } from "../assemble/ffmpeg.mjs";
+import { duckedBedArgs, parseEbur128Windows } from "../assemble/sfx.mjs";
 import { musicInputs, placeScore, sfxInputs } from "../assemble/sound.mjs";
 import { hasCohost, isDialogueExplainer, isDrama, mixHash, NARRATOR, resolveMusic, resolveSfx, sfxHash } from "../core/drama.mjs";
 import { appliedBranding, brandingCurrent, introAtFrame, linesAcrossIntro, presentationTimeline, readBranding } from "../core/branding.mjs";
@@ -451,13 +464,35 @@ async function dubLocale(dub, project, timeline, values, ctx, options, ffmpeg, w
   if (sound.track || sound.sfxFile) {
     // The same bed, ducking and effects as the cut's audio (assemble/cli.mjs), in the upload format.
     const totalSeconds = timeline.total_frames / FPS;
-    // A scored track is set against the voice it plays under (assemble/sound.mjs placeScore):
-    // this dub's own narration, which is not as loud as the zh-TW one.
+    const measure = async (args) => (await ffmpeg.run(ffmpeg.tools.ffmpeg, args)).stderr;
+    // A scored track (docs/videos/DRAMA.md §配樂軌) is built for one cut: a dub may run before
+    // `assemble` has seen it, so its length is held to the cut's here as well. It is then set
+    // against the voice it plays under (assemble/sound.mjs placeScore): this dub's own
+    // narration, which is not as loud as the zh-TW one.
     if (sound.track && isScored(sound.music)) {
-      sound.music = (await placeScore(sound.music, { narration: files.narration, musicFile: sound.track.file, totalSeconds }, async (args) => (await ffmpeg.run(ffmpeg.tools.ffmpeg, args)).stderr)).music;
+      const trackSeconds = parseDecodedSeconds(await measure(decodedLengthArgs(sound.track.file)));
+      const wrongLength = scoreLengthProblem(path.basename(sound.track.file), trackSeconds, totalSeconds);
+      if (wrongLength) throw new UsageError(`the dub cannot carry the music: ${wrongLength}`);
+      const set = await placeScore(sound.music, { narration: files.narration, musicFile: sound.track.file, totalSeconds }, measure);
+      sound.music = set.music;
+      sound.score = { trackSeconds, voiceIntegrated: set.voice_lufs, gainDb: set.music.gain_db };
     }
-    const measured = parseLoudnorm((await ffmpeg.run(ffmpeg.tools.ffmpeg, measureMixArgs(files.narration, sound.track?.file ?? null, sound.music, totalSeconds, sound.sfxFile))).stderr);
+    const measured = parseLoudnorm(await measure(measureMixArgs(files.narration, sound.track?.file ?? null, sound.music, totalSeconds, sound.sfxFile)));
     await ffmpeg.run(ffmpeg.tools.ffmpeg, mixArgs(files.narration, sound.track?.file ?? null, sound.music, totalSeconds, measured, bodyTrack, sound.sfxFile, CODECS[values.format]));
+    if (sound.score) {
+      // Where the score sits under this dub's own lines, each from its first sample to its last
+      // as it was laid in its window. The score was built around the zh-TW lines, and a dubbed
+      // line that runs longer speaks where the music had come back up. A dub cannot move the
+      // score, so this is said and recorded, not refused: `assemble` is the gate for the cut.
+      const spoken = { sample_rate: FPS * SAMPLES_PER_FRAME, lines: [...lines].sort((a, b) => a.start_frame - b.start_frame).map((line) => ({ id: line.id, start_frame: line.start_frame, audio_samples: placed.get(line.id).length })) };
+      const sits = parseEbur128Windows(await measure(duckedBedArgs(files.narration, sound.track.file, sound.music, totalSeconds)));
+      const normalization = normalizationOf(measured, sound.music);
+      const levels = scoreLevels(sits.windows, speechIntervals(spoken), totalSeconds, normalization.move_db);
+      const problems = checkScore(levels);
+      sound.score = { ...scoreRecord(levels, { ...sound.score, normalization }), problems };
+      for (const problem of problems) sound.notes.push(`WARNING ${problem}`);
+      if (problems.length) sound.notes.push(`the score was built around the zh-TW lines and this dub does not speak in the same places: shorten those lines' translations, leave more room in the score, or set music.duck_db so the voice pushes the music down (then assemble and dub again); the track was written all the same`);
+    }
   } else {
     const loudness = parseLoudnorm((await ffmpeg.run(ffmpeg.tools.ffmpeg, measureLoudnessArgs(files.narration))).stderr);
     await ffmpeg.run(ffmpeg.tools.ffmpeg, encodeArgs(files.narration, loudness, bodyTrack, values.format));
@@ -488,6 +523,9 @@ async function dubLocale(dub, project, timeline, values, ctx, options, ffmpeg, w
     // these with the script's, so a bed or a set changed after the dub marks it stale.
     mix_hash: sound.track ? mixHash(project.doc) : null,
     sfx_hash: sound.sfxFile ? sfxHash(project.doc) : null,
+    // A scored track under this dub's own lines (assemble/drama.mjs scoreRecord), and what the
+    // check found: a dub is written with its warnings, so whoever uploads it can read them here.
+    ...(sound.score ? { music_score: sound.score } : {}),
     voice: dub.script.voice,
     ...(hasCohost(dub.script) ? { cohost_voice: dub.script.cohost.voice } : {}),
     fps: FPS,

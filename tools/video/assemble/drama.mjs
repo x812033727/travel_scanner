@@ -600,7 +600,9 @@ function scoreFilter(music, totalSeconds, label) {
 /**
  * The music bed alone, as it sits under the voice: cut to the video, faded in and out, at
  * gain_db. Input 1 is the music, looped by the caller so a short track covers a long video.
- * A scored track is neither looped nor faded on its own (scoreFilter).
+ * A scored track is neither looped nor faded on its own (scoreFilter). A fade of 0 ms is no
+ * filter at all: ffmpeg reads afade's d=0 as "not set" and fades over its default of 44,100
+ * samples, so a bed asked to start at full level used to take a second to get there.
  */
 export function bedFilter(music, totalSeconds, label = "bed") {
   if (isScored(music)) return scoreFilter(music, totalSeconds, label);
@@ -610,8 +612,8 @@ export function bedFilter(music, totalSeconds, label = "bed") {
     "[1:a]aformat=sample_rates=48000:channel_layouts=stereo",
     `atrim=0:${totalSeconds.toFixed(6)}`,
     "asetpts=PTS-STARTPTS",
-    `afade=t=in:st=0:d=${fadeIn.toFixed(3)}`,
-    `afade=t=out:st=${Math.max(0, totalSeconds - fadeOut).toFixed(6)}:d=${fadeOut.toFixed(3)}`,
+    ...(fadeIn > 0 ? [`afade=t=in:st=0:d=${fadeIn.toFixed(3)}`] : []),
+    ...(fadeOut > 0 ? [`afade=t=out:st=${Math.max(0, totalSeconds - fadeOut).toFixed(6)}:d=${fadeOut.toFixed(3)}`] : []),
     `volume=${music.gain_db}dB[${label}]`,
   ].join(",");
 }
