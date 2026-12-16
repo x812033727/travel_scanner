@@ -102,6 +102,34 @@ export const MAX_FREEZE_FRAMES = 60;
 export const KEYFRAME_MIN_PSNR = 22;
 // The music bed under the -14 LUFS mix, without ducking, at most this loud.
 export const MAX_BED_LUFS = -24;
+// A scored track (`music.scored`, docs/videos/DRAMA.md §配樂軌) is as long as the cut and already
+// moves on purpose, so one integrated ceiling cannot judge it. Its levels are read as levels in the
+// finished -14 LUFS mix and checked where they matter: under speech the music stays this low, so
+// the lines stay clear (a score's `under` is -30, its loudest under a line -26), and between
+// lines it may rise this far (a score's `peak`). Both are measured as the loudest
+// SCORE_WINDOW_SECONDS, EBU short-term's length, so one loud passage under a long line is not
+// averaged away. A score is built from whole tracks set to a level by their own average, and its
+// loudest three seconds run over that; a hit is louder still for a moment. SCORE_TOLERANCE_LU is
+// the room for both: a `peak` passage with a hit on it (half a second at -10) reads about -14.
+export const SCORE_MAX_SPEECH_LUFS = -26;
+export const SCORE_MAX_LUFS = -16;
+export const SCORE_TOLERANCE_LU = 2;
+export const SCORE_WINDOW_SECONDS = 3;
+// ebur128's momentary window: speech closer together than this is one stretch of speech.
+export const SCORE_MOMENTARY_SECONDS = 0.4;
+// A score is built for one cut. The cut may come out a few frames longer or shorter when it is
+// assembled again; further apart than this, its stops and hits no longer sit where they were put.
+export const SCORE_LENGTH_TOLERANCE_SECONDS = 0.5;
+// loudnorm keeps its gain steady inside half this range around the programme loudness and pulls
+// what lies outside toward it. 11 LU would lift a quiet passage between lines; 20, the widest
+// every ffmpeg takes, leaves a score from -24 to -4 LUFS as it was built.
+export const SCORE_LOUDNESS_RANGE = 20;
+// Setting a score against the mix changes the mix's loudness a little, so it is measured again
+// until the normalization's move changes less than this, at most this many times (sound.mjs placeScore).
+export const SCORE_PLACING_STEP_DB = 0.1;
+export const SCORE_PLACING_PASSES = 5;
+// How many loud stretches under speech a failed cut lists before it counts the rest.
+export const SCORE_PROBLEMS_LISTED = 8;
 export const DISSOLVE_FRAMES = 15;
 // The sidechain compressor: the voice sits about this far above the threshold, which is what
 // turns the owner's duck_db into a ratio.
@@ -539,37 +567,76 @@ export function duckRatio(duckDb) {
   return Number((VOICE_OVER_THRESHOLD_DB / (VOICE_OVER_THRESHOLD_DB - duck)).toFixed(3));
 }
 
+/** Whether the music is a scored track (core/drama.mjs resolveMusic): one file as long as the cut, played as it is. */
+export const isScored = (music) => music?.scored === true;
+
+/**
+ * Whether the voice drives a compressor on the music. A bed always has one, as before scored
+ * tracks existed (duck_db 0 makes its ratio 1); a scored track is already lowered under its
+ * lines, so it has one only when the script asks for more with duck_db.
+ */
+export const ducksUnderVoice = (music) => !(isScored(music) && duckRatio(music.duck_db) === 1);
+
+/**
+ * A scored track alone, as it sits under the voice: cut or padded with silence to the video
+ * (its length is checked first, scoreLengthProblem), at gain_db, with the fades the script
+ * asks for. afade with a zero duration would fade over a default second, so a zero fade is left out.
+ */
+function scoreFilter(music, totalSeconds, label) {
+  const total = totalSeconds.toFixed(6);
+  const fadeIn = Math.max(0, music.fade_in_ms) / 1000;
+  const fadeOut = Math.min(Math.max(0, music.fade_out_ms) / 1000, totalSeconds);
+  return [
+    "[1:a]aformat=sample_rates=48000:channel_layouts=stereo",
+    `atrim=0:${total}`,
+    "asetpts=PTS-STARTPTS",
+    `apad=whole_dur=${total}`,
+    ...(fadeIn > 0 ? [`afade=t=in:st=0:d=${fadeIn.toFixed(3)}`] : []),
+    ...(fadeOut > 0 ? [`afade=t=out:st=${Math.max(0, totalSeconds - fadeOut).toFixed(6)}:d=${fadeOut.toFixed(3)}`] : []),
+    `volume=${music.gain_db}dB[${label}]`,
+  ].join(",");
+}
+
 /**
  * The music bed alone, as it sits under the voice: cut to the video, faded in and out, at
  * gain_db. Input 1 is the music, looped by the caller so a short track covers a long video.
+ * A scored track is neither looped nor faded on its own (scoreFilter). A fade of 0 ms is no
+ * filter at all: ffmpeg reads afade's d=0 as "not set" and fades over its default of 44,100
+ * samples, so a bed asked to start at full level used to take a second to get there.
  */
 export function bedFilter(music, totalSeconds, label = "bed") {
+  if (isScored(music)) return scoreFilter(music, totalSeconds, label);
   const fadeIn = Math.max(0, music.fade_in_ms) / 1000;
   const fadeOut = Math.min(Math.max(0, music.fade_out_ms) / 1000, totalSeconds);
   return [
     "[1:a]aformat=sample_rates=48000:channel_layouts=stereo",
     `atrim=0:${totalSeconds.toFixed(6)}`,
     "asetpts=PTS-STARTPTS",
-    `afade=t=in:st=0:d=${fadeIn.toFixed(3)}`,
-    `afade=t=out:st=${Math.max(0, totalSeconds - fadeOut).toFixed(6)}:d=${fadeOut.toFixed(3)}`,
+    ...(fadeIn > 0 ? [`afade=t=in:st=0:d=${fadeIn.toFixed(3)}`] : []),
+    ...(fadeOut > 0 ? [`afade=t=out:st=${Math.max(0, totalSeconds - fadeOut).toFixed(6)}:d=${fadeOut.toFixed(3)}`] : []),
     `volume=${music.gain_db}dB[${label}]`,
   ].join(",");
 }
+
+/** The compressor that takes about duck_db off the music while the voice speaks: `[bed][side]` in, `[ducked]` out. */
+export const duckFilter = (music) => `[bed][side]sidechaincompress=threshold=${DUCK_THRESHOLD}:ratio=${duckRatio(music.duck_db)}:attack=${DUCK_ATTACK_MS}:release=${DUCK_RELEASE_MS}:makeup=1:level_sc=1[ducked]`;
 
 /**
  * Voice and music into one stereo mix: the voice (input 0) is copied to both channels and also
  * drives a compressor on the bed, so the music drops by about duck_db under speech and comes
  * back between lines; amix keeps the voice's length exactly, so the video's checks still hold.
+ * A scored track with no duck_db joins the mix as it is, with no compressor on it.
  */
 export function mixFilter(music, totalSeconds, sfxInput = null) {
   // With sound effects (docs/videos/ILLUSTRATED.md) a third stereo track joins the mix as it is:
   // it is placed on the frame grid and gained already, and the voice is not ducked under it.
   const effects = sfxInput === null ? [] : [`[${sfxInput}:a]aformat=sample_rates=48000:channel_layouts=stereo[effects]`];
   const mixed = sfxInput === null ? "[voice][ducked]amix=inputs=2" : "[voice][ducked][effects]amix=inputs=3";
+  const ducks = ducksUnderVoice(music);
   return [
-    bedFilter(music, totalSeconds),
-    `[0:a]aformat=sample_rates=48000:channel_layouts=mono,${STEREO},asplit=2[voice][side]`,
-    `[bed][side]sidechaincompress=threshold=${DUCK_THRESHOLD}:ratio=${duckRatio(music.duck_db)}:attack=${DUCK_ATTACK_MS}:release=${DUCK_RELEASE_MS}:makeup=1:level_sc=1[ducked]`,
+    bedFilter(music, totalSeconds, ducks ? "bed" : "ducked"),
+    ducks ? `[0:a]aformat=sample_rates=48000:channel_layouts=mono,${STEREO},asplit=2[voice][side]` : `[0:a]aformat=sample_rates=48000:channel_layouts=mono,${STEREO}[voice]`,
+    ...(ducks ? [duckFilter(music)] : []),
     ...effects,
     `${mixed}:duration=first:dropout_transition=0:normalize=0[mix]`,
   ].join(";");
@@ -580,17 +647,20 @@ export function effectsFilter() {
   return [`[0:a]aformat=sample_rates=48000:channel_layouts=mono,${STEREO}[voice]`, "[1:a]aformat=sample_rates=48000:channel_layouts=stereo[effects]", "[voice][effects]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[mix]"].join(";");
 }
 
-const loudnorm = (extra = "") => `loudnorm=I=${LOUDNESS.integrated}:TP=${LOUDNESS.truePeak}:LRA=${LOUDNESS.range}${extra}`;
+const loudnorm = (extra = "", range = LOUDNESS.range) => `loudnorm=I=${LOUDNESS.integrated}:TP=${LOUDNESS.truePeak}:LRA=${range}${extra}`;
+/** The loudness range the normalization keeps: the channel's, or a scored track's wider one. */
+const mixRange = (music) => (isScored(music) ? SCORE_LOUDNESS_RANGE : LOUDNESS.range);
 
-const musicInput = (music, totalSeconds) => ["-stream_loop", "-1", "-t", totalSeconds.toFixed(6), "-i", music];
+// A bed is looped to the video's length; a scored track is as long as the video and plays once.
+const musicInput = (file, totalSeconds, music = null) => [...(isScored(music) ? [] : ["-stream_loop", "-1"]), "-t", totalSeconds.toFixed(6), "-i", file];
 
 /**
  * The inputs and the filter of the sound: the narration, the music bed when there is a track
- * (looped to the video's length), the effects track when there is one. `{ inputs, filter }`.
+ * (looped to the video's length, unless it is scored), the effects track when there is one. `{ inputs, filter }`.
  */
 export function soundGraph(narration, { musicFile = null, music = null, sfxFile = null }, totalSeconds) {
   if (musicFile) {
-    return { inputs: ["-i", narration, ...musicInput(musicFile, totalSeconds), ...(sfxFile ? ["-i", sfxFile] : [])], filter: mixFilter(music, totalSeconds, sfxFile ? 2 : null) };
+    return { inputs: ["-i", narration, ...musicInput(musicFile, totalSeconds, music), ...(sfxFile ? ["-i", sfxFile] : [])], filter: mixFilter(music, totalSeconds, sfxFile ? 2 : null) };
   }
   if (sfxFile) return { inputs: ["-i", narration, "-i", sfxFile], filter: effectsFilter() };
   throw new PlanError("soundGraph needs a music track or an effects track; plain narration uses plan.mjs normalizeArgs");
@@ -599,7 +669,7 @@ export function soundGraph(narration, { musicFile = null, music = null, sfxFile 
 /** First loudnorm pass over the mix. `sound` is `{ musicFile, music, sfxFile }` or, as before, the music file alone. */
 export function measureMixArgs(narration, musicFile, music, totalSeconds, sfxFile = null) {
   const { inputs, filter } = soundGraph(narration, { musicFile, music, sfxFile }, totalSeconds);
-  return ["-hide_banner", "-nostats", ...inputs, "-filter_complex", `${filter};[mix]${loudnorm(":print_format=json")}[out]`, "-map", "[out]", "-f", "null", "-"];
+  return ["-hide_banner", "-nostats", ...inputs, "-filter_complex", `${filter};[mix]${loudnorm(":print_format=json", mixRange(music))}[out]`, "-map", "[out]", "-f", "null", "-"];
 }
 
 /** The codec of the cut's own audio: AAC-LC at 384 kb/s; a dub (dubs/encode.mjs) may ask for its upload format instead. */
@@ -609,13 +679,13 @@ export const MIX_CODEC = ["-c:a", "aac", "-b:a", "384k"];
 export function mixArgs(narration, musicFile, music, totalSeconds, measured, outFile, sfxFile = null, codec = MIX_CODEC) {
   const second = `:measured_I=${measured.input_i}:measured_TP=${measured.input_tp}:measured_LRA=${measured.input_lra}:measured_thresh=${measured.input_thresh}:offset=${measured.target_offset}:linear=true`;
   const { inputs, filter } = soundGraph(narration, { musicFile, music, sfxFile }, totalSeconds);
-  return ["-hide_banner", "-y", "-loglevel", "error", ...inputs, "-filter_complex", `${filter};[mix]${loudnorm(second)},aresample=48000[out]`, "-map", "[out]", ...codec, "-ar", "48000", outFile];
+  return ["-hide_banner", "-y", "-loglevel", "error", ...inputs, "-filter_complex", `${filter};[mix]${loudnorm(second, mixRange(music))},aresample=48000[out]`, "-map", "[out]", ...codec, "-ar", "48000", outFile];
 }
 
 /** The bed alone through ebur128, to know how loud the music sits before the voice is added. */
 export function bedLoudnessArgs(narration, musicFile, music, totalSeconds) {
   return [
-    "-hide_banner", "-nostats", "-i", narration, ...musicInput(musicFile, totalSeconds),
+    "-hide_banner", "-nostats", "-i", narration, ...musicInput(musicFile, totalSeconds, music),
     "-filter_complex", `${bedFilter(music, totalSeconds)};[bed]ebur128=peak=true[out]`,
     "-map", "[out]", "-f", "null", "-",
   ];
@@ -631,6 +701,184 @@ export function bedLevel(bedIntegrated, measured) {
 
 export function checkBed(level) {
   return level > MAX_BED_LUFS ? [`music bed at ${level} LUFS in the mix, above ${MAX_BED_LUFS}; lower music.gain_db`] : [];
+}
+
+const tenth = (value) => (Number.isFinite(value) ? Number(value.toFixed(1)) : null);
+const hundredth = (value) => Number(value.toFixed(2));
+
+/**
+ * Decode a whole audio file and count its samples at 48 kHz: a header's duration is not the
+ * audio the file holds, and ffmpeg's progress clock stops at the start of the last packet.
+ */
+export function decodedLengthArgs(file) {
+  return ["-hide_banner", "-nostats", "-i", file, "-map", "0:a:0", "-af", "aresample=48000,astats=measure_perchannel=none:measure_overall=Number_of_samples", "-f", "null", "-"];
+}
+
+/** The seconds of audio astats counted (decodedLengthArgs' stderr), or null when it printed no count. */
+export function parseDecodedSeconds(stderr) {
+  const match = /Number of samples:\s*(\d+)/.exec(String(stderr));
+  return match && Number(match[1]) > 0 ? Number(match[1]) / 48_000 : null;
+}
+
+/** Why a scored track of `trackSeconds` cannot go under a cut of `totalSeconds`, or null. */
+export function scoreLengthProblem(track, trackSeconds, totalSeconds) {
+  if (!(Number.isFinite(trackSeconds) && trackSeconds > 0)) return `music.track ${track} could not be decoded to measure its length`;
+  const apart = trackSeconds - totalSeconds;
+  if (Math.abs(apart) <= SCORE_LENGTH_TOLERANCE_SECONDS) return null;
+  return `music.track ${track} is a scored track of ${trackSeconds.toFixed(3)} s, ${Math.abs(apart).toFixed(3)} s ${apart > 0 ? "longer" : "shorter"} than the ${totalSeconds.toFixed(3)} s cut: a score is built for one cut and is neither looped nor trimmed past ${SCORE_LENGTH_TOLERANCE_SECONDS} s; build it again for this cut (or drop music.scored to loop it as a bed)`;
+}
+
+/**
+ * What the two-pass normalization will do to a mix it measured (`measured` is loudnorm's first
+ * pass), which is loudnorm's own rule: it adds one gain to everything while the loudest peak
+ * stays under the ceiling and the range inside the one it was given; else it works dynamically,
+ * holding the peaks down with its limiter and adding `target_offset` to make up for what that
+ * takes off. A voice with sharp peaks is held down; music between the lines has no such peaks,
+ * so it comes out that much higher. `move_db` is what the music between lines gains in all.
+ * `{ gain_db, linear, offset_db, move_db, peak_dbtp, range_lu }`.
+ */
+export function normalizationOf(measured, music = null) {
+  const loudness = Number(measured.input_i);
+  const peak = Number(measured.input_tp);
+  const range = Number(measured.input_lra);
+  const gain = LOUDNESS.integrated - loudness;
+  const linear = peak !== 99 && Number(measured.input_thresh) !== -70 && range !== 0 && loudness !== 0 && peak + gain <= LOUDNESS.truePeak && range <= mixRange(music);
+  const offset = linear ? 0 : Number(measured.target_offset) || 0;
+  return { gain_db: hundredth(gain), linear, offset_db: hundredth(offset), move_db: hundredth(gain + offset), peak_dbtp: tenth(peak + gain), range_lu: tenth(range) };
+}
+
+/**
+ * A scored track's levels are levels in the finished -14 LUFS mix (`under` -30, `peak` -16), but
+ * the narration it is mixed with is as loud as the voices made it, and the normalization then
+ * moves voice and music together. So the track is mixed at the opposite of that move
+ * (normalizationOf's `move_db`, which sound.mjs placeScore finds by measuring), and the script's
+ * gain_db trims on top. Returns the music with the gain to mix at.
+ */
+export function scoreAgainst(music, move) {
+  if (!Number.isFinite(move)) throw new PlanError("the narration is silent: a scored track has no voice to be set against");
+  return { ...music, gain_db: hundredth(music.gain_db - move) };
+}
+
+/**
+ * When somebody speaks: each line from its first sample to its last (the pause after it is not
+ * speech), as `{ start, end, lines }` in seconds, lines closer together than one momentary
+ * window joined into one stretch, since no measurement tells them apart. `lines` keeps each
+ * line's id and its own seconds, so a loud passage can name the lines it lies under.
+ */
+export function speechIntervals(timeline) {
+  const rate = timeline.sample_rate;
+  const intervals = [];
+  for (const line of timeline.lines ?? []) {
+    const start = line.start_frame / FPS;
+    const end = start + line.audio_samples / rate;
+    const last = intervals.at(-1);
+    if (last && start - last.end < SCORE_MOMENTARY_SECONDS) {
+      last.end = Math.max(last.end, end);
+      last.lines.push({ id: line.id, start, end });
+    } else {
+      intervals.push({ start, end, lines: [{ id: line.id, start, end }] });
+    }
+  }
+  return intervals;
+}
+
+const power = (lufs) => (Number.isFinite(lufs) ? 10 ** (lufs / 10) : 0);
+const EDGE = 1e-6;
+// Two stretches whose energies differ by less than this (0.0004 dB) are as loud as each other.
+const LEVEL = 1e-4;
+
+/**
+ * The loudest stretch of at most SCORE_WINDOW_SECONDS between `start` and `end`, from ebur128's
+ * momentary windows (`{ t, m }`, the window ending at t; sfx.mjs parseEbur128Windows): the mean
+ * energy of the windows lying wholly inside, which is the stretch's loudness. A span shorter
+ * than one window takes the window centred on it. `{ lufs, from, to }`, or null with no window.
+ */
+export function loudestStretch(windows, start, end) {
+  const inside = windows.filter((window) => window.t - SCORE_MOMENTARY_SECONDS >= start - EDGE && window.t <= end + EDGE);
+  if (!inside.length) {
+    const centre = (start + end) / 2 + SCORE_MOMENTARY_SECONDS / 2;
+    const nearest = windows.reduce((best, window) => (best === null || Math.abs(window.t - centre) < Math.abs(best.t - centre) ? window : best), null);
+    if (!nearest || Math.abs(nearest.t - centre) > SCORE_MOMENTARY_SECONDS) return null;
+    return { lufs: Number.isFinite(nearest.m) ? nearest.m : -Infinity, from: Math.max(0, nearest.t - SCORE_MOMENTARY_SECONDS), to: nearest.t };
+  }
+  let best = null;
+  let sum = 0;
+  let first = 0;
+  for (let last = 0; last < inside.length; last += 1) {
+    sum += power(inside[last].m);
+    while (inside[last].t - inside[first].t + SCORE_MOMENTARY_SECONDS > SCORE_WINDOW_SECONDS + EDGE) {
+      sum -= power(inside[first].m);
+      first += 1;
+    }
+    const count = last - first + 1;
+    const mean = Math.max(sum, 0) / count;
+    // Of stretches as loud as each other (a steady passage), the longest and then the first is named.
+    const louder = best === null || mean > best.mean * (1 + LEVEL) || (mean >= best.mean * (1 - LEVEL) && count > best.count);
+    if (louder) best = { mean, count, from: inside[first].t - SCORE_MOMENTARY_SECONDS, to: inside[last].t };
+  }
+  return { lufs: best.mean > 0 ? 10 * Math.log10(best.mean) : -Infinity, from: Math.max(0, best.from), to: best.to };
+}
+
+/**
+ * Where a scored track sits in the finished mix. `windows` are the music alone as it enters the
+ * mix (gained, ducked when the script asks), `intervals` are speechIntervals, `move` is what
+ * the normalization adds to music between lines (normalizationOf's `move_db`; under a voice it
+ * holds down, the music is held down with it, so a level under speech is never understated).
+ * `speech` has the loudest stretch under every stretch of speech, `loudest` the loudest stretch
+ * of the whole track; every level in LUFS in the finished mix, null where the music is silent.
+ */
+export function scoreLevels(windows, intervals, totalSeconds, move = 0) {
+  const placed = (stretch) => (stretch ? { lufs: tenth(stretch.lufs + move), from: hundredth(stretch.from), to: hundredth(stretch.to) } : null);
+  return {
+    speech: intervals.map((interval) => {
+      const stretch = loudestStretch(windows, interval.start, interval.end);
+      // The lines the loudest stretch lies under; every line of the stretch when it was not measured.
+      const under = stretch ? interval.lines.filter((line) => line.end > stretch.from && line.start < stretch.to) : [];
+      return { start: hundredth(interval.start), end: hundredth(interval.end), lines: (under.length ? under : interval.lines).map((line) => line.id), measured: placed(stretch) };
+    }),
+    loudest: placed(loudestStretch(windows, 0, totalSeconds)),
+  };
+}
+
+const linesOf = (lines) => (lines.length > 1 ? `lines ${lines[0]} to ${lines.at(-1)}` : `line ${lines[0]}`);
+
+/**
+ * What is wrong with a scored track's levels (scoreLevels): music above SCORE_MAX_SPEECH_LUFS
+ * under a stretch of speech, each named by its seconds and lines, or above SCORE_MAX_LUFS
+ * anywhere; a stretch of speech no window measured fails too, since nothing proves it clear.
+ */
+export function checkScore(levels) {
+  const problems = [];
+  const speechLimit = SCORE_MAX_SPEECH_LUFS + SCORE_TOLERANCE_LU;
+  const unmeasured = levels.speech.filter((each) => each.measured === null);
+  if (unmeasured.length) problems.push(`the score was not measured under ${unmeasured.length} of ${levels.speech.length} stretches of speech (first at ${unmeasured[0].start.toFixed(2)} s): no ebur128 window covers them`);
+  const loud = levels.speech.filter((each) => each.measured && each.measured.lufs !== null && each.measured.lufs > speechLimit);
+  for (const each of loud.slice(0, SCORE_PROBLEMS_LISTED)) {
+    problems.push(`the score is at ${each.measured.lufs} LUFS under speech from ${each.measured.from.toFixed(2)} to ${each.measured.to.toFixed(2)} s (${linesOf(each.lines)}), above ${SCORE_MAX_SPEECH_LUFS} ± ${SCORE_TOLERANCE_LU}; lower the track under those lines, or music.gain_db`);
+  }
+  if (loud.length > SCORE_PROBLEMS_LISTED) problems.push(`the score is above ${SCORE_MAX_SPEECH_LUFS} ± ${SCORE_TOLERANCE_LU} LUFS under ${loud.length - SCORE_PROBLEMS_LISTED} more stretches of speech`);
+  const loudest = levels.loudest;
+  if (loudest && loudest.lufs !== null && loudest.lufs > SCORE_MAX_LUFS + SCORE_TOLERANCE_LU) {
+    problems.push(`the score reaches ${loudest.lufs} LUFS from ${loudest.from.toFixed(2)} to ${loudest.to.toFixed(2)} s, above ${SCORE_MAX_LUFS} ± ${SCORE_TOLERANCE_LU} for music between lines; lower that passage, or music.gain_db`);
+  }
+  return problems;
+}
+
+/** What checks.json keeps of a scored track: how it was set against the voice and its loudest places. */
+export function scoreRecord(levels, { voiceIntegrated, gainDb, trackSeconds, normalization }) {
+  const underSpeech = levels.speech.map((each) => each.measured).filter((measured) => measured && measured.lufs !== null);
+  const loudestSpeech = underSpeech.reduce((best, measured) => (best === null || measured.lufs > best.lufs ? measured : best), null);
+  return {
+    track_seconds: Number(trackSeconds.toFixed(3)),
+    voice_lufs: tenth(voiceIntegrated),
+    gain_db: gainDb,
+    normalization: normalization.linear ? "linear" : "dynamic",
+    normalization_offset_db: normalization.offset_db,
+    speech_stretches: levels.speech.length,
+    loudest_under_speech: loudestSpeech,
+    loudest: levels.loudest,
+    limits: { under_speech_lufs: SCORE_MAX_SPEECH_LUFS, lufs: SCORE_MAX_LUFS, tolerance_lu: SCORE_TOLERANCE_LU, window_seconds: SCORE_WINDOW_SECONDS },
+  };
 }
 
 /** Why a shot's first frame does not look like its keyframe, or null. */
