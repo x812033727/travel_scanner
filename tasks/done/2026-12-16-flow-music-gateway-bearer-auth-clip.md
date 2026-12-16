@@ -1,13 +1,13 @@
 ---
 id: 2026-12-16-flow-music-gateway-bearer-auth-clip
 title: Flow Music gateway: bearer-auth clip list, new Style+Producer generate flow, timeout diagnostics
-status: in-progress
+status: done
 priority: P1
 area: tools
 owner: claude-opus-5-5
 claimed_at: 2026-12-16T00:01:59Z
 created_at: 2026-12-16T00:01:22Z
-completed_at:
+completed_at: 2026-12-16T00:26:27Z
 branch: claude/flow-music-gateway-timeout-d9263e
 depends_on: []
 scope:
@@ -53,18 +53,18 @@ Checked on the host on 2026-12-16 with the gateway's own Chrome profile (`twocyp
       seconds, prompt) with `source: "api"`, and `music_profiles` shows a `userId`.
 - [ ] `music_generate` of one bed completes, downloads and measures, and writes
       `drama-score-lyria-20261215/manifest.json`.
-- [ ] A `generation_timeout` error carries diagnostics (page URL, submit method, list source,
+- [x] A `generation_timeout` error carries diagnostics (page URL, submit method, list source,
       counts, visible notices, Producer reply, screenshot path).
 
 ## Steps
 
-- [ ] Driver: in-page bearer token helper; probe returns `userId`; list prefers
+- [x] Driver: in-page bearer token helper; probe returns `userId`; list prefers
       `clips/auth-user` (paged), then the old endpoints, then the DOM; `source` on the result.
-- [ ] Driver: submit through the new Style + Producer flow, keep the legacy compose panel,
+- [x] Driver: submit through the new Style + Producer flow, keep the legacy compose panel,
       drop the "click the last send-looking button" fallback (it fails as `selector_drift`).
-- [ ] Driver: poll new clip ids from the API; timeout diagnostics + screenshot.
-- [ ] Driver: clear `profile_busy` error when another Chrome holds the profile.
-- [ ] Tests next to `orchestrator-and-mcp.test.mjs`; `npm run test:tools`.
+- [x] Driver: poll new clip ids from the API; timeout diagnostics + screenshot.
+- [x] Driver: clear `profile_busy` error when another Chrome holds the profile.
+- [x] Tests next to `orchestrator-and-mcp.test.mjs`; `npm run test:tools`.
 - [ ] Reinstall gateway on host, verify list + one generation.
 
 ## How to verify
@@ -84,3 +84,9 @@ seconds, prompts, `source: "api"`), one `music_generate` bed into
 - Never print the bearer token or cookies; the helper keeps the token inside the page.
 - The Producer is an agent: if it answers with a question instead of generating, the run must
   time out with its reply in the diagnostics. No retry loop.
+- Checked on the host before merge (2026-12-16) with this branch's driver copied to /tmp:
+  all three profiles probe `apiAuthed: true` with a `userId`; the list returns 60 clips from
+  `clips/auth-user` with seconds and prompts; the Style -> Done -> Send flow reached a
+  live "Send message" under `xvfb-run` (dry run, send not clicked, style chip removed after).
+- The two unticked boxes (gateway reinstall, one real generation) happen after merge; the
+  result goes in the PR conversation and the deploy notes, not a new ticket.
