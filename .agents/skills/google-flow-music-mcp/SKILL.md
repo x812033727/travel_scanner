@@ -36,4 +36,4 @@ description: 用本機 Google Flow Music MCP（mokaair-flow-music，直連 www.f
 ## 三、AI 揭露與帳號安全鐵則
 
 - 所有 Flow Music 曲目皆為 AI 生成（Lyria 3.5），`manifest.json` 固定標記 `ai_generated: true`；影片上架前須依 YouTube「經過修改或合成的內容」規則確認揭露設定。
-- 遇授權失效（`auth_expired`）、限流 403/429（`rate_limited`）或頁面 DOM 改版（`selector_drift`）時，佇列會立即 **Fail-Fast 中止**；嚴禁寫迴圈硬重試。
+- 遇授權失效（`auth_expired`）、限流 403/429（`rate_limited`）、額度或用量上限用完（`quota_exhausted`，錯誤的 `diagnostics` 帶頁面提示文字與 `resetAt`／`resetHint`）、頁面 DOM 改版（`selector_drift`）或送出後 Flow Music 沒有任何動作（`submit_not_accepted`，driver 已經換新對話重送過一次）時，佇列會立即 **Fail-Fast 中止**；嚴禁寫迴圈硬重試。`quota_exhausted` 要等到重置時間之後再送。
