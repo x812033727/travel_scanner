@@ -13,6 +13,7 @@ export class MusicDriverError extends Error {
       nextAction = "none",
       remediation = null,
       raw = null,
+      diagnostics = null,
     } = {},
   ) {
     super(message);
@@ -23,6 +24,9 @@ export class MusicDriverError extends Error {
     this.nextAction = nextAction;
     this.remediation = remediation;
     this.raw = raw;
+    // What the driver saw when it gave up (page URL, submit method, list source, visible
+    // notices, screenshot path). Never holds cookies or tokens.
+    this.diagnostics = diagnostics;
   }
 
   toJSON() {
@@ -33,6 +37,7 @@ export class MusicDriverError extends Error {
       retryable: this.retryable,
       nextAction: this.nextAction,
       remediation: this.remediation,
+      ...(this.diagnostics ? { diagnostics: this.diagnostics } : {}),
     };
   }
 }
@@ -41,7 +46,13 @@ export class MusicDriverError extends Error {
  * Classifies Flow Music / Chrome CDP failures with strict Fail-Fast discipline:
  * auth expiry, rate limiting / 403, and UI selector drift NEVER auto-retry.
  */
-export function classifyMusicError({ code, statusCode = null, message = "", raw = null } = {}) {
+export function classifyMusicError({ code, statusCode = null, message = "", raw = null, diagnostics = null } = {}) {
+  const err = classifyMusicErrorBase({ code, statusCode, message, raw });
+  if (diagnostics) err.diagnostics = diagnostics;
+  return err;
+}
+
+function classifyMusicErrorBase({ code, statusCode = null, message = "", raw = null } = {}) {
   const lower = String(message || "").toLowerCase();
 
   if (code === "chrome_not_found" || lower.includes("chrome executable")) {

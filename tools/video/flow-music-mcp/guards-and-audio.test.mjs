@@ -103,7 +103,9 @@ test("preflightMusicPlan enforces no-vocal narration bed guard, copyright block,
 });
 
 test("Chrome CDP expressions target verified Flow Music endpoints and Fail-Fast error classifier works", () => {
-  assert.match(buildSessionProbeExpression(), /__api\/user\/me/);
+  assert.match(buildSessionProbeExpression(), /__api\/clips\/auth-user/);
+  assert.match(buildSessionProbeExpression(), /Authorization: "Bearer "/);
+  assert.match(buildListClipsExpression("u-42", 50), /__api\/clips\/auth-user\?limit=/);
   assert.match(buildListClipsExpression("u-42", 50), /__api\/clips\/user\/.*public_only=false/);
   assert.match(buildDownloadClipExpression("clip-9", "wav"), /__api\/download\/audio\/.*format=.*wav/);
   assert.match(buildSubmitPromptExpression({ prompt: "Jazz mystery", title: "curio-bed-jazz" }), /selector_drift/);
