@@ -180,8 +180,10 @@ node tools/video/cli.mjs clips import --slug <SLUG> --shot <id> --file <mp4> --p
 
 | 位置 | 上限 | 沒過的訊息 |
 | --- | --- | --- |
-| 有人說話時（`timeline.json` 每一句從第一個樣本到最後一個樣本，句尾停頓不算；相距不到 0.4 秒的句子併成一段） | −26 LUFS，容許 2（高於 −24 才算沒過） | `CHECK the score is at -20.3 LUFS under speech from 8.50 to 11.50 s (line k7p2), above -26 ± 2; …` |
+| 有人說話時（`timeline.json` 每一句從第一個樣本到最後一個樣本，句尾停頓不算；相距不到 0.4 秒的句子併成一段） | −26 LUFS，容許 2（高於 −24 才算沒過）。這裡量的是「一直在響的音樂」：每 3 秒裡最大聲的 1 秒不計 | `CHECK the score is at -20.3 LUFS under speech from 8.50 to 11.50 s (line k7p2), above -26 ± 2 with its loudest second left out; …` |
 | 整條的任何地方（實際上就是沒人說話的地方） | −16 LUFS，容許 2（高於 −14 才算沒過） | `CHECK the score reaches -12.1 LUFS from 43.20 to 46.20 s, above -16 ± 2 for music between lines; …` |
+
+台詞下不計最大聲的 1 秒也有來由（2026-12-16，票 `2026-12-16-a-hit-between-lines-does-not`）：重擊與懸念短句照規則落在句子之間或句尾，尾音會帶到下一句的開頭，那是配樂軌設計好的一下，不是蓋住台詞的音樂。站主的範例配樂軌（種田第 1 集，`score.py` 加音樂庫的曲子）在只看 3 秒平均時有兩處被擋（7.8 秒的重擊在兩句之間 0.39 秒的空檔，讀到 −19.9；67.7 秒的短樂句尾音在下一句開頭，讀到 −22.8），改成這樣之後十三段台詞最高是 −25。連續兩秒以上的大聲音樂照樣會被擋，重擊本身則由第二列的上限管。一段話滿 3 秒時一律用完整的 3 秒去量，不會只拿開頭一小段。
 
 容許的 2 LU 有來由：配樂軌用整首曲子的平均響度定位，最大聲的 3 秒本來就會比平均高一點；`peak`（−16）段落上再落一下半秒 −10 的重擊，3 秒量起來約 −14。台詞下太大聲的訊息會列出秒數與那一段底下的句子 id，最多列 8 段，其餘只報數量。`checks.json` 的 `metrics.music_score` 留下旁白響度、實際混入的增益、台詞下與全片最大聲的 3 秒在哪裡，`music_bed_lufs` 仍是整條在成品裡的平均。
 

@@ -167,6 +167,18 @@ test("the loudest three seconds of a stretch is its loudness; a stretch shorter 
   // A quarter-second line has no window inside it: the window centred on it stands for it.
   near(loudestStretch(flat, 10, 10.25), { lufs: -30, from: 9.9, to: 10.3 });
   assert.equal(loudestStretch([], 1, 4), null);
+  // A span that holds three seconds is judged on whole three-second stretches: its first loud
+  // window is not a stretch of its own (it once was, and read as a momentary level).
+  const opening = windowsOf(20, (t) => (t <= 5.4 ? -10 : -30));
+  const whole = loudestStretch(opening, 5, 12);
+  near(whole, { lufs: 10 * Math.log10((10 ** -1 + 26 * 10 ** -3) / 27), from: 5, to: 8 });
+  // Left out, the loudest third of a stretch: a hit is gone from the level, music that holds is not.
+  const hit = windowsOf(20, (t) => (t > 6 && t <= 6.6 ? -12 : -30));
+  assert.ok(loudestStretch(hit, 2, 12).lufs > -24, "the plain three seconds hold the hit");
+  near(loudestStretch(hit, 2, 12, { leaveOut: 1 / 3 }), { lufs: -30, from: 2, to: 5 });
+  const held = windowsOf(20, (t) => (t > 6 && t <= 8 ? -20 : -30));
+  const sustained = loudestStretch(held, 2, 12, { leaveOut: 1 / 3 });
+  assert.ok(sustained.lufs > -22.5 && sustained.lufs < -21, `two loud seconds are still there with one left out: ${sustained.lufs}`);
   assert.equal(loudestStretch(windowsOf(20, () => -Infinity), 1, 4).lufs, -Infinity, "silence");
 });
 
@@ -191,8 +203,18 @@ test("a score loud between lines and quiet under them passes; loud under a line 
   const problems = checkScore(loud);
   assert.equal(problems.length, 1);
   // The loudest three seconds lie under the first two of that stretch's three lines, which are the ones named.
-  assert.equal(problems[0], "the score is at -20 LUFS under speech from 8.00 to 11.00 s (lines s02-l1 to s02-l2), above -26 ± 2; lower the track under those lines, or music.gain_db");
+  assert.equal(problems[0], "the score is at -20 LUFS under speech from 8.00 to 11.00 s (lines s02-l1 to s02-l2), above -26 ± 2 with its loudest second left out; lower the music that keeps playing under those lines, or music.gain_db");
   assert.deepEqual(loud.speech.map((each) => each.lines), [["s01-l1"], ["s02-l1", "s02-l2"], ["s03-l1"]]);
+
+  // A hit in the breath between two lines of one stretch, ringing on under the next: the level
+  // under speech is the music that keeps playing, so it passes; the hit answers to the other limit.
+  const struck = scoreLevels(windowsOf(20, (t) => (t > 9.8 && t <= 10.5 ? -12 : speaking(t) ? -30 : -20)), intervals, 20);
+  assert.deepEqual(struck.speech.map((each) => each.measured.lufs), [-30, -30, -30]);
+  assert.deepEqual(checkScore(struck), []);
+  // Music held at -18 for two seconds there is not a hit: it is under the line, and fails.
+  const ringing = checkScore(scoreLevels(windowsOf(20, (t) => (t > 9.8 && t <= 11.8 ? -18 : speaking(t) ? -30 : -20)), intervals, 20));
+  assert.equal(ringing.length, 1);
+  assert.match(ringing[0], /^the score is at -(1\d|2[0-3])(\.\d)? LUFS under speech from \d+\.\d\d to \d+\.\d\d s \(lines? [^)]+\), above -26 ± 2 with its loudest second left out/);
 
   // Too loud between lines: the loudest three seconds are named.
   const hot = scoreLevels(windowsOf(20, (t) => (speaking(t) ? -30 : t > 12.4 && t <= 16 ? -12 : -20)), intervals, 20);
@@ -374,11 +396,30 @@ test("ffmpeg: a scored track that stays loud under a line fails, naming the seco
   writeFileSync(path.join(dir, "score.wav"), scoreWav(loudUnderSecondLine));
   const { problems, levels } = await assembleScore(tools.ffmpeg, dir, SCORED);
   assert.equal(problems.length, 1, problems.join("\n"));
-  assert.match(problems[0], /^the score is at -(19|20|21)(\.\d)? LUFS under speech from 8\.\d\d to 11\.\d\d s \(line s02-l1\), above -26 ± 2; lower the track under those lines, or music\.gain_db$/);
+  assert.match(problems[0], /^the score is at -(19|20|21)(\.\d)? LUFS under speech from 8\.\d\d to 11\.\d\d s \(line s02-l1\), above -26 ± 2 with its loudest second left out; lower the music that keeps playing under those lines, or music\.gain_db$/);
   assert.ok(Math.abs(levels.speech[0].measured.lufs - -30) <= 1 && Math.abs(levels.speech[2].measured.lufs - -30) <= 1, "the other lines are clear");
   // duck_db on a scored track puts the voice's compressor back on it: lower under that line, as measured.
   const ducked = await assembleScore(tools.ffmpeg, dir, { ...SCORED, duck_db: -12 });
   assert.ok(ducked.levels.speech[1].measured.lufs < levels.speech[1].measured.lufs - 1, JSON.stringify(ducked.levels.speech[1]));
+});
+
+test("ffmpeg: a hit that lands just before a line and rings on under it passes; the same level held under the line does not", async (t) => {
+  const tools = await ffmpegOr(t);
+  if (!tools) return;
+  const dir = mkdtempSync(path.join(tmpdir(), "score-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(path.join(dir, "narration.wav"), narrationWav());
+  // The second line starts at 8.0 s. A hit at -12 from 7.85 s, 0.45 s long, so most of it is on the line's first words.
+  const struck = (t) => (t >= 7.85 && t < 8.3 ? -12 : designed(t));
+  writeFileSync(path.join(dir, "score.wav"), scoreWav(struck));
+  const hit = await assembleScore(tools.ffmpeg, dir, SCORED);
+  assert.deepEqual(hit.problems, [], JSON.stringify(hit.levels.speech[1]));
+  assert.ok(hit.levels.speech[1].measured.lufs < -27, `the music under the line is still about -30: ${hit.levels.speech[1].measured.lufs}`);
+  // Music held at -18 for two and a half seconds there is not a hit.
+  writeFileSync(path.join(dir, "score.wav"), scoreWav((t) => (t >= 7.85 && t < 10.35 ? -18 : designed(t))));
+  const held = await assembleScore(tools.ffmpeg, dir, SCORED);
+  assert.equal(held.problems.length, 1, held.problems.join("\n"));
+  assert.match(held.problems[0], /^the score is at -(1\d|2[0-3])(\.\d)? LUFS under speech from 8\.\d\d to 1[01]\.\d\d s \(line s02-l1\), above -26 ± 2 with its loudest second left out/);
 });
 
 test("ffmpeg: a flat bed passes and fails its one ceiling exactly as before", async (t) => {
