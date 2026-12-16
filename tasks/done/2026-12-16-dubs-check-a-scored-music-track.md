@@ -1,13 +1,13 @@
 ---
 id: 2026-12-16-dubs-check-a-scored-music-track
 title: Dubs check a scored music track under their own lines
-status: review
+status: done
 priority: P2
 area: tools
 owner: claude-cloud-adoring-newton
 claimed_at: 2026-12-16T01:29:54Z
 created_at: 2026-12-16T01:23:20Z
-completed_at:
+completed_at: 2026-12-16T02:17:33Z
 branch: claude/adoring-newton-xoivbu
 depends_on: []
 scope:

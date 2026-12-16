@@ -1,13 +1,13 @@
 ---
 id: 2026-12-16-a-music-bed-with-fade-in
 title: A music bed with fade_in_ms 0 still fades in for a second
-status: review
+status: done
 priority: P2
 area: tools
 owner: claude-cloud-adoring-newton
 claimed_at: 2026-12-16T01:29:53Z
 created_at: 2026-12-16T01:23:21Z
-completed_at:
+completed_at: 2026-12-16T02:17:34Z
 branch: claude/adoring-newton-xoivbu
 depends_on: []
 scope:
@@ -54,6 +54,9 @@ every existing episode that set a fade to 0.
   sample, so it never did anything; it is left out as well.
 - `mixHash` is the same before and after, so a cut assembled earlier and a dub made now can open
   differently until `assemble` is run again; `docs/videos/DRAMA.md` says so.
+- The two unticked items are the same thing: finding the episodes that wrote a 0. A Drive search
+  for `video.json` files mentioning the fade fields returned nothing, which proves nothing (the
+  search does not index those files' contents reliably); it needs `vdrive` or the PC's `G:\`.
 - The repository's own fixtures and the default (1.5 s in, 3 s out) are untouched, so the only
   cuts that change are those whose script wrote a 0.
 - Done in the same pull request as `2026-12-16-assembler-accepts-a-pre-built-dynamic` (#2273),

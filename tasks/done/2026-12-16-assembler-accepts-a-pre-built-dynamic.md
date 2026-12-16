@@ -1,13 +1,13 @@
 ---
 id: 2026-12-16-assembler-accepts-a-pre-built-dynamic
 title: Assembler accepts a pre-built dynamic music score (music.scored)
-status: review
+status: done
 priority: P1
 area: tools
 owner: claude-cloud-adoring-newton
 claimed_at: 2026-12-16T00:47:38Z
 created_at: 2026-12-16T00:46:55Z
-completed_at:
+completed_at: 2026-12-16T02:17:32Z
 branch: claude/adoring-newton-xoivbu
 depends_on: []
 scope:
