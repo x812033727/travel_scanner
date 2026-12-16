@@ -110,7 +110,8 @@ node tools/video/assemble/smoke.mjs --fixture drama [--channel msedge]          
 
   等級上限（`series.json` 的 `visual_tier`，lint 擋）：`hybrid` 最多四成鏡頭是 clip、`stills` 一成、`clips` 不限；沒有 `series.json` 就全視為 clip。still 鏡頭的關鍵影格要通過 judge（`needs_review` 的 `assemble` 會拒絕）。
 - 句子：`speaker`（`narrator` 或角色 id，預設旁白）、`emotion`（≤ 80 字，Gemini 聲音會併進 style；Azure 忽略並警告）。**句子仍是時鐘**：一個鏡頭的長度是它的句子加停頓，lint 對估計超過 12 秒的鏡頭報錯、10 秒警告；中位數低於 2 秒（有角色）或 3 秒（旁白講述）也警告——長旁白拆成更多鏡頭。有角色的漫劇照 drama-craft.md 的目標寫（中位數 2.5–3.5 秒、一句 12 字以內為主、長短要有差），lint 把規格沒過的每一列印成 `craft …` 警告（實作在 `tools/video/core/craft.mjs`）。每個場景至少一句台詞或 `action_seconds`（lint 的錯誤），反應鏡與插鏡放畫外那個人正在說的那一句。
-- `music`：`prompt`（Lyria 生成）或 `track`＋`sha256`（自帶），`gain_db`（−20）、`duck_db`（−10）、`fade_in_ms`、`fade_out_ms`。
+- `music`：`prompt`（Lyria 生成）或 `track`＋`sha256`（自帶），`gain_db`（−20）、`duck_db`（−10）、`fade_in_ms`、`fade_out_ms`。這是一條固定音量的音樂床，整條在成品裡不能高於 −24 LUFS。
+- `music.scored: true`（配樂軌）：`track` 是一條跟成片一樣長、強弱已經排好的 WAV（雲端規則 `_規則/短劇與漫劇/配樂與音效設計.md`，用共用庫的 `工具/score.py` 排）。寫 `"music": { "track": "score.wav", "scored": true }`，檔案放 `<VIDEO_WORKDIR>/_music/`。`assemble` 不循環它，預設不淡入淡出也不再壓低，並把軌裡的 LUFS 當成它在成品裡的 LUFS 來擺（`gain_db` 預設 0，只是微調；`duck_db` 預設 0，寫負值才掛側鏈）。檢查改成：有人說話時最大聲的 3 秒不高於 −26 ± 2 LUFS、任何地方不高於 −16 ± 2 LUFS，沒過會印 `CHECK the score is at … under speech from 8.50 to 11.50 s (line …)`；長度跟這一刀差超過 0.5 秒就在編碼前停下（結束碼 2），要照新的長度重排。先組一次沒有音樂的版本拿到 `timeline.json` 的台詞時間，再排軌、加上 `music`、重跑 `assemble`（片段有快取，只重混音）。細節在 `docs/videos/DRAMA.md` 的「配樂軌」。
 - `subtitles`：`burn_in: false`（新自動產線為可開關CC；舊核准burn-in檔不在此自動重製）、`style`（`drama`：白字黑邊；`plain`：黑底框）、`speaker_prefix`（角色句前加「【名字】」）。
 - `thumbnail.data.shot`：縮圖以那個鏡頭的關鍵影格當底圖。
 - 名詞一致：故事聖經裡的名字寫進發音字典與 `claims.md`；觀眾最會抱怨的就是「一下九嬰一下九影」。

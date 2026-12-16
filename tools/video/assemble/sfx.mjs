@@ -12,7 +12,7 @@ import { createHash } from "node:crypto";
 
 import { resolveSfx, SFX_SOUND_NAME } from "../core/drama.mjs";
 import { FPS, SAMPLE_RATE } from "../core/timeline.mjs";
-import { bedFilter, DUCK_ATTACK_MS, DUCK_RELEASE_MS, DUCK_THRESHOLD, duckRatio, soundGraph } from "./drama.mjs";
+import { bedFilter, duckFilter, ducksUnderVoice, soundGraph } from "./drama.mjs";
 import { LOUDNESS, parseEbur128, PlanError } from "./plan.mjs";
 
 // The sounds a set must hold, and what each is for.
@@ -275,14 +275,16 @@ export function underMixArgs(narration, musicFile, music, totalSeconds) {
 
 /**
  * The bed alone as it sits in the mix, ducked under the voice by the same compressor as the
- * mix (drama.mjs mixFilter; the two lines are kept identical), through ebur128.
+ * mix (drama.mjs mixFilter and duckFilter), through ebur128. A scored track with no duck_db has
+ * no compressor in the mix and none here: it is measured as it was gained.
  */
 export function duckedBedArgs(narration, musicFile, music, totalSeconds) {
   const { inputs } = soundGraph(narration, { musicFile, music }, totalSeconds);
+  if (!ducksUnderVoice(music)) return nullOutput(inputs, `${bedFilter(music, totalSeconds, "ducked")};[ducked]${EBUR128}[out]`);
   const filter = [
     bedFilter(music, totalSeconds),
     `[0:a]aformat=sample_rates=${SAMPLE_RATE}:channel_layouts=mono,${STEREO}[side]`,
-    `[bed][side]sidechaincompress=threshold=${DUCK_THRESHOLD}:ratio=${duckRatio(music.duck_db)}:attack=${DUCK_ATTACK_MS}:release=${DUCK_RELEASE_MS}:makeup=1:level_sc=1[ducked]`,
+    duckFilter(music),
     `[ducked]${EBUR128}[out]`,
   ].join(";");
   return nullOutput(inputs, filter);

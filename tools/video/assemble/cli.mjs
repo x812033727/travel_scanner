@@ -25,13 +25,16 @@ import {
   bedLevel,
   bedLoudnessArgs,
   checkBed,
+  checkScore,
   clipFrames,
   clipSegmentArgs,
   clipSegmentKey,
+  decodedLengthArgs,
   fitPlan,
   frameArgs,
   freezeProblem,
   illustratedTransition,
+  isScored,
   keyframeProblem,
   lastFrameArgs,
   layoutDrama,
@@ -40,7 +43,13 @@ import {
   motionFramePsnrArgs,
   motionSegmentArgs,
   motionSegmentKey,
+  normalizationOf,
+  parseDecodedSeconds,
+  scoreLengthProblem,
+  scoreLevels,
+  scoreRecord,
   sourceFrameProblem,
+  speechIntervals,
   subtitleTrack,
 } from "./drama.mjs";
 import { locateFfmpeg as defaultLocateFfmpeg, runTool as defaultRunTool, ToolMissing } from "./ffmpeg.mjs";
@@ -86,7 +95,7 @@ import {
   soundMeasurement,
   underMixArgs,
 } from "./sfx.mjs";
-import { musicInputs, sfxInputs, sfxManifestFile } from "./sound.mjs";
+import { musicInputs, placeScore, sfxInputs, sfxManifestFile } from "./sound.mjs";
 import { commitBrandedVideo, verifyBrandingAssets, wrapVideo } from "./branding.mjs";
 
 export const SFX_MEASURE = "sfx-measure";
@@ -303,6 +312,18 @@ export async function run(command, args, ctx, { locateFfmpeg = defaultLocateFfmp
     ctx.stderr.write(`${error.message}\n`);
     return EXIT.missing;
   }
+  // A scored track (music.scored, docs/videos/DRAMA.md §配樂軌) is built for this very cut: its
+  // decoded length is compared with the cut's before a single segment is encoded.
+  let score = null;
+  if (inputs?.track && isScored(inputs.music)) {
+    const trackSeconds = parseDecodedSeconds((await runTool(tools.ffmpeg, decodedLengthArgs(inputs.track.file))).stderr);
+    const wrongLength = scoreLengthProblem(path.basename(inputs.track.file), trackSeconds, timeline.total_frames / FPS);
+    if (wrongLength) {
+      ctx.stderr.write(`${wrongLength}\n`);
+      return EXIT.usage;
+    }
+    score = { trackSeconds };
+  }
   const choice = { doc, workdir, workBase, adoptCurrent: values["adopt-branding"], series: project.series, introAfterCondensation: values["intro-after-condensation"] };
   let branding = await selectBrandingForBuild(choice);
   // A build that takes this machine's package says before it encodes, and again at the end, when
@@ -490,10 +511,17 @@ export async function run(command, args, ctx, { locateFfmpeg = defaultLocateFfmp
   // becomes a gain on the track (a version 2 set; a version 1 set keeps its one gain_db), and its
   // windows are what each cue must be heard over.
   const musicFile = inputs?.track?.file ?? null;
-  const music = inputs?.music ?? null;
+  let music = inputs?.music ?? null;
   let sfxFile = null;
   let under = null;
   let audibility = null;
+  // A scored track's levels are levels in the finished mix, so it is set against this narration
+  // before anything is mixed or measured over it (sound.mjs placeScore).
+  if (score) {
+    const placed = await placeScore(music, { narration, musicFile, totalSeconds }, async (args) => (await runTool(tools.ffmpeg, args)).stderr);
+    music = placed.music;
+    Object.assign(score, { voiceIntegrated: placed.voice_lufs, gainDb: music.gain_db });
+  }
   if (effects.length) {
     under = parseEbur128Windows((await runTool(tools.ffmpeg, underMixArgs(narration, musicFile, music, totalSeconds))).stderr);
     effects = sfxGains(effects, inputs.sfx, LOUDNESS.integrated - under.integrated);
@@ -503,7 +531,15 @@ export async function run(command, args, ctx, { locateFfmpeg = defaultLocateFfmp
   if (musicFile || sfxFile) {
     measured = parseLoudnorm((await runTool(tools.ffmpeg, measureMixArgs(narration, musicFile, music, totalSeconds, sfxFile))).stderr);
     await runTool(tools.ffmpeg, mixArgs(narration, musicFile, music, totalSeconds, measured, audio, sfxFile));
-    if (musicFile) {
+    if (score) {
+      // The score as it enters the mix, on the narration's clock: where it sits under every
+      // stretch of speech and at its loudest, in the finished mix, by what the normalization of
+      // this very mix will add to it (drama.mjs normalizationOf).
+      score.sits = parseEbur128Windows((await runTool(tools.ffmpeg, duckedBedArgs(narration, musicFile, music, totalSeconds))).stderr);
+      score.normalization = normalizationOf(measured, music);
+      bed = Number((score.sits.integrated + score.normalization.move_db).toFixed(1));
+      score.levels = scoreLevels(score.sits.windows, speechIntervals(timeline), totalSeconds, score.normalization.move_db);
+    } else if (musicFile) {
       const bedLoudness = parseEbur128((await runTool(tools.ffmpeg, bedLoudnessArgs(narration, musicFile, music, totalSeconds))).stderr);
       bed = bedLevel(bedLoudness.integrated, measured);
     }
@@ -533,7 +569,9 @@ export async function run(command, args, ctx, { locateFfmpeg = defaultLocateFfmp
   problems.push(...checkProbe(probe, { frames: presented.total_frames }));
   const loudness = parseEbur128((await runTool(tools.ffmpeg, ebur128Args(candidate))).stderr);
   problems.push(...checkLoudness(loudness));
-  if (bed !== null) problems.push(...checkBed(bed));
+  // A bed answers to one ceiling; a scored track to where it sits under speech and at its loudest.
+  if (score) problems.push(...checkScore(score.levels));
+  else if (bed !== null) problems.push(...checkBed(bed));
   // Every cue measured where it sounds: the effects track, the mix under it, the ducked bed and
   // the whole mix through ebur128 on the same clock; a cue masked by the bed or one that would
   // push the mix past the normalization's ceiling fails the cut.
@@ -541,7 +579,7 @@ export async function run(command, args, ctx, { locateFfmpeg = defaultLocateFfmp
     const finalGain = LOUDNESS.integrated - Number(measured.input_i);
     const effect = parseEbur128Windows((await runTool(tools.ffmpeg, ebur128Args(sfxFile))).stderr);
     const mix = parseEbur128Windows((await runTool(tools.ffmpeg, mixWindowsArgs(narration, musicFile, music, totalSeconds, sfxFile))).stderr);
-    const ducked = musicFile ? parseEbur128Windows((await runTool(tools.ffmpeg, duckedBedArgs(narration, musicFile, music, totalSeconds))).stderr) : null;
+    const ducked = score ? score.sits : musicFile ? parseEbur128Windows((await runTool(tools.ffmpeg, duckedBedArgs(narration, musicFile, music, totalSeconds))).stderr) : null;
     const seconds = await soundSeconds(inputs.sfx, effects, tools, runTool);
     audibility = sfxAudibility(effects, { effect: effect.windows, under: under.windows, bed: ducked?.windows ?? null, mix: mix.windows }, { seconds, finalGain });
     problems.push(...audibility.problems);
@@ -640,6 +678,7 @@ export async function run(command, args, ctx, { locateFfmpeg = defaultLocateFfmp
       loudnorm_first_pass: measured.input_i,
       ...(drama || pictures ? { shots, music_bed_lufs: bed, music: inputs.track ? path.basename(inputs.track.file) : null } : {}),
       ...(!drama && !pictures && inputs?.track ? { music_bed_lufs: bed, music: path.basename(inputs.track.file) } : {}),
+      ...(score ? { music_score: scoreRecord(score.levels, score) } : {}),
       ...(inputs?.sfx ? {
         sfx: {
           set: inputs.sfx.set,
@@ -662,7 +701,9 @@ export async function run(command, args, ctx, { locateFfmpeg = defaultLocateFfmp
   else atomicWrite(path.join(branding ? buildDir : workdir, branding ? "branding-failed-checks.json" : ARTIFACTS.checks), `${JSON.stringify(checks, null, 2)}\n`);
   recordStage(workdir, "assemble", { ok: checks.ok, encoded_segments: encoded, seconds, ...(drama || pictures ? { shots: shots.length, stills: shots.filter((shot) => shot.kind === "motion").length, music: bed !== null, sfx: effects.length } : {}) }, ctx.now());
   const marginText = audibility?.min_bed_margin_db === null || audibility?.min_bed_margin_db === undefined ? "" : ` (lowest ${audibility.min_bed_margin_db} dB above the bed)`;
-  const bedText = `${bed === null ? "" : `, music bed ${bed} LUFS`}${effects.length ? `, ${effects.length} sound effects${marginText}` : ""}`;
+  const underSpeech = score ? score.levels.speech.reduce((max, each) => Math.max(max, each.measured?.lufs ?? -Infinity), -Infinity) : null;
+  const scoreText = score ? ` (scored: ${Number.isFinite(underSpeech) ? `at most ${underSpeech} under speech` : "silent under speech"}, ${score.levels.loudest?.lufs ?? "silent"} at its loudest${score.normalization.linear ? "" : `; the voice's peaks made the normalization dynamic, ${score.normalization.offset_db} dB allowed for`})` : "";
+  const bedText = `${bed === null ? "" : `, music bed ${bed} LUFS${scoreText}`}${effects.length ? `, ${effects.length} sound effects${marginText}` : ""}`;
   ctx.stdout.write(`${branding && !checks.ok ? candidate : final}: ${presented.total_frames} frames, ${loudness.integrated} LUFS, true peak ${loudness.truePeak} dBFS${bedText}; ${encoded} of ${layout.length} segments encoded in ${seconds} s\n`);
   for (const problem of problems) ctx.stdout.write(`CHECK ${problem}\n`);
   if (siteNotice) ctx.stdout.write(`${siteNotice}\n`);

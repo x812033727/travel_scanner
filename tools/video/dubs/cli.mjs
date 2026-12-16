@@ -14,10 +14,10 @@ import { existsSync, mkdirSync, readFileSync, renameSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import { measureMixArgs, mixArgs } from "../assemble/drama.mjs";
+import { isScored, measureMixArgs, mixArgs } from "../assemble/drama.mjs";
 import { verifyBrandingAssets, wrapAudio } from "../assemble/branding.mjs";
 import { locateFfmpeg, runTool, ToolMissing } from "../assemble/ffmpeg.mjs";
-import { musicInputs, sfxInputs } from "../assemble/sound.mjs";
+import { musicInputs, placeScore, sfxInputs } from "../assemble/sound.mjs";
 import { hasCohost, isDialogueExplainer, isDrama, mixHash, NARRATOR, resolveMusic, resolveSfx, sfxHash } from "../core/drama.mjs";
 import { appliedBranding, brandingCurrent, introAtFrame, linesAcrossIntro, presentationTimeline, readBranding } from "../core/branding.mjs";
 import { verifiedManualPresentation } from "../review/renewal-handoff.mjs";
@@ -451,6 +451,11 @@ async function dubLocale(dub, project, timeline, values, ctx, options, ffmpeg, w
   if (sound.track || sound.sfxFile) {
     // The same bed, ducking and effects as the cut's audio (assemble/cli.mjs), in the upload format.
     const totalSeconds = timeline.total_frames / FPS;
+    // A scored track is set against the voice it plays under (assemble/sound.mjs placeScore):
+    // this dub's own narration, which is not as loud as the zh-TW one.
+    if (sound.track && isScored(sound.music)) {
+      sound.music = (await placeScore(sound.music, { narration: files.narration, musicFile: sound.track.file, totalSeconds }, async (args) => (await ffmpeg.run(ffmpeg.tools.ffmpeg, args)).stderr)).music;
+    }
     const measured = parseLoudnorm((await ffmpeg.run(ffmpeg.tools.ffmpeg, measureMixArgs(files.narration, sound.track?.file ?? null, sound.music, totalSeconds, sound.sfxFile))).stderr);
     await ffmpeg.run(ffmpeg.tools.ffmpeg, mixArgs(files.narration, sound.track?.file ?? null, sound.music, totalSeconds, measured, bodyTrack, sound.sfxFile, CODECS[values.format]));
   } else {
