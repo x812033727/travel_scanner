@@ -34,5 +34,9 @@ export function destinationDecisions(locale: Locale, destinationId: string) {
   };
 }
 
-/** The destinations that carry sourced stay decisions. */
+/** The destinations that carry sourced stay decisions and are indexable in sitemaps. */
 export const decisionDestinationIds = [...cities.keys()];
+
+export function isIndexableDestination(destinationId: string): boolean {
+  return cities.has(destinationId);
+}

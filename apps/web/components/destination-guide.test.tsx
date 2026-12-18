@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { DestinationGuide } from "@/components/destination-guide";
 import { locales } from "@/i18n/routing";
-import { decisionDestinationIds, destinationDecisions } from "@/lib/destination-decisions";
+import { decisionDestinationIds, destinationDecisions, isIndexableDestination } from "@/lib/destination-decisions";
 import { guideHref, type GuideSummary } from "@/lib/guides";
 
 vi.mock("@/components/destination-affiliate-options", () => ({
@@ -304,5 +304,12 @@ describe("DestinationGuide", () => {
     expect(html.indexOf(article.title)).toBeGreaterThan(-1);
     expect(html.indexOf(article.title)).toBeLessThan(partnerAt);
     expect(html.indexOf(article.description)).toBeLessThan(partnerAt);
+  });
+
+  it("marks only destinations with sourced stay decisions as indexable", () => {
+    expect(isIndexableDestination("tokyo")).toBe(true);
+    expect(isIndexableDestination("kamakura")).toBe(true);
+    expect(isIndexableDestination("nagoya")).toBe(false);
+    expect(isIndexableDestination("hanoi")).toBe(false);
   });
 });

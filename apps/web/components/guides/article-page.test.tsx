@@ -459,6 +459,10 @@ describe("breadcrumb, summary, FAQ and glossary markup", () => {
       document: {
         ...document,
         blocks: [{ type: "heading", level: 2, text: "重點" }],
+        sources: [
+          { title: "Official Announcement", url: "https://example.com/official", checked_on: "2026-11-13" },
+          { title: "Independent Report", url: "https://example.com/report", checked_on: "2026-11-13" },
+        ],
       },
     });
     mocks.trending.mockImplementation(async (_locale, filters) => {
@@ -589,7 +593,21 @@ describe("breadcrumb, summary, FAQ and glossary markup", () => {
     expect(within(trendingSection).queryByText("日本 eSIM 實測比較")).toBeNull();
   });
 
-  it("restricts dated life news hreflang to zh-TW while keeping evergreen life guides indexed in all locales", async () => {
+  it("restricts lifestyle indexing to zh-TW, multi-source dated news and non-crypto slugs while keeping travel guides indexed in all locales", async () => {
+    const multiSourceDoc = {
+      ...document,
+      sources: [
+        { title: "Vendor", url: "https://example.com/vendor", checked_on: "2026-12-10" },
+        { title: "Outlet", url: "https://example.com/outlet", checked_on: "2026-12-10" },
+      ],
+    };
+    const singleSourceDoc = {
+      ...document,
+      sources: [
+        { title: "Single Outlet", url: "https://example.com/single", checked_on: "2026-12-10" },
+      ],
+    };
+
     mocks.article.mockResolvedValueOnce({
       ...state,
       locale: "zh-TW",
@@ -597,10 +615,37 @@ describe("breadcrumb, summary, FAQ and glossary markup", () => {
       news_date: "2026-12-10",
       published_locales: ["zh-TW", "en", "ja", "ko", "zh-CN"],
       series: null,
+      document: multiSourceDoc,
     });
     const newsZhTw = await guideArticleMetadata({ locale: "zh-TW", kind: "life", slug: "ai-news-primary-20261210" });
     expect(newsZhTw.robots).toMatchObject({ index: true, follow: true });
     expect(Object.keys(newsZhTw.alternates?.languages ?? {})).toEqual(["zh-TW"]);
+
+    mocks.article.mockResolvedValueOnce({
+      ...state,
+      locale: "zh-TW",
+      slug: "ai-news-single-20261210",
+      news_date: "2026-12-10",
+      published_locales: ["zh-TW"],
+      series: null,
+      document: singleSourceDoc,
+    });
+    const singleNews = await guideArticleMetadata({ locale: "zh-TW", kind: "life", slug: "ai-news-single-20261210" });
+    expect(singleNews.robots).toEqual({ index: false, follow: true });
+    expect(singleNews.alternates?.languages).toBeUndefined();
+
+    mocks.article.mockResolvedValueOnce({
+      ...state,
+      locale: "zh-TW",
+      slug: "crypto-news-btc-20261210",
+      news_date: "2026-12-10",
+      published_locales: ["zh-TW"],
+      series: null,
+      document: multiSourceDoc,
+    });
+    const cryptoNews = await guideArticleMetadata({ locale: "zh-TW", kind: "life", slug: "crypto-news-btc-20261210" });
+    expect(cryptoNews.robots).toEqual({ index: false, follow: true });
+    expect(cryptoNews.alternates?.languages).toBeUndefined();
 
     mocks.article.mockResolvedValueOnce({
       ...state,
@@ -611,8 +656,21 @@ describe("breadcrumb, summary, FAQ and glossary markup", () => {
       series: null,
     });
     const evergreenEn = await guideArticleMetadata({ locale: "en", kind: "life", slug: "evergreen-ai-guide" });
-    expect(evergreenEn.robots).toMatchObject({ index: true, follow: true });
-    expect(Object.keys(evergreenEn.alternates?.languages ?? {}).sort()).toEqual(["en", "ja", "x-default", "zh-TW"]);
+    expect(evergreenEn.robots).toEqual({ index: false, follow: true });
+    expect(evergreenEn.alternates?.languages).toBeUndefined();
+
+    mocks.article.mockResolvedValueOnce({
+      ...state,
+      kind: "howto",
+      locale: "en",
+      slug: "tokyo-airport-transfer",
+      news_date: null,
+      published_locales: ["zh-TW", "en", "ja"],
+      series: null,
+    });
+    const travelEn = await guideArticleMetadata({ locale: "en", kind: "howto", slug: "tokyo-airport-transfer" });
+    expect(travelEn.robots).toMatchObject({ index: true, follow: true });
+    expect(Object.keys(travelEn.alternates?.languages ?? {}).sort()).toEqual(["en", "ja", "x-default", "zh-TW"]);
   });
 
 });

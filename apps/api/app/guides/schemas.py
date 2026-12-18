@@ -801,6 +801,8 @@ class PublicSummary(BaseModel):
     valid_until: date | None
     # The day the news happened (see ``GuideArticle.news_date``); null off the news topics.
     news_date: date | None = None
+    # Number of cited sources in the published document, used by news sitemap filtering.
+    source_count: int | None = None
     featured: bool
 
 

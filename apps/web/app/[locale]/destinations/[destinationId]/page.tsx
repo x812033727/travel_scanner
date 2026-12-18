@@ -8,6 +8,7 @@ import { PUBLIC_DESTINATIONS } from "@/components/travel-services/options";
 import { routing, type Locale } from "@/i18n/routing";
 import { ARTICLE_OG_HEIGHT, ARTICLE_OG_WIDTH, destinationOgImagePath } from "@/lib/article-og";
 import { destinationsCopy } from "@/lib/destinations-copy";
+import { isIndexableDestination } from "@/lib/destination-decisions";
 import { getDestination, getDestinations, getGuideMerchants, getGuidePlaces } from "@/lib/destinations.server";
 import { guideHref } from "@/lib/guides";
 import { getGuideList } from "@/lib/guides.server";
@@ -37,20 +38,27 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     height: ARTICLE_OG_HEIGHT,
     alt: title,
   };
+  const indexable = isIndexableDestination(destinationId);
+  const canonical = localeUrl(locale, `/destinations/${destinationId}`);
   return {
     title,
     description,
-    robots: DISCOVER_ROBOTS,
+    robots: indexable ? DISCOVER_ROBOTS : { index: false, follow: true },
+    ...(!indexable ? { alternates: { canonical } } : {}),
     openGraph: {
       type: "website",
       siteName: "Mokaair",
-      url: localeUrl(locale, `/destinations/${destinationId}`),
+      url: canonical,
       title,
       description,
       locale: locale.replace("-", "_"),
-      alternateLocale: routing.locales
-        .filter((value) => value !== locale)
-        .map((value) => value.replace("-", "_")),
+      ...(indexable
+        ? {
+            alternateLocale: routing.locales
+              .filter((value) => value !== locale)
+              .map((value) => value.replace("-", "_")),
+          }
+        : {}),
       images: [ogImage],
     },
     twitter: {
