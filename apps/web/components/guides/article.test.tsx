@@ -872,4 +872,25 @@ describe("GuideArticle reader support", () => {
     expect(screen.queryByText("支持 Mokaair")).toBeNull();
     expect(screen.queryByText(/歡迎小額支持/)).toBeNull();
   });
+
+  it("renders the editorial byline and publisher card linking to about, contact, and YouTube", () => {
+    draw({}, {
+      labels: {
+        editorial: {
+          byline: "Mokaair 編輯整理",
+          heading: "關於 Mokaair 與編輯原則",
+          bio: "台灣獨立營運，引用官方來源並標註核對日期。",
+          aboutLink: "認識 Mokaair 與查證原則",
+          contactLink: "回報勘誤與聯絡",
+          youtubeLink: "YouTube 頻道",
+        },
+      },
+    });
+    expect(screen.getByRole("link", { name: "Mokaair 編輯整理" }).getAttribute("href")).toBe("/about");
+    const card = screen.getByTestId("article-editorial-card");
+    expect(card.textContent).toContain("關於 Mokaair 與編輯原則");
+    expect(screen.getByRole("link", { name: "認識 Mokaair 與查證原則" }).getAttribute("href")).toBe("/about");
+    expect(screen.getByRole("link", { name: "回報勘誤與聯絡" }).getAttribute("href")).toBe("/contact");
+    expect(screen.getByRole("link", { name: "YouTube 頻道" }).getAttribute("href")).toContain("youtube.com/channel/");
+  });
 });
