@@ -130,11 +130,12 @@ export async function guideArticleMetadata(
       alternates: { canonical },
     };
   }
-  // Each locale publishes independently, and dated lifestyle news indexes only in zh-TW, so
-  // advertise hreflang only for locales that are both published and indexable.
-  const indexable = isIndexableGuideLocale(kind, locale, state.news_date);
+  // Each locale publishes independently, and lifestyle indexing is restricted to high-value
+  // zh-TW content, so advertise hreflang only for locales that are both published and indexable.
+  const sourceCount = state.document.sources.length;
+  const indexable = isIndexableGuideLocale(kind, locale, state.news_date, slug, sourceCount);
   const indexableLocales = state.published_locales.filter((value) =>
-    isIndexableGuideLocale(kind, value, state.news_date),
+    isIndexableGuideLocale(kind, value, state.news_date, slug, sourceCount),
   );
   const languages = Object.fromEntries(indexableLocales.map((value) => [value, localeUrl(value, path)]));
   const alternateLocale = indexableLocales.filter((value) => value !== locale).map((value) => openGraphLocale[value]);

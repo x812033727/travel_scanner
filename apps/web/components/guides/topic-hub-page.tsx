@@ -14,7 +14,7 @@ import { Link } from "@/i18n/navigation";
 import { locales, type Locale } from "@/i18n/routing";
 import { ARTICLE_OG_HEIGHT, ARTICLE_OG_WIDTH, topicOgImagePath } from "@/lib/article-og";
 import {
-  guideHref, guideTopicHref, isGuideListSort, isNewsTopic, sectionHubHref, topicLocales, visibleGuideHero,
+  guideHref, guideTopicHref, isGuideListSort, isIndexableTopicHub, isNewsTopic, sectionHubHref, topicLocales, visibleGuideHero,
   type GuideListSort, type GuideSection, type GuideTopic,
 } from "@/lib/guides";
 import type { SeriesSummary } from "@/lib/guide-series";
@@ -96,8 +96,11 @@ export async function topicHubMetadata(route: TopicHubRoute): Promise<Metadata> 
   // may say empty (`hubIsEmpty`). A `?cursor=` page is the same collection further down,
   // and a `?sort=` page the same collection reordered.
   const empty = topic?.count !== undefined ? topic.count === 0 : hubIsEmpty(list);
-  const noindex = !topic || empty || Boolean(route.cursor) || Boolean(route.sort);
-  const published = topic ? topicLocales(topic, locales) : [];
+  const indexableHub = isIndexableTopicHub(route.section, route.locale, route.topic);
+  const noindex = !topic || empty || !indexableHub || Boolean(route.cursor) || Boolean(route.sort);
+  const published = topic
+    ? topicLocales(topic, locales).filter((value) => isIndexableTopicHub(route.section, value, route.topic))
+    : [];
   const leadStory = !noindex && companionTopic(route) ? list.articles.find((article) => article.news_date) : null;
   const leadImage = visibleGuideHero(leadStory?.hero);
   const title = t(news ? `newsTopic-${route.topic}-title` : "topicHubTitle", { topic: label });
@@ -130,7 +133,7 @@ export async function topicHubMetadata(route: TopicHubRoute): Promise<Metadata> 
       // Only the languages with something under the topic, for the reason an article page
       // lists only its published translations: hreflang pointing at a `noindex` page is a
       // contradiction. `x-default` belongs to English only while English has the topic.
-      ...(published.length
+      ...(!noindex && published.length
         ? {
             languages: {
               ...Object.fromEntries(published.map((locale) => [locale, localeUrl(locale, path)])),

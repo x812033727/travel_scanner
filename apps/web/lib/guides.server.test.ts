@@ -513,18 +513,19 @@ describe("the two-level vocabulary and the hubs around it", () => {
     expect(await loadDestinationFacets("zh-TW")).toEqual({ destinations: [], available: false });
   });
 
-  it("enumerates the topic hubs with the languages that publish under each, in the site's locale order", async () => {
+  it("enumerates the topic hubs with indexable languages, restricting life hubs to zh-TW and excluding crypto", async () => {
+    const cryptoTopic = { slug: "crypto", label: "加密貨幣", section: "life", counts: { "zh-TW": 5, en: 2 } };
     const fetchMock = vi.fn(async (input: string) => {
       const section = new URL(input).searchParams.get("section");
       const topics = section === "travel"
         ? [{ slug: "transport", label: "交通", section: "travel", counts: { ja: 1, "zh-TW": 3 } }, { slug: "beach", label: "海灘", section: "travel", counts: {} }]
-        : [ai, terms];
+        : [ai, terms, cryptoTopic];
       return { ok: true, json: async () => ({ topics }) };
     });
     vi.stubGlobal("fetch", fetchMock);
     expect(await guideTopicSitemapEntries()).toEqual([
       { section: "travel", slug: "transport", locales: ["ja", "zh-TW"] },
-      { section: "life", slug: "ai", locales: ["en", "zh-TW"] },
+      { section: "life", slug: "ai", locales: ["zh-TW"] },
       { section: "life", slug: "ai-terms", locales: ["zh-TW"] },
     ]);
   });

@@ -211,7 +211,7 @@ describe("what the topic hub tells search engines", () => {
     mocks.list.mockResolvedValue({ articles: [lead], next_cursor: null });
     const channel = route({ topic: "ai-news" });
     const metadata = await topicHubMetadata(channel);
-    expect(metadata.openGraph).toMatchObject({ title: metadata.title, images: [{ url: hero.src, alt: hero.alt }], alternateLocale: ["en"] });
+    expect(metadata.openGraph).toMatchObject({ title: metadata.title, images: [{ url: hero.src, alt: hero.alt }], alternateLocale: [] });
     expect(metadata.twitter?.images).toEqual(metadata.openGraph?.images);
     expect((await topicHubMetadata({ ...channel, cursor: "next" })).openGraph).toBeUndefined();
     mocks.list.mockResolvedValue({ articles: [{ ...lead, hero: { ...hero, src: "/guides/news-assets/hero.webp" } }] });
@@ -221,17 +221,24 @@ describe("what the topic hub tells search engines", () => {
     ]);
   });
 
-  it("is indexable where the topic publishes, with a self canonical and only the published languages", async () => {
+  it("is indexable in zh-TW for life topics and marks non-primary locales and crypto noindex without hreflang", async () => {
     const metadata = await topicHubMetadata(route({ topic: "ai" }));
     expect(metadata.title).toBe("AI 工具：文章與攻略 | Mokaair");
     expect(metadata.description).toBe("AI 的一切。");
     expect(metadata.robots).toBeUndefined();
     expect(metadata.alternates?.canonical).toBe("http://localhost:3000/zh-TW/ai");
     expect(metadata.alternates?.languages).toEqual({
-      en: "http://localhost:3000/en/ai",
       "zh-TW": "http://localhost:3000/zh-TW/ai",
-      "x-default": "http://localhost:3000/en/ai",
     });
+
+    const secondary = await topicHubMetadata(route({ locale: "en", topic: "ai" }));
+    expect(secondary.robots).toEqual({ index: false, follow: true });
+    expect(secondary.alternates?.languages).toBeUndefined();
+
+    mocks.vocabulary.mockResolvedValueOnce({ topics: [{ slug: "crypto", label: "加密貨幣", section: "life", count: 5, counts: { "zh-TW": 5 } }], available: true });
+    const cryptoHub = await topicHubMetadata(route({ topic: "crypto" }));
+    expect(cryptoHub.robots).toEqual({ index: false, follow: true });
+    expect(cryptoHub.alternates?.languages).toBeUndefined();
   });
 
   it("describes a topic without a lead from the catalogue and lists no x-default without English", async () => {

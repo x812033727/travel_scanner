@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
-import { PUBLIC_DESTINATIONS } from "@/components/travel-services/options";
 import { locales, type Locale } from "@/i18n/routing";
+import { decisionDestinationIds } from "@/lib/destination-decisions";
 import { guideHref, guideSection, guideTopicHref, type GuideKind, type GuideSection } from "@/lib/guides";
 import { HREFLANG_DEFAULT, languageAlternates, localeUrl } from "@/lib/seo";
 import { featureEnabled, type SiteFeature } from "@/lib/site-features";
@@ -93,9 +93,9 @@ export const SITEMAP_ROUTES: readonly SitemapRoute[] = [
   // Published YouTube video library, listed only in locales with published videos (or on an
   // API outage) so the sitemap agrees with `/videos`'s own empty-locale `noindex` rule.
   { path: "/videos", priority: 0.6, changeFrequency: "weekly", videos: true },
-  // The destination-scoped content. Their services pages used to follow them here and no
-  // longer do; see the note above.
-  ...PUBLIC_DESTINATIONS.map((id) => ({
+  // Only destinations with sourced stay-decision comparisons are indexed; the remaining catalog
+  // cities stay HTTP 200 readable with `noindex, follow` until their guides are enriched.
+  ...decisionDestinationIds.map((id) => ({
     path: `/destinations/${id}`,
     priority: 0.7,
     changeFrequency: "weekly" as const,

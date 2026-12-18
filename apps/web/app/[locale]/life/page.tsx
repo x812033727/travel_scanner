@@ -10,9 +10,17 @@ import { SiteHeader } from "@/components/site-header";
 import { StructuredData } from "@/components/structured-data";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { NEWS_TOPICS, guideHref, guideListHref, guideTopicHref, newsOrder } from "@/lib/guides";
+import {
+  LIFE_PRIMARY_LOCALE,
+  NEWS_TOPICS,
+  guideHref,
+  guideListHref,
+  guideTopicHref,
+  isIndexableGuideLocale,
+  newsOrder,
+} from "@/lib/guides";
 import { getGuideList, getGuideTopics, getSeriesIndex, hubIsEmpty } from "@/lib/guides.server";
-import { alternatesFor, localeUrl } from "@/lib/seo";
+import { localeUrl } from "@/lib/seo";
 import { getGeminiHubReference, getVisibleGeminiSeries, filterGeminiArticleLinks } from "@/lib/gemini-series.server";
 import { breadcrumbs, itemList } from "@/lib/structured-data";
 
@@ -49,25 +57,28 @@ export async function generateMetadata(
   const [{ locale }, search] = await Promise.all([params, searchParams]);
   const t = await getTranslations({ locale, namespace: "metadata" });
   const filtered = Boolean(search.topic || search.cursor);
+  const indexableLocale = isIndexableGuideLocale("life", locale);
   // Only the unfiltered view asks: a filtered one is `noindex` already, and the extra read
   // would be a second API call per crawl of a URL whose answer cannot change.
-  const empty = !filtered && hubIsEmpty(await listFor(locale, search));
+  const empty = !filtered && indexableLocale && hubIsEmpty(await listFor(locale, search));
+  const noindex = !indexableLocale || filtered || empty;
   return {
     title: t("lifeTitle"),
     description: t("lifeDescription"),
     // A filtered view is the same collection in a different order. Let the unfiltered
     // section carry the ranking rather than competing with dozens of near-duplicates.
-    // An empty section is out for a different reason: the lifestyle section has published
-    // nothing in this language yet, so the page is a heading over one sentence. Both stay
-    // `follow`, and the first article published here puts it back in the index.
-    ...(filtered || empty ? { robots: { index: false, follow: true } } : {}),
+    // Non-primary lifestyle locales and empty sections stay HTTP 200 readable with `noindex, follow`.
+    ...(noindex ? { robots: { index: false, follow: true } } : {}),
     // The topic hub is the page that ranks for a topic; this older `?topic=` URL names it.
     ...(search.topic
       ? { alternates: { canonical: localeUrl(locale, guideTopicHref("life", search.topic)) } }
       : !search.cursor
         ? {
             alternates: {
-              ...alternatesFor(locale, "/life"),
+              canonical: localeUrl(locale, "/life"),
+              ...(indexableLocale
+                ? { languages: { [LIFE_PRIMARY_LOCALE]: localeUrl(LIFE_PRIMARY_LOCALE, "/life") } }
+                : {}),
               types: {
                 "application/atom+xml": [{ url: localeUrl(locale, "/life/feed.xml"), title: t("lifeTitle") }],
               },

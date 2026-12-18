@@ -76,9 +76,10 @@ describe("a published lifestyle article", () => {
     expect(listing.every((href) => href === "/life")).toBe(true);
   });
 
-  it("declares its other languages at the lifestyle URL in the head, and lists none under the article", async () => {
+  it("declares only indexable zh-TW hreflang at the lifestyle URL in the head, and lists none under the article", async () => {
     const metadata = await generateMetadata({ params: params() }, emptyParent);
-    expect(metadata.alternates!.languages!.ja).toContain("/ja/life/ai-notes");
+    expect(metadata.alternates!.languages!["zh-TW"]).toContain("/zh-TW/life/ai-notes");
+    expect(metadata.alternates!.languages!.ja).toBeUndefined();
     const { container } = render(await LifeArticlePage({ params: params() }));
     expect(screen.queryByRole("link", { name: "日本語" })).toBeNull();
     expect(container.querySelector("a[hreflang]")).toBeNull();
@@ -133,19 +134,23 @@ describe("a published lifestyle article", () => {
 });
 
 describe("what a lifestyle article tells search engines", () => {
-  it("declares only the locales it is genuinely published in", async () => {
+  it("declares only indexable zh-TW hreflang on lifestyle articles", async () => {
     const metadata = await generateMetadata({ params: params() }, emptyParent);
     const languages = metadata.alternates!.languages!;
-    expect(Object.keys(languages).sort()).toEqual(["ja", "zh-TW"]);
+    expect(Object.keys(languages)).toEqual(["zh-TW"]);
     expect(languages["zh-TW"]).toContain("/zh-TW/life/ai-notes");
-    expect(languages.ja).toContain("/ja/life/ai-notes");
     expect(metadata.alternates!.canonical).toContain("/zh-TW/life/ai-notes");
   });
 
-  it("offers x-default only once English exists", async () => {
+  it("marks secondary-locale lifestyle articles noindex without hreflang or x-default", async () => {
+    mocks.article.mockResolvedValue({ ...published, locale: "en", published_locales: ["zh-TW", "en"] });
+    const enMetadata = await generateMetadata({ params: params({ locale: "en" }) }, emptyParent);
+    expect(enMetadata.robots).toEqual({ index: false, follow: true });
+    expect(enMetadata.alternates?.languages).toBeUndefined();
+
     mocks.article.mockResolvedValue({ ...published, published_locales: ["zh-TW", "en"] });
-    const metadata = await generateMetadata({ params: params() }, emptyParent);
-    expect(metadata.alternates!.languages!["x-default"]).toContain("/en/life/ai-notes");
+    const zhMetadata = await generateMetadata({ params: params() }, emptyParent);
+    expect(zhMetadata.alternates!.languages!["x-default"]).toBeUndefined();
   });
 
   it("is never indexed in a language nobody wrote, so an empty page cannot outrank it", async () => {
