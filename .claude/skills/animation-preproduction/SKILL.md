@@ -1,6 +1,6 @@
 ---
 name: animation-preproduction
-description: AI 動畫開拍前的企劃與鎖定：在付 Hailuo、Kling 或伺服器任何點數之前，先把分場與節拍、鏡位與剪點、每鏡做法（clip、still、切素材）、路線與買幾秒、首尾格、AI 風險分級與重設計、預算的期望與上限、文字卡動態分鏡、小樣計畫、批次順序與備料清單一次排好，交站主確認一次後鎖定；之後的設定圖、配音、關鍵影格、小樣與批量照包做，改動一律走變更單。使用者說先規劃、分鏡表、鏡位表、動態分鏡、animatic、開拍前確認、估一集、怎麼省成本、照真一隻布袋喵的做法，或要改已鎖定的鏡頭時先讀，再交給 animation-production 製作。寫分鏡、審分鏡、審劇本也先讀：站主說「審劇本」「審片」「審稿」「把劇本變分鏡」「產生鏡位跟注意事項」「檢查有沒有缺漏」而對象是還沒拍的劇本或分鏡稿時，照 references/script-to-storyboard.md 的步驟做（系列設定與接點表、分批寫分鏡、storyboard-check.py、分段重疊的獨立審稿、改稿與掃全季）。Plan, risk-grade, price and lock an AI animated episode before paying for anything, then hold every later change to a change order.
+description: AI 動畫開拍前的企劃與鎖定：在付 Hailuo、Kling 或伺服器任何點數之前，先把分場與節拍、鏡位與剪點、每鏡做法（clip、still、切素材）、路線與買幾秒、首尾格、AI 風險分級與重設計、預算的期望與上限、文字卡動態分鏡、小樣計畫、批次順序與備料清單一次排好，交站主確認一次後鎖定；之後的設定圖、配音、關鍵影格、小樣與批量照包做，改動一律走變更單。使用者說先規劃、分鏡表、鏡位表、動態分鏡、animatic、開拍前確認、估一集、怎麼省成本、照真一隻布袋喵的做法，或要改已鎖定的鏡頭時先讀，再交給 animation-production 製作。寫分鏡、審分鏡、審 AI 劇劇本也先讀：站主說「審劇本」「審片」「審稿」「把劇本變分鏡」「產生鏡位跟注意事項」「檢查有沒有缺漏」而對象是還沒拍的 AI 漫劇／短劇／真人劇劇本或分鏡稿時，照 references/script-to-storyboard.md 的步驟做（系列設定與接點表、分批寫分鏡、storyboard-check.py、分段重疊的獨立審稿、改稿與掃全季）；若對象是《奇聞檔案局》或《原來如此事務所》（如「審腳本（奇聞／原來如此）」「審稿（奇聞／原來如此）」），改走 curio-episode 與雲端 _規則/解說系列共用/SCRIPT-REVIEW-RULES.md。Plan, risk-grade, price and lock an AI animated episode before paying for anything, then hold every later change to a change order.
 metadata:
   short-description: 動畫前期：分鏡表、風險、動態分鏡、開拍鎖定、變更單
 ---
@@ -18,7 +18,7 @@ metadata:
 ## 什麼時候用、什麼時候不用
 
 - 用：任何會花錢做動畫之前（設定圖、配音、關鍵影格、伺服器 `clips`、Hailuo 網頁、Kling 網頁或 CLI）；站主說「先規劃」「先確認再做」「分鏡表」「動態分鏡」「這集要多少錢」；鎖定之後有人要改鏡頭、台詞、look、聲音或路線。
-- 不用：主機工人自動跑的集（它照 `tools/video/automation/flow.mjs`）；沒有片段的插畫投影片與品牌故事；只是寫一鏡的欄位（`animation-camera`）；已經在照包製作、要查結束碼或報帳（`animation-production`）。
+- 不用：《奇聞檔案局》與《原來如此事務所》的「審腳本（奇聞／原來如此）」「審稿（奇聞／原來如此）」（走 `curio-episode` 與雲端 `_規則/解說系列共用/SCRIPT-REVIEW-RULES.md`）；主機工人自動跑的集（它照 `tools/video/automation/flow.mjs`）；沒有片段的插畫投影片與品牌故事；只是寫一鏡的欄位（`animation-camera`）；已經在照包製作、要查結束碼或報帳（`animation-production`）。
 
 ## 先讀
 

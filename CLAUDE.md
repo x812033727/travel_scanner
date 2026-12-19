@@ -70,10 +70,12 @@ npm run vdrive -- status                 # check detected backend (G:\, rclone, 
 | What you need | Exact Google Drive location (`AI/備份/AI劇/` / Windows `G:\我的雲端硬碟\AI\備份\AI劇\` / rclone `videobackup:AI劇/`) |
 | --- | --- |
 | **Universal entry map (works with or without GitHub)** | `AI/備份/AI劇/_START-HERE.md` |
-| **Authoritative rules, checklists, lessons & canon sheets** | `AI/備份/AI劇/_規則/` (`解說系列共用/FLOW-PRODUCTION-RULES.md`, `奇聞檔案局/CURIO-FLOW-CHECKLIST.md`, `原來如此事務所/`, `通用/lexicon.json`, `短劇與漫劇/`). Outside legacy `rules-sync` ownership so it is never overwritten. |
+| **Authoritative rules, checklists, lessons & canon sheets** | `AI/備份/AI劇/_規則/` (`解說系列共用/SCRIPT-REVIEW-RULES.md`, `解說系列共用/FLOW-PRODUCTION-RULES.md`, `奇聞檔案局/CURIO-FLOW-CHECKLIST.md`, `原來如此事務所/`, `通用/lexicon.json`, `短劇與漫劇/`). Outside legacy `rules-sync` ownership so it is never overwritten. |
 | **Update a rule (owner-approved, optimistic lock)** | `npm run vdrive -- push-rule <localFile> --target <relUnderRules> --note "<reason>"` — checks remote SHA-256, archives previous copy to `_規則/_history/`, and appends `_規則/CHANGELOG.md`. |
 | **Shared assets, music libraries, outros & pools** | `<系列>/_共用/製作檔/` & `<系列>/_總表/` (exact IDs in `_START-HERE.md`). |
 | **Local workdir & finalized episode delivery (0 GitHub commits)** | Draft locally under gitignored `work/video-episodes/<slug>/`, lint with `node tools/video/cli.mjs lint --file <path>`, upload finalized `腳本定稿/` + production files with `npm run vdrive -- push-episode --series <sothatswhy|curio|shorts> --path "<分類>/<代碼>/製作檔/<slug>" --from <dir>` (SHA-256 0-diff), then publish via `node tools/video/cli.mjs import --from <import_pkg>`. |
+
+**Script review trigger routing (2026-12-19)**: when the owner says 「審腳本（奇聞）」「審腳本（原來如此）」「審稿（奇聞）」「審稿（原來如此）」（or 「審腳本（奇聞／原來如此）」「審稿（奇聞／原來如此）」）, immediately load the `curio-episode` skill, run `npm run vdrive -- pull-rules explainer`, and review strictly against `.cache/video-drive/rules/_規則/解說系列共用/SCRIPT-REVIEW-RULES.md` (plus the matching series checklist, look sheet, and `lexicon.json`). Reserve `animation-preproduction` and `_規則/短劇與漫劇/` `REVIEW.md` for AI dramas / Shorts.
 
 Legacy files still under `docs/videos/` are frozen for migration to Google Drive
 (`tasks/open/2026-11-25-slim-docs-videos-pools-and-plans.md`); always treat Drive `_規則/` as
@@ -121,8 +123,9 @@ queues, Place IDs, coordinates), `prod-host-ops` (nginx, admin settings, host CL
 `backend-conventions` (migrations, session helpers, admin pages), `dev-and-ci` (local
 checks, CI failures, Dependabot), `web-i18n-e2e` (messages and Playwright),
 `youtube-video` (video tooling CLI and publishing flow), `curio-episode` (奇聞檔案局 `curio-*`
-and 原來如此事務所 `sothatswhy-*` both follow the Google Drive SSOT rules pulled via
-`npm run vdrive -- pull-rules explainer` → `_START-HERE.md` + `_規則/解說系列共用/FLOW-PRODUCTION-RULES.md`
+and 原來如此事務所 `sothatswhy-*` production & script review — 「審腳本（奇聞／原來如此）」／「審稿（奇聞／原來如此）」 —
+both follow the Google Drive SSOT rules pulled via `npm run vdrive -- pull-rules explainer` →
+`_START-HERE.md` + `_規則/解說系列共用/SCRIPT-REVIEW-RULES.md` + `_規則/解說系列共用/FLOW-PRODUCTION-RULES.md`
 + `_規則/奇聞檔案局/CURIO-FLOW-CHECKLIST.md`, with 0 GitHub commits per episode),
 `brand-story`, `minimax-h3-runpod`, `animation-preproduction`, `animation-camera`, and
 `animation-production`. Read the matching skill and pull the latest Drive `_規則/` before
