@@ -3,7 +3,15 @@ import { useLocale, useTranslations } from "next-intl";
 import { HomePortalTabs, type HomeGuideBlock } from "@/components/home-portal-tabs";
 import { Link } from "@/i18n/navigation";
 import { normalizeLocale, type Locale } from "@/i18n/routing";
-import { NEWS_TOPICS, guideTopicHref, newsOrder, type GuideSummary } from "@/lib/guides";
+import {
+  NEWS_PRIMARY_LOCALE,
+  NEWS_TOPICS,
+  guideTopicHref,
+  isIndexableGuideLocale,
+  isIndexableTopicHub,
+  newsOrder,
+  type GuideSummary,
+} from "@/lib/guides";
 import type { SeriesSummary } from "@/lib/guide-series";
 import * as guidesServer from "@/lib/guides.server";
 import { getFrontendFlowCopy } from "@/lib/frontend-flow-copy";
@@ -54,12 +62,15 @@ async function safeSeriesIndex(locale: Locale): Promise<SeriesSummary[]> {
  * headline, while a quieter channel still gets a direct link to its own archive.
  */
 export async function loadHomeGuides(locale: Locale): Promise<HomePortalData> {
+  const indexableNewsTopics = NEWS_TOPICS.filter((topic) =>
+    isIndexableTopicHub("life", NEWS_PRIMARY_LOCALE, topic),
+  );
   const [tech, travel, money, rawNews, rawSoftware, rawTrendingArticles, rawSeries] = await Promise.all([
     guidesServer.getGuideList(locale, { kind: "life", topic: "ai", sort: "curated" }, FETCH_PER_BLOCK),
     guidesServer.getGuideList(locale, { kind: "howto", sort: "curated" }, FETCH_PER_BLOCK),
     guidesServer.getGuideList(locale, { kind: "life", topic: "finance", sort: "curated" }, FETCH_PER_BLOCK),
     Promise.all(
-      NEWS_TOPICS.map((topic) =>
+      indexableNewsTopics.map((topic) =>
         guidesServer.getGuideList(locale, { kind: "life", topic, sort: "news" }, NEWS_DESK_LIMIT),
       ),
     ),
@@ -74,18 +85,35 @@ export async function loadHomeGuides(locale: Locale): Promise<HomePortalData> {
     { key: "money", href: guideTopicHref("life", "finance"), articles: money.articles },
   ];
 
-  const newsTopics = NEWS_TOPICS.filter((_, index) => rawNews[index].articles.some((article) => article.news_date));
+  const isHomeEligibleNews = (item: GuideSummary): boolean =>
+    Boolean(item.news_date)
+    && isIndexableGuideLocale(
+      item.kind,
+      NEWS_PRIMARY_LOCALE,
+      item.news_date,
+      item.slug,
+      item.source_count ?? 0,
+    );
+
+  const newsTopics = indexableNewsTopics.filter((_, index) =>
+    rawNews[index].articles.some(isHomeEligibleNews),
+  );
   const newsByKey = new Map<string, GuideSummary>();
   for (const group of rawNews) {
     for (const item of group.articles) {
       const key = articleKey(item);
-      if (item.news_date && !newsByKey.has(key)) {
+      if (isHomeEligibleNews(item) && !newsByKey.has(key)) {
         newsByKey.set(key, item);
       }
     }
   }
   const news = [...newsByKey.values()].sort(newsOrder).slice(0, NEWS_DESK_LIMIT);
-  return { blocks, news, newsTopics, trending: rawTrendingArticles, software: rawSoftware.articles, series: rawSeries };
+  const trending = rawTrendingArticles.filter((item) => {
+    if (item.kind !== "life") return true;
+    const sourceCount = item.news_date ? (item.source_count ?? 0) : item.source_count;
+    return isIndexableGuideLocale(item.kind, NEWS_PRIMARY_LOCALE, item.news_date, item.slug, sourceCount);
+  });
+  return { blocks, news, newsTopics, trending, software: rawSoftware.articles, series: rawSeries };
 }
 
 /**
