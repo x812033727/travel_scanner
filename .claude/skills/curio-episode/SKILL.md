@@ -1,8 +1,8 @@
 ---
 name: curio-episode
-description: 奇聞檔案局（curio-*）與解說系列開工入口（2026-11-25 路線 B 雲端唯一正本）：所有創作規則、檢核表、教訓、角色設定圖、發音詞庫、題庫與單集定稿腳本皆以 Google 雲端硬碟 AI/備份/AI劇/_START-HERE.md 與 _規則/ 為唯一正本，嚴禁提交新集腳本或素材進 GitHub（0 GitHub Commit）。要做、重做、續做或修任何一集奇聞檔案局或原來如此事務所前，必先讀這個 skill 並執行 npm run vdrive -- pull-rules 拉取雲端最新正本規則，再搭配 youtube-video 工具指令執行 lint、配音與匯入。Make or remake a 奇聞檔案局 (curio-*) or explainer episode from the Google Drive SSOT rules with zero per-episode GitHub commits.
+description: 奇聞檔案局（curio-*）與原來如此事務所（sothatswhy-*）開工與審腳本入口（2026-11-25 路線 B 雲端唯一正本）：所有創作規則、審腳本規範、檢核表、教訓、角色設定圖、發音詞庫、題庫與單集定稿腳本皆以 Google 雲端硬碟 AI/備份/AI劇/_START-HERE.md 與 _規則/ 為唯一正本，嚴禁提交新集腳本或素材進 GitHub（0 GitHub Commit）。要做、重做、續做、修任何一集奇聞檔案局或原來如此事務所，或站主說「審腳本（奇聞）」「審腳本（原來如此）」「審稿（奇聞）」「審稿（原來如此）」「審腳本（奇聞／原來如此）」「審稿（奇聞／原來如此）」時，必先讀這個 skill 並執行 npm run vdrive -- pull-rules explainer，依雲端 _規則/解說系列共用/SCRIPT-REVIEW-RULES.md 執行三視角獨立盲審與 lint（AI 漫劇／短劇的審劇本走 animation-preproduction，不走這裡）。Make, remake, or blind-review 奇聞檔案局 (curio-*) and 原來如此事務所 (sothatswhy-*) scripts from the Google Drive SSOT rules with zero per-episode GitHub commits.
 metadata:
-  short-description: 奇聞檔案局／解說系列：雲端正本規則入口（npm run vdrive）與 0 GitHub Commit
+  short-description: 奇聞檔案局／原來如此解說系列：雲端正本規則、審腳本入口（npm run vdrive）與 0 GitHub Commit
 ---
 
 # 奇聞檔案局／解說系列（curio-episode — 路線 B 雲端唯一正本）
@@ -11,21 +11,28 @@ metadata:
 
 ---
 
-## 一、開工必跑第一步：從雲端拉取最新規則正本
+## 一、開工與審腳本必跑第一步：從雲端拉取最新規則正本
 
-不論你使用的是 Claude Code、Codex 或 Gemini（Antigravity），開工前**必須先拉取雲端最新正本規則**（寫入 `.gitignore` 忽略的本機快取，不會進入 Git）：
+不論你使用的是 Claude Code、Codex 或 Gemini（Antigravity），開工或審腳本前**必須先拉取雲端最新正本規則**（寫入 `.gitignore` 忽略的本機快取，不會進入 Git）：
 
 ```bash
+npm run vdrive -- pull-rules explainer   # 一次拉奇聞 + 原來如此 + 解說系列共用（含 SCRIPT-REVIEW-RULES.md）+ 通用
 npm run vdrive -- pull-rules curio       # 奇聞檔案局 + 解說系列共用 + 通用（含 lexicon.json 與 ada-canon-v2.png）
-npm run vdrive -- pull-rules explainer   # 一次拉奇聞 + 原來如此 + 共用
 npm run vdrive -- status                 # 確認偵測到的雲端後端（本機掛載 / rclone / gdrive CLI）
 ```
 
 若當前環境未掛載本機 repo，請直接讀取 Google 雲端硬碟：
 - **總入口地圖**：`AI/備份/AI劇/_START-HERE.md`
+- **審腳本／審稿唯一總規（必讀）**：`AI/備份/AI劇/_規則/解說系列共用/SCRIPT-REVIEW-RULES.md`
 - **解說共用總規**：`AI/備份/AI劇/_規則/解說系列共用/FLOW-PRODUCTION-RULES.md`
 - **奇聞實戰檢核表**：`AI/備份/AI劇/_規則/奇聞檔案局/CURIO-FLOW-CHECKLIST.md`
-- **系列教訓與設定圖**：`AI/備份/AI劇/_規則/奇聞檔案局/`（含 `curio-lessons.md`、`ada-canon-v2.png`）與 `_規則/解說系列共用/explainer-lessons.md`
+- **原來如此現行規格**：`AI/備份/AI劇/_規則/原來如此事務所/CURRENT.md`
+- **系列教訓與設定圖**：`AI/備份/AI劇/_規則/奇聞檔案局/`（含 `curio-lessons.md`、`ada-canon-v2.png`）、`_規則/原來如此事務所/`（含 `sothatswhy-lessons.md`、`chief-canon-v2.png`、`kid-canon-v2.png`）與 `_規則/解說系列共用/explainer-lessons.md`
+
+### 審腳本／審稿觸發口令（2026-12-19 分流）
+
+- 當站主說 **「審腳本（奇聞）」「審腳本（原來如此）」「審稿（奇聞）」「審稿（原來如此）」「審腳本（奇聞／原來如此）」「審稿（奇聞／原來如此）」**：立即執行 `npm run vdrive -- pull-rules explainer`，完整讀取 `.cache/video-drive/rules/_規則/解說系列共用/SCRIPT-REVIEW-RULES.md` 與對應系列規範，啟動嚴格資訊隔離的全片三視角獨立盲審（`newcomer` / `scroller` / `stickler` 須同一輪全數 `≥ 9.0`、`0` 問題，並核驗 2026-12-19 選題比例／前 15 秒留存鐵律／8–10 分鐘每 60–90 秒小反轉／消滅結尾道別與中段訂閱＋片尾強片導流）。
+- AI 漫劇／短劇／真人劇的審劇本請改交 `animation-preproduction` skill 與 `_規則/短劇與漫劇/` 對應 `REVIEW.md`。
 
 > 舊版留在 repo 內的規則檔已凍結待遷出，若與雲端 `_規則/` 有差異，**一律以雲端 `_規則/` 為準**。
 
