@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GuideSummary } from "@/lib/guides";
-import { HomeGuides, type HomeGuideBlock } from "./home-guides";
+import * as guidesServer from "@/lib/guides.server";
+import { HomeGuides, loadHomeGuides, type HomeGuideBlock } from "./home-guides";
 
 const article = (
   slug: string,
@@ -214,5 +215,55 @@ describe("the home page's portal and guide sections", () => {
     const catSeries = screen.getByTestId("portal-category-series");
     expect(within(catSeries).getByRole("link", { name: "Claude Code 教學中心" })).toBeTruthy();
     expect(within(catSeries).queryByText("JR 鐵路教學系列")).toBeNull();
+  });
+
+  it("loadHomeGuides excludes crypto news, crypto channel, and single-source dated news from homepage news and trending", async () => {
+    const multiNews = article("ai-news-multi-20261216", "life", "多來源 AI 焦點", {
+      news_date: "2026-12-16",
+      source_count: 3,
+      topics: [{ slug: "ai-news", label: "AI 新聞" }],
+    });
+    const singleNews = article("ai-news-single-20261216", "life", "單來源外媒改寫", {
+      news_date: "2026-12-16",
+      source_count: 1,
+      topics: [{ slug: "ai-news", label: "AI 新聞" }],
+    });
+    const cryptoNews = article("crypto-news-btc-20261216", "life", "加密貨幣快訊", {
+      news_date: "2026-12-16",
+      source_count: 3,
+      topics: [{ slug: "crypto", label: "加密貨幣" }],
+    });
+    const evergreen = article("claude-code-tutorials", "life", "Claude Code 教學", {
+      news_date: null,
+      source_count: 1,
+    });
+    const listSpy = vi.spyOn(guidesServer, "getGuideList").mockImplementation(async (_locale, filters) => {
+      if (filters?.sort === "news" && filters.topic === "ai-news") {
+        return { articles: [multiNews, singleNews, cryptoNews], next_cursor: null, available: true };
+      }
+      return { articles: [], next_cursor: null, available: true };
+    });
+    const trendingSpy = vi.spyOn(guidesServer, "getTrendingGuides").mockResolvedValue({
+      articles: [evergreen, singleNews, cryptoNews, multiNews],
+      next_cursor: null,
+      available: true,
+    });
+    const seriesSpy = vi.spyOn(guidesServer, "getSeriesIndex").mockResolvedValue([]);
+
+    try {
+      const data = await loadHomeGuides("zh-TW");
+      expect(data.news.map((item) => item.slug)).toEqual(["ai-news-multi-20261216"]);
+      expect(data.newsTopics).toEqual(["ai-news"]);
+      expect(data.trending.map((item) => item.slug)).toEqual(["claude-code-tutorials", "ai-news-multi-20261216"]);
+      expect(listSpy).not.toHaveBeenCalledWith(
+        "zh-TW",
+        expect.objectContaining({ topic: "crypto" }),
+        expect.anything(),
+      );
+    } finally {
+      listSpy.mockRestore();
+      trendingSpy.mockRestore();
+      seriesSpy.mockRestore();
+    }
   });
 });
