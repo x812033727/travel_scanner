@@ -178,3 +178,19 @@ for (const [platform, code] of [["linux", "EPERM"], ["darwin", "EBUSY"], ["win32
     assert.equal(readFileSync(file, "utf8"), OLD);
   });
 }
+
+test("lexiconFile is the shelf beside every video, whatever the Drive pull cache or environment holds", async () => {
+  const { docDir, driveLexiconFile, lexiconFile } = await import("./paths.mjs");
+  const { mkdirSync } = await import("node:fs");
+  const root = tempDir("video-lexicon-root-");
+  const shelf = path.join(path.dirname(docDir("any-video", root)), "lexicon.json");
+  assert.equal(lexiconFile(root), shelf);
+  const pulled = driveLexiconFile(root);
+  assert.equal(pulled, path.join(root, ".cache", "video-drive", "rules", "_規則", "通用", "lexicon.json"));
+  mkdirSync(path.dirname(pulled), { recursive: true });
+  writeFileSync(pulled, '{"schema_version":1,"terms":{}}');
+  const saved = process.env.VIDEO_LEXICON;
+  process.env.VIDEO_LEXICON = path.join(root, "elsewhere.json");
+  try { assert.equal(lexiconFile(root), shelf, "lint, tts and writers read and write one file; Drive comes in through lexicon-pull"); }
+  finally { if (saved === undefined) delete process.env.VIDEO_LEXICON; else process.env.VIDEO_LEXICON = saved; }
+});

@@ -11,6 +11,7 @@ import {
 import { siteUrl } from "@/lib/seo";
 import { GuideImage } from "@/components/guides/guide-image";
 import { GuideCodeBlock, type CodeLabels } from "@/components/guide-code-block";
+import { VideoEmbed } from "@/components/guides/video-embed";
 import { TermLink, type TermLinkLabels } from "@/components/guides/term-link";
 import type { ArticleReference } from "@/lib/guide-series";
 
@@ -31,6 +32,11 @@ export type ContentBlockLabels = {
    *  preview); the article page places its summary and names its FAQ sections itself. */
   summary?: string;
   faq?: string;
+  /** "Step", drawn before a step's number; without it the number stands alone. */
+  step?: string;
+  pros?: string;
+  cons?: string;
+  playVideo?: string;
 };
 
 /** The width a 1600px-wide diagram is drawn at so its smallest label reaches the reader.
@@ -167,7 +173,52 @@ export function ContentBlocks({
       }
     });
   }
+  // Steps count from one after each heading, so an edit can never leave them out of order.
+  const stepNumbers = new Map<number, number>();
+  let step = 0;
+  blocks.forEach((block, index) => {
+    if (block.type === "heading") step = 0;
+    else if (block.type === "step") stepNumbers.set(index, ++step);
+  });
   return <>{blocks.map((block, index) => {
+    if (block.type === "step") {
+      const number = stepNumbers.get(index) ?? 1;
+      return (
+        <div key={index} data-step={number} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 pt-3">
+          <span className="row-span-2 grid size-9 place-items-center rounded-full bg-[var(--teal)] text-sm font-extrabold text-white" aria-hidden="true">{number}</span>
+          <h3 className="pt-1 text-lg font-bold tracking-tight">
+            <span className="sr-only">{labels?.step ? `${labels.step} ${number}: ` : `${number}. `}</span>{block.title}
+          </h3>
+          {block.text?.trim() ? <p className="col-start-2 whitespace-pre-wrap leading-8">{block.text}</p> : null}
+        </div>
+      );
+    }
+    if (block.type === "pros_cons") {
+      const columns = [
+        { key: "pros", mark: "+", heading: labels?.pros, items: block.pros, tone: "border-emerald-600/35 bg-emerald-50/60" },
+        { key: "cons", mark: "−", heading: labels?.cons, items: block.cons, tone: "border-rose-600/30 bg-rose-50/60" },
+      ];
+      return (
+        <section key={index} className="grid gap-3">
+          {block.title?.trim() ? <h3 className="text-lg font-bold tracking-tight">{block.title}</h3> : null}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {columns.map((column) => (
+              <div key={column.key} data-side={column.key} className={`rounded-2xl border px-4 py-3.5 text-[var(--ink)] ${column.tone}`}>
+                {column.heading ? <p className="mb-1.5 text-sm font-bold">{column.heading}</p> : null}
+                <ul className="grid gap-1.5 leading-7">
+                  {column.items.map((item, i) => (
+                    <li key={i} className="grid grid-cols-[1rem_minmax(0,1fr)] gap-1.5"><span aria-hidden="true" className="font-bold">{column.mark}</span><span>{item}</span></li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      );
+    }
+    if (block.type === "video") {
+      return <VideoEmbed key={index} videoId={block.video_id} title={block.title} caption={block.caption} playLabel={labels?.playVideo} />;
+    }
     if (block.type === "code") return <GuideCodeBlock key={index} block={block} labels={labels?.code} />;
     if (block.type === "rich_paragraph") return <p key={index} className="whitespace-pre-wrap leading-8">{block.inlines.map((node, i) => {
       if (node.type === "code") return <code key={i} className="rounded-md border border-[var(--line)] bg-[var(--surface-tint)] px-1.5 py-0.5 font-mono text-[0.92em]">{node.text}</code>;

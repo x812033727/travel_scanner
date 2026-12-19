@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { lexiconProposals } from "./fixtures/load.mjs";
-import { entriesUsed, isKnownTerm, isProposableTerm, isValidTerm, latinTerms, substitutions, unknownTerms, validateLexicon } from "./lexicon.mjs";
+import { entriesUsed, isKnownTerm, isProposableTerm, isValidTerm, latinTerms, substitutions, unknownTerms, validateLexicon, mergeDriveLexicon } from "./lexicon.mjs";
 
 const lexicon = { schema_version: 1, terms: { GPT: "G P T", Claude: null, "Claude Code": "Claude Code", Node: null, js: "J S", p95: "P 九十五" } };
 
@@ -68,4 +68,21 @@ test("entriesUsed lists every dictionary entry a video's texts use, spoken or no
   assert.deepEqual(entriesUsed(["全部是中文，還有 Gemini"], lexicon), [], "an unknown Latin word is not a dictionary entry");
   assert.deepEqual(entriesUsed(["Claude"], { schema_version: 1, terms: {} }), []);
   assert.deepEqual(entriesUsed(["Claude"], null), []);
+});
+
+test("mergeDriveLexicon: Drive wins, working-only terms stay, unknown keys go, and an invalid Drive copy is refused", () => {
+  const working = { schema_version: 1, terms: { GPT: "old", Local: null }, note: "x" };
+  const drive = { schema_version: 1, terms: { GPT: "G P T", New: null }, extra: { leaks: true } };
+  const merged = mergeDriveLexicon(working, drive);
+  assert.deepEqual(merged.lexicon, { schema_version: 1, terms: { GPT: "G P T", Local: null, New: null } });
+  assert.deepEqual([merged.added, merged.changed, merged.localOnly], [["New"], ["GPT"], ["Local"]]);
+  assert.deepEqual(mergeDriveLexicon(null, drive).lexicon.terms, drive.terms);
+  for (const bad of [
+    { schema_version: 1, terms: { "8B": null } },
+    { schema_version: 1, terms: { GPT: "  " } },
+    { schema_version: 1, terms: { GPT: 5 } },
+    { schema_version: 2, terms: {} },
+    { schema_version: 1, terms: [] },
+    [],
+  ]) assert.throws(() => mergeDriveLexicon(working, bad), /Drive lexicon is invalid/);
 });

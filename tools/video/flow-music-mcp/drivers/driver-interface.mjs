@@ -13,6 +13,7 @@ export class MusicDriverError extends Error {
       nextAction = "none",
       remediation = null,
       raw = null,
+      diagnostics = null,
     } = {},
   ) {
     super(message);
@@ -23,6 +24,9 @@ export class MusicDriverError extends Error {
     this.nextAction = nextAction;
     this.remediation = remediation;
     this.raw = raw;
+    // What the driver saw when it gave up (page URL, submit method, list source, visible
+    // notices, screenshot path). Never holds cookies or tokens.
+    this.diagnostics = diagnostics;
   }
 
   toJSON() {
@@ -33,15 +37,22 @@ export class MusicDriverError extends Error {
       retryable: this.retryable,
       nextAction: this.nextAction,
       remediation: this.remediation,
+      ...(this.diagnostics ? { diagnostics: this.diagnostics } : {}),
     };
   }
 }
 
 /**
  * Classifies Flow Music / Chrome CDP failures with strict Fail-Fast discipline:
- * auth expiry, rate limiting / 403, and UI selector drift NEVER auto-retry.
+ * auth expiry, rate limiting / 403, an exhausted quota (402) and UI selector drift NEVER auto-retry.
  */
-export function classifyMusicError({ code, statusCode = null, message = "", raw = null } = {}) {
+export function classifyMusicError({ code, statusCode = null, message = "", raw = null, diagnostics = null } = {}) {
+  const err = classifyMusicErrorBase({ code, statusCode, message, raw });
+  if (diagnostics) err.diagnostics = diagnostics;
+  return err;
+}
+
+function classifyMusicErrorBase({ code, statusCode = null, message = "", raw = null } = {}) {
   const lower = String(message || "").toLowerCase();
 
   if (code === "chrome_not_found" || lower.includes("chrome executable")) {
@@ -61,6 +72,17 @@ export function classifyMusicError({ code, statusCode = null, message = "", raw 
       retryable: false,
       nextAction: "relogin",
       remediation: "Run `npm run flow-music -- login` (or `--profile <name>`) and sign into www.flowmusic.app in Chrome.",
+      raw,
+    });
+  }
+
+  if (statusCode === 402 || code === "quota_exhausted") {
+    return new MusicDriverError(message || "Flow Music credits or usage limit are used up (402). Stopping Fail-Fast.", {
+      code: "quota_exhausted",
+      statusCode: statusCode || 402,
+      retryable: false,
+      nextAction: "wait_for_quota_reset",
+      remediation: "Stop submitting until the credits or limit reset, or top up in www.flowmusic.app.",
       raw,
     });
   }

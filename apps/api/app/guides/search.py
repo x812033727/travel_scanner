@@ -145,6 +145,15 @@ def document_text(document: GuideDocument) -> DocumentText:
         elif block.type == "faq":
             text.headings.extend(item.question for item in block.items)
             text.body.extend(item.answer for item in block.items)
+        elif block.type == "step":
+            # A step's title names what a reader is trying to do, as a heading does.
+            text.headings.append(block.title)
+            if block.text:
+                text.body.append(block.text)
+        elif block.type == "pros_cons":
+            text.body.extend(part for part in (block.title, *block.pros, *block.cons) if part)
+        elif block.type == "video":
+            text.body.extend(part for part in (block.title, block.caption) if part)
     text.body.extend(source.title for source in document.sources)
     return text
 

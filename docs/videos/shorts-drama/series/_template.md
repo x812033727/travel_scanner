@@ -1,6 +1,6 @@
 # 《<系列中文名>》（`<series-slug>`）個別規則與設定
 
-> **新系列啟動範本**：複製本檔為 `docs/videos/shorts-drama/series/<series-slug>.md`，把 `< >` 內容全部填滿後，登記進 [`../README.md`](../README.md) 系列索引、[`../preflight.mjs`](../preflight.mjs)（`SERIES_DIRS` 與專屬規則）與 [`../../rules-sync/manifest.tsv`](../../rules-sync/manifest.tsv)，並跑 `node --test docs/videos/rules-sync/sync.test.mjs docs/videos/shorts-drama/preflight.test.mjs` 驗證。
+> **新系列啟動範本**：複製本檔為 `docs/videos/shorts-drama/series/<series-slug>.md`，把 `< >` 內容全部填滿後，登記進 [`../README.md`](../README.md) 系列索引、[`../preflight.mjs`](../preflight.mjs)（`SERIES_DIRS` 與專屬規則），系列規則推到雲端 `_規則/短劇與漫劇/`（`npm run vdrive -- push-rule`），並跑 `node --test docs/videos/shorts-drama/preflight.test.mjs` 驗證。
 
 這份是《<系列中文名>》的**系列個別區**。所有零台詞 Shorts 共用的黃金五拍、9:16 介面安全區、無縫重播迴圈、單人框、第 0 關 AI 避險與四階段審核規則，見共用區：[`../README.md`](../README.md)、[`../WRITING.md`](../WRITING.md)、[`../PRODUCTION-ROUTES.md`](../PRODUCTION-ROUTES.md)、[`../REVIEW.md`](../REVIEW.md) 與 [`../../lessons/shorts.md`](../../lessons/shorts.md)。
 

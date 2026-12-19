@@ -1,4 +1,4 @@
-import { Calendar, Clock, RefreshCw } from "lucide-react";
+import { BookOpenCheck, Calendar, Clock, RefreshCw } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { GuideImage } from "./guide-image";
 import { SeriesStart, SeriesEnd } from "./series-navigation";
@@ -23,6 +23,17 @@ import {
   splitArticleExtras, visibleGuideHero,
 } from "@/lib/guides";
 
+export type EditorialCardLabels = {
+  byline: string;
+  heading: string;
+  bio: string;
+  aboutLink: string;
+  contactLink: string;
+  youtubeLink: string;
+};
+
+const OFFICIAL_YOUTUBE_URL = "https://www.youtube.com/channel/UCR0rRWT4blMDUwEMx-TZ57Q";
+
 /** One label per kind (the badge above the title) plus the update-date word, sources and
  *  the parts of the body the renderer cannot name itself. */
 export type GuideArticleLabels = Record<GuideKind, string> & {
@@ -31,6 +42,7 @@ export type GuideArticleLabels = Record<GuideKind, string> & {
   sources: string;
   checkedOn: string;
   sourcesProvenance?: string;
+  editorial?: EditorialCardLabels;
   destination: string;
   /** The table of contents heading. */
   contents: string;
@@ -219,8 +231,16 @@ export function GuideArticle({
       <h1 className="mt-3 text-2xl font-extrabold leading-[1.28] tracking-tight sm:mt-3.5 sm:text-3xl md:text-4xl md:leading-[1.2]">{document.title}</h1>
       <p className="mt-3 text-base leading-7 text-[var(--muted)] sm:mt-3.5 sm:text-lg sm:leading-8">{document.description}</p>
       {isGeminiHub ? <a href="#series-directory" className="mt-3 inline-flex min-h-11 items-center text-[var(--teal)] underline">{geminiCopy.start}</a> : null}
-      {state.news_date || (modified && modified > published) || readingTime ? (
+      {labels.editorial || state.news_date || (modified && modified > published) || readingTime ? (
         <p data-news-meta={newsReading || undefined} className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-y border-[var(--line)] py-2.5 text-sm text-[var(--muted)]">
+          {labels.editorial ? (
+            <span className="inline-flex items-center gap-1.5">
+              <BookOpenCheck size={14} className="shrink-0 text-[var(--teal)]" aria-hidden />
+              <Link href="/about" className="font-medium text-[var(--ink)] underline-offset-4 hover:text-[var(--teal)] hover:underline">
+                {labels.editorial.byline}
+              </Link>
+            </span>
+          ) : null}
           {state.news_date ? (
             <span className="inline-flex items-center gap-1.5">
               <Calendar size={14} className="shrink-0 text-[var(--teal)]" aria-hidden />
@@ -436,6 +456,39 @@ export function GuideArticle({
             ) : null}
           </div>
         </section>
+      ) : null}
+
+      {labels.editorial ? (
+        <aside
+          aria-labelledby="article-editorial-heading"
+          data-testid="article-editorial-card"
+          className="border-t border-[var(--line)] pt-6"
+        >
+          <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sm)] md:p-5">
+            <h2 id="article-editorial-heading" className="text-base font-bold tracking-tight text-[var(--ink)]">
+              {labels.editorial.heading}
+            </h2>
+            <p className="mt-2 text-sm leading-7 text-[var(--muted)]">
+              {labels.editorial.bio}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold">
+              <Link href="/about" className="text-[var(--teal)] underline underline-offset-4 hover:text-[var(--teal-dark)]">
+                {labels.editorial.aboutLink}
+              </Link>
+              <Link href="/contact" className="text-[var(--teal)] underline underline-offset-4 hover:text-[var(--teal-dark)]">
+                {labels.editorial.contactLink}
+              </Link>
+              <a
+                href={OFFICIAL_YOUTUBE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--teal)] underline underline-offset-4 hover:text-[var(--teal-dark)]"
+              >
+                {labels.editorial.youtubeLink}
+              </a>
+            </div>
+          </div>
+        </aside>
       ) : null}
 
       {labels.support ? <SupportLink labels={labels.support} /> : null}

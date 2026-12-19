@@ -65,7 +65,7 @@
 | `characters[]` | `{ id（小寫，不可是 narrator）, name, appearance（≤800，英文，給圖片模型）, voice（同 doc.voice 的物件）, sheet_prompt? }` |
 | 鏡頭場景 | `template: "shot"`，`data: { prompt (≤1000), camera?, motion?, negative?, characters?: [id]（≤3）, fit?: auto\|freeze\|slow\|trim, seed?, transition?: cut\|dissolve, start_frame?: { shot, at: "last" }, end_frame?: { prompt }, visual?: clip\|still, source?: { shot, from_s } }`；`visual` 預設 `clip`，`still` 不買片段，由 `assemble` 用關鍵影格加運鏡（下面「畫面等級與運鏡」）；`source` 從更早一個 clip 鏡頭的素材第 `from_s` 秒切進來，不畫關鍵影格、不買素材（下面「同一份素材切幾次」）；有角色、沒有時長下限、`category` 不是 anime 的漫劇，與政策有效的 `long-anime-v1` 長篇動畫，可用場景層的 `action_seconds`（1–8）加空 `lines` 寫沒有人說話的鏡頭（下面「沒有人說話的鏡頭」）；句子不能有 `reveal`。`title`／`chapter`／`outro` 卡片仍可用 |
 | 句子 | 多 `speaker?: narrator\|<角色 id>`（預設 narrator）與 `emotion?`（≤80，Gemini 併進 style；Azure 忽略並警告） |
-| `music` | `{ prompt? , track?, sha256?, gain_db (-20), duck_db (-10), fade_in_ms (1500), fade_out_ms (3000) }`：有 `prompt` 由 `music` 階段經伺服器生成；有 `track` 用 `<VIDEO_WORKDIR>/_music/` 的檔案 |
+| `music` | `{ prompt? , track?, sha256?, gain_db (-20), duck_db (-10), fade_in_ms (1500), fade_out_ms (3000), scored? }`：有 `prompt` 由 `music` 階段經伺服器生成；有 `track` 用 `<VIDEO_WORKDIR>/_music/` 的檔案；`fade_in_ms`、`fade_out_ms` 寫 0 就是不淡（2026-12-16 以前寫 0 仍會淡入約一秒：ffmpeg 把 `afade` 的 `d=0` 當成沒給；`mixHash` 沒變，所以之前組好的成片與配音不會被標成過期，要一致就重跑 `assemble` 與 `dub`）。`scored: true` 表示 `track` 是一條跟成片一樣長、強弱已經排好的配樂軌：不循環、預設不淡入淡出也不壓低，`gain_db` 預設 0（−40 到 12）、`duck_db` 預設 0，檢查換成下面「配樂軌」那一套 |
 | `subtitles` | `{ burn_in（預設 false；新自動製作固定 false）, style: drama\|plain, speaker_prefix (false) }`；舊手動影片仍可讀取其明確的燒錄設定 |
 | `thumbnail.data.shot?` | 用該鏡頭的關鍵影格當縮圖底圖 |
 
@@ -153,7 +153,46 @@ node tools/video/cli.mjs clips import --slug <SLUG> --shot <id> --file <mp4> --p
 
 `tts`：`voiceFor(doc, line)` 決定每句聲音，場景內 `(speaker, emotion)` 改變就切一個請求。`render`：鏡頭場景不畫；字幕條用 `buildCues`（與 CC 同一套斷句計時）每個不同的字幕文字出一張 1920×260 透明 PNG，樣式 `drama`（Noto Sans TC 600 56px、4px 黑描邊、置中、離底 56px）。不用 libass：內建字型只有 woff2，fontconfig 會悄悄換系統字型，三個環境會不一樣。
 
-`assemble`：`layoutDrama` 每場景給 `stills`（卡片，走原路）或 `clip`；`clipSegmentArgs`＝scale/pad → `setpts` → `fps=30` → `tpad` → `trim` → `overlay` 字幕條，編碼參數與投影片段相同但 `-tune film`、獨立 `CLIP_ENCODER_VERSION`，所以 `-c copy` 串接照舊；`dissolve` 在段內用上一鏡最後一格做。音訊：旁白 `asplit` 一路當側鏈，音樂 `stream_loop`＋淡入淡出＋`volume`，`sidechaincompress`，`amix=duration=first`（長度精確等於旁白），再兩段式 loudnorm；沒有 `music` 走原路。檢查：片段格數、第 0 格 PSNR、凍格 >60、音樂床 ≤ −24 LUFS、既有探測與響度。煙霧測試用 `lavfi testsrc2` 與 `sine` 造替身，不碰任何服務。
+`assemble`：`layoutDrama` 每場景給 `stills`（卡片，走原路）或 `clip`；`clipSegmentArgs`＝scale/pad → `setpts` → `fps=30` → `tpad` → `trim` → `overlay` 字幕條，編碼參數與投影片段相同但 `-tune film`、獨立 `CLIP_ENCODER_VERSION`，所以 `-c copy` 串接照舊；`dissolve` 在段內用上一鏡最後一格做。音訊：旁白 `asplit` 一路當側鏈，音樂 `stream_loop`＋淡入淡出＋`volume`，`sidechaincompress`，`amix=duration=first`（長度精確等於旁白），再兩段式 loudnorm；沒有 `music` 走原路。檢查：片段格數、第 0 格 PSNR、凍格 >60、音樂床 ≤ −24 LUFS（`music.scored` 的配樂軌改用下面「配樂軌」的檢查）、既有探測與響度。煙霧測試用 `lavfi testsrc2` 與 `sine` 造替身，不碰任何服務。
+
+### 配樂軌：`music.scored`（2026-12-16 加，票 `2026-12-16-assembler-accepts-a-pre-built-dynamic`）
+
+一條平的音樂床只有一個音量，整集聽起來都一樣。配樂軌是另一種東西：一個跟成片一樣長的 WAV，哪裡拉高、哪裡全停、重擊落在哪一格都已經排好（規則在雲端 `_規則/短劇與漫劇/配樂與音效設計.md`，排軌的工具是共用庫的 `工具/score.py`）。`video.json` 寫：
+
+```json
+"music": { "track": "score.wav", "scored": true }
+```
+
+檔案照舊放 `<VIDEO_WORKDIR>/_music/`，可加 `sha256`。沒寫 `scored` 的影片，驗證、`mixHash`、ffmpeg 參數與檢查都跟這個欄位出現以前一樣。
+
+`assemble` 對配樂軌做的事（`tools/video/assemble/drama.mjs`、`sound.mjs`）：
+
+| 事 | 做法 |
+| --- | --- |
+| 長度 | 先整條解碼數樣本，跟這一刀本體的長度（`timeline.json` 的 `total_frames`，不含片頭片尾包裝）差超過 0.5 秒就在編碼任何片段之前以結束碼 2 停下（`scoreLengthProblem`）：配樂軌是照某一刀排的，不循環、不拉長；0.5 秒以內補靜音或切尾 |
+| 音量基準 | 配樂軌裡的 LUFS 就是它在成品（−14 LUFS）裡的 LUFS。旁白本身多大聲不一定，兩段式 loudnorm 之後才整體拉到 −14，所以 `placeScore` 先量旁白、再量「旁白＋配樂軌」，把配樂軌往反方向擺同樣的 dB，量到跟擺的時候一致為止（最多 5 次）。`gain_db` 是在這個基準上再微調 |
+| 壓低 | 預設不掛側鏈壓縮器（配樂軌在台詞下已經自己降了）；`duck_db` 寫負值才掛，做法跟音樂床一樣 |
+| 淡入淡出 | 預設沒有；`fade_in_ms`、`fade_out_ms` 寫了才加 |
+| 正規化 | loudnorm 的 LRA 給 20（音樂床是 11）：loudnorm 只在節目響度上下各半個 LRA 之內維持同一個增益，11 會把台詞之間比較小聲的段落往上拉 |
+| 人聲尖峰 | 旁白拉到 −14 後真峰值會超過 −1 dBTP 時，loudnorm 會改用動態模式：限幅器壓住人聲尖峰，再用 `target_offset` 補回來，台詞之間的音樂沒有尖峰可壓，就會多出這幾 dB。`normalizationOf` 照 loudnorm 自己的規則判斷，擺位與檢查都把這個量算進去；`checks.json` 的 `metrics.music_score.normalization` 寫 `linear` 或 `dynamic` |
+
+檢查不再是「整條平均 ≤ −24 LUFS」，而是量配樂軌在成品裡實際的位置（單獨一軌過 `ebur128`，時間軸跟旁白同一個），取「最大聲的連續 3 秒」（EBU 短時響度的長度；一句長台詞下面有一小段太大聲，不會被平均掉）：
+
+| 位置 | 上限 | 沒過的訊息 |
+| --- | --- | --- |
+| 有人說話時（`timeline.json` 每一句從第一個樣本到最後一個樣本，句尾停頓不算；相距不到 0.4 秒的句子併成一段） | −26 LUFS，容許 2（高於 −24 才算沒過）。這裡量的是「一直在響的音樂」：每 3 秒裡最大聲的 1 秒不計 | `CHECK the score is at -20.3 LUFS under speech from 8.50 to 11.50 s (line k7p2), above -26 ± 2 with its loudest second left out; …` |
+| 整條的任何地方（實際上就是沒人說話的地方） | −16 LUFS，容許 2（高於 −14 才算沒過） | `CHECK the score reaches -12.1 LUFS from 43.20 to 46.20 s, above -16 ± 2 for music between lines; …` |
+
+台詞下不計最大聲的 1 秒也有來由（2026-12-16，票 `2026-12-16-a-hit-between-lines-does-not`）：重擊與懸念短句照規則落在句子之間或句尾，尾音會帶到下一句的開頭，那是配樂軌設計好的一下，不是蓋住台詞的音樂。站主的範例配樂軌（種田第 1 集，`score.py` 加音樂庫的曲子）在只看 3 秒平均時有兩處被擋（7.8 秒的重擊在兩句之間 0.39 秒的空檔，讀到 −19.9；67.7 秒的短樂句尾音在下一句開頭，讀到 −22.8），改成這樣之後十三段台詞最高是 −25。連續兩秒以上的大聲音樂照樣會被擋，重擊本身則由第二列的上限管。一段話滿 3 秒時一律用完整的 3 秒去量，不會只拿開頭一小段。
+
+容許的 2 LU 有來由：配樂軌用整首曲子的平均響度定位，最大聲的 3 秒本來就會比平均高一點；`peak`（−16）段落上再落一下半秒 −10 的重擊，3 秒量起來約 −14。台詞下太大聲的訊息會列出秒數與那一段底下的句子 id，最多列 8 段，其餘只報數量。`checks.json` 的 `metrics.music_score` 留下旁白響度、實際混入的增益、台詞下與全片最大聲的 3 秒在哪裡，`music_bed_lufs` 仍是整條在成品裡的平均。
+
+其他地方：音效（`sfx`）照舊疊在上面，每個音效「有沒有被音樂蓋住」量的是同一條配樂軌；Shorts 的 `music` 還不收 `scored`。
+
+配音（`dub`）用同一條配樂軌，各語言照自己的旁白重新定音量基準，並且做同樣兩件事（`tools/video/dubs/cli.mjs`）：
+
+- 長度：`dub` 可以在 `assemble` 之前跑，所以它自己也比一次；差超過 0.5 秒就以結束碼 2 停下，`the dub cannot carry the music: music.track score.wav is a scored track of …`。
+- 台詞下的音量：用這個語言每一句實際擺進去的位置（不是 `timeline.json` 的中文句子）去量。配樂軌是照中文台詞排的，譯文念得比較久的句子會講到音樂已經回來的地方。配音沒辦法改配樂軌，所以這裡**只警告、不擋**：音軌照樣寫出，標準輸出多一行 `  WARNING the score is at … under speech from … to … s (line …)`，同一份結果記在該語言 `timeline.json` 的 `music_score`（`problems` 是那些訊息，沒問題時是空陣列；裡面的秒數是本體的時間，不含片頭，跟 `checks.json` 一樣）。自動產線只看結束碼，不會讀這個警告，要自己看輸出或這個欄位。要消掉警告有三條路：把那幾句譯文縮短、排軌時在台詞後多留一點空間、或在 `music` 寫 `duck_db`（負值）讓人聲把音樂壓下去，之後重跑 `assemble` 與 `dub`。
 
 ### 外面畫的首格：`keyframes import`（2026-10-28 加，票 `2026-10-28-keyframes-import-keyframes-manifest-judge`）
 

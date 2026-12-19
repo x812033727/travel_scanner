@@ -74,7 +74,9 @@ from app.guides.schemas import (
     GuideDocument,
     ImageBlock,
     Kind,
+    ProsConsBlock,
     RichParagraphBlock,
+    StepBlock,
     SummaryBlock,
     TableBlock,
     section_of,
@@ -263,6 +265,10 @@ def extract_units(document: GuideDocument) -> list[TextUnit]:
         elif isinstance(block, FaqBlock):
             for entry in block.items:
                 add(index, "faq", f"{entry.question}\n{entry.answer}")
+        elif isinstance(block, StepBlock):
+            add(index, "step", "\n".join(part for part in (block.title, block.text) if part))
+        elif isinstance(block, ProsConsBlock):
+            add(index, "pros_cons", "\n".join((*block.pros, *block.cons)))
     return units
 
 

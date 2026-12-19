@@ -57,6 +57,27 @@ export function validateLexicon(lexicon) {
   return errors;
 }
 
+/**
+ * Bring a working lexicon up to the Drive copy. Both must pass validateLexicon (a Drive edit that
+ * does not is refused, since one bad entry fails lint for every video). Drive's readings win, a
+ * term only the working copy has is kept (added at run time, not yet pushed to Drive), and keys
+ * other than schema_version and terms are dropped. Returns the merged lexicon and what changed.
+ */
+export function mergeDriveLexicon(working, drive) {
+  const problems = validateLexicon(drive);
+  if (problems.length) {
+    const error = new Error(`Drive lexicon is invalid: ${problems.slice(0, 3).map((problem) => `${problem.path || "(file)"} ${problem.message}`).join("; ")}`);
+    error.problems = problems;
+    throw error;
+  }
+  const local = working && validateLexicon(working).length === 0 ? working.terms : {};
+  const terms = { ...local, ...drive.terms };
+  const added = Object.keys(drive.terms).filter((term) => !Object.hasOwn(local, term));
+  const changed = Object.keys(drive.terms).filter((term) => Object.hasOwn(local, term) && local[term] !== drive.terms[term]);
+  const localOnly = Object.keys(local).filter((term) => !Object.hasOwn(drive.terms, term));
+  return { lexicon: { schema_version: LEXICON_VERSION, terms }, added, changed, localOnly };
+}
+
 /** The distinct Latin terms in a piece of narration, in order of appearance. */
 export function latinTerms(text) {
   return [...new Set(String(text).match(LATIN_TERM) ?? [])];

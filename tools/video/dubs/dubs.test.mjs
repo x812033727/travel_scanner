@@ -814,6 +814,89 @@ test("a dub of an illustrated video carries the music bed and the cut's effects 
   assert.match(gone.out.stderr, /cannot carry the music bed: music.track gone.mp3 is not in/);
 });
 
+test("a dub holds a scored track to the cut's length, sets it under its own voice, and says where its lines speak over loud music", async () => {
+  const { illustratedFixture, illustratedBrief } = await import("../core/fixtures/load.mjs");
+  const { readJson } = await import("../core/paths.mjs");
+  const slug = "ranking-first";
+  const box = sandbox(slug, "illustrated");
+  const { sfx: _sfx, ...plain } = illustratedFixture();
+  const doc = { ...plain, slug, voice: { provider: "gemini", name: "Sulafat", style: "說書人" }, music: { track: "score.wav", scored: true } };
+  writeFileSync(path.join(box.dir, "video.json"), `${JSON.stringify(doc, null, 2)}\n`);
+  writeFileSync(path.join(box.dir, "brief.md"), illustratedBrief());
+  mkdirSync(path.join(box.dir, "i18n"), { recursive: true });
+  writeFileSync(path.join(box.dir, "i18n", "en.json"), JSON.stringify(translationFor(doc, (line) => `EN ${line.id}`)));
+  mkdirSync(path.join(box.work, "_music"), { recursive: true });
+  writeFileSync(path.join(box.work, "_music", "score.wav"), "score bytes");
+  const server = fakeServer();
+  // ffmpeg that also answers the two questions a scored track asks: how many samples the track
+  // decodes to (astats) and how loud it is every 100 ms as it enters the mix (ebur128).
+  const plainFfmpeg = fakeFfmpeg();
+  const score = { samples: 0, lufs: -40 };
+  const ffmpeg = {
+    ...plainFfmpeg,
+    run: async (file, args) => {
+      const joined = args.join(" ");
+      if (joined.includes("astats=")) {
+        plainFfmpeg.calls.push(args);
+        return { stdout: "", stderr: `Number of samples: ${score.samples}\n` };
+      }
+      if (joined.includes("ebur128")) {
+        plainFfmpeg.calls.push(args);
+        const windows = Array.from({ length: Math.floor(score.samples / 4800) }, (_, index) => `[Parsed_ebur128_0 @ 0x0] t: ${((index + 1) / 10).toFixed(1)}  TARGET:-23 LUFS    M: ${score.lufs.toFixed(1)} S:-120.7     I: ${score.lufs.toFixed(1)} LUFS       LRA:   0.0 LU  FTPK: -30.0 -30.0 dBFS  TPK: -30.0 -30.0 dBFS`);
+        return { stdout: "", stderr: `${windows.join("\n")}\nSummary:\n  Integrated loudness:\n    I: ${score.lufs.toFixed(1)} LUFS\n  True peak:\n    Peak: -30.0 dBFS\n` };
+      }
+      return plainFfmpeg.run(file, args);
+    },
+  };
+  await narrate(box, server, ffmpeg, slug);
+  const timeline = readJson(path.join(box.workdir, "timeline.json"));
+  const cut = timeline.total_frames * SAMPLES_PER_FRAME;
+  const dub = async () => {
+    const run = capture(box, server, ffmpeg);
+    const code = await main(["dub", "--slug", slug, "--locale", "en", "--format", "mp3"], run.ctx);
+    return { code, ...run.out };
+  };
+
+  // A track three seconds short was built for another cut: nothing is mixed.
+  score.samples = cut - 3 * SAMPLE_RATE;
+  const short = await dub();
+  assert.equal(short.code, EXIT.usage, short.stdout + short.stderr);
+  assert.match(short.stderr, /the dub cannot carry the music: music\.track score\.wav is a scored track of \d+\.\d{3} s, 3\.000 s shorter than the \d+\.\d{3} s cut/);
+  assert.equal(existsSync(dubArtifacts(box.workdir, "en").timeline), false);
+
+  // The right length and quiet under every line: mixed once through, no loop, no compressor.
+  // The fake's mix reads -20 LUFS with peaks that make the normalization dynamic (0.5 dB), so
+  // the track is mixed 6.5 dB down and sits at its own -40 LUFS in the finished dub.
+  score.samples = cut;
+  const calls = plainFfmpeg.calls.length;
+  const quiet = await dub();
+  assert.equal(quiet.code, EXIT.ok, quiet.stdout + quiet.stderr);
+  assert.doesNotMatch(quiet.stdout, /WARNING/);
+  const encode = plainFfmpeg.calls.slice(calls).filter((args) => args.includes("-filter_complex") && args.includes("libmp3lame")).at(-1);
+  assert.ok(encode.includes(path.join(box.work, "_music", "score.wav")), "the score is an input");
+  assert.equal(encode.includes("-stream_loop"), false, "a score is not looped");
+  const graph = encode[encode.indexOf("-filter_complex") + 1];
+  assert.doesNotMatch(graph, /sidechaincompress|afade/);
+  assert.match(graph, /apad=whole_dur=\d+\.\d{6},volume=-6\.5dB\[ducked\];/);
+  let record = readJson(dubArtifacts(box.workdir, "en").timeline);
+  assert.equal(record.music_score.gain_db, -6.5);
+  assert.equal(record.music_score.normalization, "dynamic");
+  assert.equal(record.music_score.loudest_under_speech.lufs, -33.5);
+  assert.deepEqual(record.music_score.problems, []);
+  assert.ok(record.music_score.speech_stretches > 0);
+
+  // The same track loud where this dub speaks: the dub is written, and says where.
+  score.lufs = -28;
+  const loud = await dub();
+  assert.equal(loud.code, EXIT.ok, loud.stdout + loud.stderr);
+  assert.match(loud.stdout, /^ {2}WARNING the score is at -21\.5 LUFS under speech from \d+\.\d{2} to \d+\.\d{2} s \(lines? [^)]+\), above -26 ± 2/m);
+  assert.match(loud.stdout, /the score was built around the zh-TW lines .* set music\.duck_db .* the track was written all the same/);
+  record = readJson(dubArtifacts(box.workdir, "en").timeline);
+  assert.ok(record.music_score.problems.length >= 1);
+  assert.match(record.music_score.problems[0], /^the score is at -21\.5 LUFS under speech/);
+  assert.ok(existsSync(dubArtifacts(box.workdir, "en").track("mp3")), "the track is there");
+});
+
 test("a dub run by hand while another producer holds the project asks for no speech and writes no track", async () => {
   const box = sandbox();
   const doc = geminiDoc(fixture());

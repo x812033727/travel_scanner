@@ -123,20 +123,21 @@ describe("home", () => {
     expect(links.getByRole("link", { name: "RSS 訂閱" }).getAttribute("href")).toBe("/zh-TW/life/feed.xml");
   });
 
-  it("merges news channels by event date and lists a cross-tagged story once", async () => {
+  it("merges indexable news channels by event date, lists a cross-tagged story once, and omits crypto", async () => {
     const [template] = articleGroups.tech;
-    const shared = { ...template, slug: "two-channels", news_date: "2026-11-15" };
-    const newest = { ...template, slug: "newest", news_date: "2026-11-17" };
-    const middle = { ...template, slug: "middle", news_date: "2026-11-16" };
+    const shared = { ...template, slug: "two-channels", news_date: "2026-11-15", source_count: 2 };
+    const newest = { ...template, slug: "newest", news_date: "2026-11-17", source_count: 2 };
+    const middle = { ...template, slug: "middle", news_date: "2026-11-16", source_count: 2 };
+    const cryptoStory = { ...template, slug: "crypto-news-btc-20261118", news_date: "2026-11-18", source_count: 3 };
     const lists: Record<string, GuideSummary[]> = {
-      "ai-news": [shared], crypto: [newest, shared], "tech-news": [middle],
+      "ai-news": [newest, shared], crypto: [cryptoStory], "tech-news": [middle, shared],
     };
     state.guides.mockImplementation(async (_locale: string, filters: { topic?: string }) => ({
       articles: lists[filters.topic ?? ""] ?? [], next_cursor: null,
     }));
     const { news, newsTopics } = await loadHomeGuides("zh-TW");
     expect(news.map((article) => article.slug)).toEqual(["newest", "middle", "two-channels"]);
-    expect(newsTopics).toEqual(["ai-news", "crypto", "tech-news"]);
+    expect(newsTopics).toEqual(["ai-news", "tech-news"]);
   });
 
   it.each([

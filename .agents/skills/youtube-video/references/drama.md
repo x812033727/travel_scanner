@@ -87,7 +87,7 @@ node tools/video/assemble/smoke.mjs --fixture drama [--channel msedge]          
 ## video.json 的重點
 
 - `format: "drama"`；範例 `tools/video/core/fixtures/drama/video.json`（精衛填海，兩個角色、四個鏡頭、一張結尾卡）。規則在 `tools/video/core/drama.mjs`（`validateDrama`、`shotProblems`）。
-- **解說片（`flat-explainer`）**：「原來如此事務所」那種一集回答一個「為什麼」的插畫解說（`docs/videos/so-thats-why/`）。後台發起漫劇時風格選「扁平插畫解說」：單集作品的故事聖經改用解說版（`planner:bible-explainer`，`characters` 為空、`outline` 有 question／answer／reasons／hook／sources，API 與工人都照這個形狀擋），brief 由聖經寫成解說版章節，撰稿與查核用 `writer:explainer`／`verifier:explainer`，撰稿順手寫 `shorts.json`（`tools/video/automation/prompts.mjs` 的 `EXPLAINER_INSTRUCTIONS`）。lint 要求 `characters: []`、每個鏡頭都是 `visual: "still"`，卡片多了 `big`、`stats`、`compare` 可放數字與對比；brief 的必填章節是「問題」「一句答案」「站主觀點」。範例 `tools/video/core/fixtures/explainer/`。
+- **解說片（`flat-explainer`）**：「原來如此事務所」那種一集回答一個「為什麼」的插畫解說（`docs/videos/so-thats-why/`；2026-12-06 起原來如此與奇聞本身改在對話裡做完再匯入，後台拒收 `cute-cartoon`／`cute-mystery` 的新請求，見 curio-episode skill；這個風格仍可用於其他單集解說）。後台發起漫劇時風格選「扁平插畫解說」：單集作品的故事聖經改用解說版（`planner:bible-explainer`，`characters` 為空、`outline` 有 question／answer／reasons／hook／sources，API 與工人都照這個形狀擋），brief 由聖經寫成解說版章節，撰稿與查核用 `writer:explainer`／`verifier:explainer`，撰稿順手寫 `shorts.json`（`tools/video/automation/prompts.mjs` 的 `EXPLAINER_INSTRUCTIONS`）。lint 要求 `characters: []`、每個鏡頭都是 `visual: "still"`，卡片多了 `big`、`stats`、`compare` 可放數字與對比；brief 的必填章節是「問題」「一句答案」「站主觀點」。範例 `tools/video/core/fixtures/explainer/`。
 - **沒有角色的漫劇沒有 look**：`characters` 是空陣列時，`status` 不列「look generated／look approved」，審核順序跳過 look 關卡，`keyframes` 不等設定圖，直接畫；`look` 指令會拒絕並叫你跑 `keyframes`。
 - `look`：`preset`（`cinematic-3d`／`anime-2d`／`ink-wash`／`flat-explainer`／`custom`）加可覆寫的 `style`、`negative`、`motion`（英文，給圖片與影片模型）、`candidates`（每角色幾張設定圖）、`style_frames`（`<VIDEO_DOCS>` 裡的參考圖）。
 - `characters[]`：`id`（小寫，不可是 `narrator`）、`name`（字幕與審核頁用）、`appearance`（英文 ≤ 800 字，設定圖與每個鏡頭都用它）、`voice`（同 `voice` 的物件；Gemini 聲音才有 `style`，口音字樣照 `accent.mjs` 的 `CHANNEL_ACCENT`，要換寫法先照 `voice-audition.md` 試聽）、`sheet_prompt`（可選）。
@@ -110,7 +110,8 @@ node tools/video/assemble/smoke.mjs --fixture drama [--channel msedge]          
 
   等級上限（`series.json` 的 `visual_tier`，lint 擋）：`hybrid` 最多四成鏡頭是 clip、`stills` 一成、`clips` 不限；沒有 `series.json` 就全視為 clip。still 鏡頭的關鍵影格要通過 judge（`needs_review` 的 `assemble` 會拒絕）。
 - 句子：`speaker`（`narrator` 或角色 id，預設旁白）、`emotion`（≤ 80 字，Gemini 聲音會併進 style；Azure 忽略並警告）。**句子仍是時鐘**：一個鏡頭的長度是它的句子加停頓，lint 對估計超過 12 秒的鏡頭報錯、10 秒警告；中位數低於 2 秒（有角色）或 3 秒（旁白講述）也警告——長旁白拆成更多鏡頭。有角色的漫劇照 drama-craft.md 的目標寫（中位數 2.5–3.5 秒、一句 12 字以內為主、長短要有差），lint 把規格沒過的每一列印成 `craft …` 警告（實作在 `tools/video/core/craft.mjs`）。每個場景至少一句台詞或 `action_seconds`（lint 的錯誤），反應鏡與插鏡放畫外那個人正在說的那一句。
-- `music`：`prompt`（Lyria 生成）或 `track`＋`sha256`（自帶），`gain_db`（−20）、`duck_db`（−10）、`fade_in_ms`、`fade_out_ms`。
+- `music`：`prompt`（Lyria 生成）或 `track`＋`sha256`（自帶），`gain_db`（−20）、`duck_db`（−10）、`fade_in_ms`、`fade_out_ms`。這是一條固定音量的音樂床，整條在成品裡不能高於 −24 LUFS。
+- `music.scored: true`（配樂軌）：`track` 是一條跟成片一樣長、強弱已經排好的 WAV（雲端規則 `_規則/短劇與漫劇/配樂與音效設計.md`，用共用庫的 `工具/score.py` 排）。寫 `"music": { "track": "score.wav", "scored": true }`，檔案放 `<VIDEO_WORKDIR>/_music/`。`assemble` 不循環它，預設不淡入淡出也不再壓低，並把軌裡的 LUFS 當成它在成品裡的 LUFS 來擺（`gain_db` 預設 0，只是微調；`duck_db` 預設 0，寫負值才掛側鏈）。檢查改成：有人說話時最大聲的 3 秒不高於 −26 ± 2 LUFS（每 3 秒裡最大聲的 1 秒不計，所以落在句子之間、尾音帶到下一句的一下重擊或短樂句不會被擋，一直響的大聲音樂會）、任何地方不高於 −16 ± 2 LUFS，沒過會印 `CHECK the score is at … under speech from 8.50 to 11.50 s (line …)`；長度跟這一刀差超過 0.5 秒就在編碼前停下（結束碼 2），要照新的長度重排。先組一次沒有音樂的版本拿到 `timeline.json` 的台詞時間，再排軌、加上 `music`、重跑 `assemble`（片段有快取，只重混音）。細節在 `docs/videos/DRAMA.md` 的「配樂軌」。
 - `subtitles`：`burn_in: false`（新自動產線為可開關CC；舊核准burn-in檔不在此自動重製）、`style`（`drama`：白字黑邊；`plain`：黑底框）、`speaker_prefix`（角色句前加「【名字】」）。
 - `thumbnail.data.shot`：縮圖以那個鏡頭的關鍵影格當底圖。
 - 名詞一致：故事聖經裡的名字寫進發音字典與 `claims.md`；觀眾最會抱怨的就是「一下九嬰一下九影」。

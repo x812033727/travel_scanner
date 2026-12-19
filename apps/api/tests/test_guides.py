@@ -12,7 +12,7 @@ import os
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
-from unittest.mock import ANY, AsyncMock
+from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
 import pytest
@@ -960,7 +960,6 @@ async def test_the_sitemap_pages_by_section_and_locale_without_repeating_or_drop
             ("howto", "narita-to-tokyo", "ja"),
             ("howto", "narita-to-tokyo", "zh-TW"),
             ("intel", "jr-pass-sale", "zh-TW"),
-            ("life", "ai-notes", "en"),
             ("life", "ai-notes", "zh-TW"),
         ]
         # One row per page: rows published in the same second must still page cleanly.
@@ -970,16 +969,16 @@ async def test_the_sitemap_pages_by_section_and_locale_without_repeating_or_drop
         first = (await api.get("/guides/sitemap", params={"limit": 2})).json()
         assert len(first["entries"]) == 2 and first["next_cursor"]
         whole = (await api.get("/guides/sitemap")).json()
-        assert len(whole["entries"]) == 5 and whole["next_cursor"] is None
+        assert len(whole["entries"]) == 4 and whole["next_cursor"] is None
 
-        # Every row names all the locales its article is published in, whichever child asks.
+        # Every row names all indexable locales its article is published in, whichever child asks.
         by_key = {(row["kind"], row["slug"], row["locale"]): row for row in everything}
         assert by_key[("howto", "narita-to-tokyo", "ja")]["locales"] == ["ja", "zh-TW"]
-        assert by_key[("life", "ai-notes", "en")]["locales"] == ["en", "zh-TW"]
+        assert by_key[("life", "ai-notes", "zh-TW")]["locales"] == ["zh-TW"]
         assert by_key[("intel", "jr-pass-sale", "zh-TW")]["locales"] == ["zh-TW"]
 
         life = await rows(section="life")
-        assert sorted(row["locale"] for row in life) == ["en", "zh-TW"]
+        assert sorted(row["locale"] for row in life) == ["zh-TW"]
         assert {row["kind"] for row in life} == {"life"}
         travel_zh = await rows(section="travel", locale="zh-TW")
         assert sorted(row["slug"] for row in travel_zh) == ["jr-pass-sale", "narita-to-tokyo"]
@@ -996,8 +995,8 @@ async def test_the_sitemap_pages_by_section_and_locale_without_repeating_or_drop
         assert await page(offset=2) == (keys[2:], None)
         third, cursor = await page(offset=2, limit=1)
         assert third == keys[2:3] and cursor
-        assert await page(cursor=cursor, limit=1) == (keys[3:4], ANY)
-        assert await page(offset=5) == ([], None)
+        assert await page(cursor=cursor, limit=1) == (keys[3:4], None)
+        assert await page(offset=4) == ([], None)
         assert (await api.get("/guides/sitemap", params={"offset": -1})).status_code == 422
         assert (await api.get("/guides/sitemap", params={"section": "recipes"})).status_code == 422
 
@@ -1022,7 +1021,6 @@ async def test_the_sitemap_summary_counts_published_rows_per_kind_and_locale(
             {"kind": "intel", "locale": "zh-TW", "count": 1},
             {"kind": "howto", "locale": "ja", "count": 1},
             {"kind": "howto", "locale": "zh-TW", "count": 1},
-            {"kind": "life", "locale": "en", "count": 1},
             {"kind": "life", "locale": "zh-TW", "count": 1},
         ]
         assert all(

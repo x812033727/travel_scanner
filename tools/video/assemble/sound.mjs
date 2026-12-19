@@ -12,6 +12,8 @@ import { loopCovers } from "../core/music-loop.mjs";
 import { readJson } from "../core/paths.mjs";
 import { ARTIFACTS } from "../core/state.mjs";
 import { FPS } from "../core/timeline.mjs";
+import { measureMixArgs, normalizationOf, SCORE_PLACING_PASSES, SCORE_PLACING_STEP_DB, scoreAgainst } from "./drama.mjs";
+import { measureLoudnessArgs, parseLoudnorm } from "./plan.mjs";
 import { requireSfxManifest, sfxDir, sfxManifestVersion, sfxSetProblems, sfxSounds } from "./sfx.mjs";
 
 /**
@@ -95,4 +97,28 @@ export async function sfxInputs(doc, workBase) {
   const version = sfxManifestVersion(manifest);
   const trim = version === 2 ? (doc.sfx.gain_db ?? 0) : sfx.gain_db;
   return { sfx: { ...sfx, manifest: requireSfxManifest(manifest), files, version, sounds: sfxSounds(manifest), trim_db: trim } };
+}
+
+/**
+ * A scored track (music.scored, docs/videos/DRAMA.md §配樂軌) set where its own levels are its
+ * levels in the finished mix, under this narration: the zh-TW one in `assemble`, each dub's own
+ * in `dub`. The normalization moves the mix to -14 LUFS (drama.mjs normalizationOf), so the
+ * track is mixed that much the other way (scoreAgainst). The move depends on the mix, which
+ * holds the track: the voice alone gives the first estimate, and the mix of voice and track is
+ * measured again until its move is the one the track was placed with. `measure(args)` runs
+ * ffmpeg and returns its stderr. Returns `{ music, voice_lufs, passes }`, music with the gain to mix at.
+ */
+export async function placeScore(music, { narration, musicFile, totalSeconds }, measure) {
+  const voice = parseLoudnorm(await measure(measureLoudnessArgs(narration)));
+  let move = normalizationOf(voice, music).move_db;
+  let placed = scoreAgainst(music, move);
+  let passes = 0;
+  while (passes < SCORE_PLACING_PASSES) {
+    passes += 1;
+    const next = normalizationOf(parseLoudnorm(await measure(measureMixArgs(narration, musicFile, placed, totalSeconds))), placed).move_db;
+    if (Math.abs(next - move) < SCORE_PLACING_STEP_DB) break;
+    move = next;
+    placed = scoreAgainst(music, move);
+  }
+  return { music: placed, voice_lufs: Number(voice.input_i), passes };
 }

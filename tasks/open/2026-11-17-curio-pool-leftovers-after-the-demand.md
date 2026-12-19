@@ -55,6 +55,8 @@ node --test tools/video/curio/pool/pool.test.mjs tools/video/pool-admin/bundle.t
 
 ## Notes
 
+- 2026-12-06 (claude-opus-5-5): the topic pools are maintained on Google Drive now (`題庫-<系列>-latest/`), and the admin pools tab follows the Drive bundle within a worker round (#2255; curio-episode skill §三之一). The repo `docs/videos/*/pool` copies in this scope are frozen: do this work on the Drive pool and upload its `pools.json`, not in a PR.
+
 - 做法都在 `docs/videos/history-curiosity/pool/README.md`：〈獨立觀眾評分〉記評分、校正與改包裝的規則與每一輪的結果；
   〈第七十二批〉到〈第七十四批〉三節記收新題的流程（請求紀錄、非作者覆核、主編抽查）。
 - 改包裝的複評紀錄檔名要排在既有紀錄之後才會生效（build 依檔名順序套用），當時用 `audience-20261117z-repack<n>.json`。

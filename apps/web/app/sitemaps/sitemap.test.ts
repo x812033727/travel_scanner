@@ -307,10 +307,11 @@ describe("sitemap", () => {
     }
   });
 
-  it("carries every public destination", () => {
+  it("carries only enriched destinations with sourced stay decisions", () => {
     const paths = SITEMAP_ROUTES.map((route) => route.path);
     expect(paths).toContain("/destinations/tokyo");
-    expect(paths.filter((path) => path.startsWith("/destinations/")).length).toBeGreaterThanOrEqual(33);
+    expect(paths).not.toContain("/destinations/nagoya");
+    expect(paths.filter((path) => path.startsWith("/destinations/")).length).toBe(16);
   });
 
   it("leaves out the services page of every one of them", () => {

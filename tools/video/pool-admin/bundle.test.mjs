@@ -1,12 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildBundle, checkBundle } from './bundle.mjs';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { buildBundle, checkBundle, ROOT, SERIES } from './bundle.mjs';
 
-test('the committed admin pool bundle matches both pools byte for byte', () => {
+// The pools left the repository for Google Drive (2026-12-06): these run where a session has copied
+// both back into place (curio from its tarball in 題庫-奇聞檔案局-latest, so-thats-why from its folder).
+const NO_POOL = !SERIES.every((series) => existsSync(path.join(ROOT, series.dir, 'pool.json'))) && 'the topic pools live on Google Drive';
+
+test('the committed admin pool bundle matches both pools byte for byte', { skip: NO_POOL }, () => {
   assert.deepEqual(checkBundle(), { status: 'PASS', file: 'apps/api/app/video_pools/data/pools.json' });
 });
 
-test('every producible theme in the bundle is long and carries an audience score at or above the minimum', () => {
+test('every producible theme in the bundle is long and carries an audience score at or above the minimum', { skip: NO_POOL }, () => {
   const bundle = buildBundle();
   assert.deepEqual(bundle.series.map((series) => series.key), ['curio', 'so-thats-why']);
   for (const series of bundle.series) {
@@ -26,7 +32,7 @@ test('every producible theme in the bundle is long and carries an audience score
   }
 });
 
-test('the bundle lists the single-episode cores, which is where the business and brand topics live', () => {
+test('the bundle lists the single-episode cores, which is where the business and brand topics live', { skip: NO_POOL }, () => {
   const bundle = buildBundle();
   const [curio, soThatsWhy] = bundle.series;
   assert.deepEqual(soThatsWhy.cores, [], 'So That’s Why has no stand-alone cores');

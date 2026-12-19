@@ -11,6 +11,7 @@ import {
   isPublishedGuide,
   isGuideKind,
   isGuideSearchResult,
+  isIndexableTopicHub,
   topicLocales,
   type DestinationFacet,
   type GuideSearchResult,
@@ -252,7 +253,11 @@ export async function guideTopicSitemapEntries(): Promise<GuideTopicSitemapEntry
   const sections: GuideSection[] = ["travel", "life"];
   const results = await Promise.all(sections.map((section) => loadGuideTopicList(defaultLocale, section)));
   return sections.flatMap((section, index) => results[index].topics
-    .map((topic) => ({ section, slug: topic.slug, locales: topicLocales(topic, locales) }))
+    .map((topic) => ({
+      section,
+      slug: topic.slug,
+      locales: topicLocales(topic, locales).filter((locale) => isIndexableTopicHub(section, locale, topic.slug)),
+    }))
     .filter((entry) => entry.locales.length > 0));
 }
 

@@ -295,6 +295,61 @@ export function faqPage(
   };
 }
 
+type BodyBlock = { type: string; [key: string]: unknown };
+
+/**
+ * The article's procedure as HowTo: one HowToStep per `step` block, with the paragraphs and
+ * the first picture that follow it. Written only when the page draws at least two steps.
+ * Google stopped showing HowTo rich results in 2023; this is for answer engines and other
+ * readers of the graph, and it states nothing the page does not show.
+ */
+export function howTo(
+  locale: Locale, input: { path: string; title: string; description: string; blocks: readonly BodyBlock[] },
+): object | null {
+  const steps: { name: string; text: string[]; image: string | null }[] = [];
+  let open: (typeof steps)[number] | null = null;
+  for (const block of input.blocks) {
+    if (block.type === "step" && typeof block.title === "string") {
+      open = { name: block.title, text: typeof block.text === "string" && block.text.trim() ? [block.text] : [], image: null };
+      steps.push(open);
+    } else if (block.type === "heading") {
+      open = null;
+    } else if (open) {
+      if (block.type === "paragraph" && typeof block.text === "string") open.text.push(block.text);
+      if (block.type === "image" && !open.image && typeof block.src === "string") open.image = block.src;
+    }
+  }
+  if (steps.length < 2) return null;
+  const url = localeUrl(locale, input.path);
+  return {
+    "@context": CONTEXT,
+    "@type": "HowTo",
+    "@id": `${url}#howto`,
+    name: input.title,
+    description: input.description,
+    inLanguage: locale,
+    step: steps.map((step, index) => ({
+      "@type": "HowToStep",
+      position: index + 1,
+      name: step.name,
+      text: step.text.join("\n") || step.name,
+      ...(step.image ? { image: `${siteUrl}${step.image}` } : {}),
+    })),
+  };
+}
+
+/** The dated videos in an article body, for `videoObject`; an undated one is left out,
+ *  because a VideoObject without an upload date is invalid. */
+export function bodyVideos(blocks: readonly BodyBlock[]): { youtubeVideoId: string; title: string; publishedAt: string; description: string | null }[] {
+  return blocks.flatMap((block) => (
+    block.type === "video" && typeof block.video_id === "string" && typeof block.title === "string"
+      && typeof block.published === "string" && block.published
+      ? [{ youtubeVideoId: block.video_id, title: block.title, publishedAt: block.published,
+        description: typeof block.caption === "string" ? block.caption : null }]
+      : []
+  ));
+}
+
 /**
  * A glossary entry: the article defines the term its title names, answers to the names in
  * `aliases`, and belongs to the glossary `set` (the hub article of a catalogue-type

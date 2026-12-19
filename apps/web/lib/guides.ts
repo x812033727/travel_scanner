@@ -90,6 +90,41 @@ export const LIFE_NEWS_TOPIC = "ai-news";
  */
 export const NEWS_TOPICS: readonly string[] = [LIFE_NEWS_TOPIC, "crypto", "tech-news"];
 
+/** Lifestyle articles and hubs index only in zh-TW during AdSense review; secondary locales
+ *  stay HTTP 200 readable with `noindex, follow` so translated lifestyle pages, YMYL crypto
+ *  news and single-source news rewrites do not dilute site-wide content quality signals.
+ *  Travel guides remain indexable across every published locale. */
+export const LIFE_PRIMARY_LOCALE: Locale = "zh-TW";
+export const NEWS_PRIMARY_LOCALE: Locale = LIFE_PRIMARY_LOCALE;
+export const MIN_INDEXED_NEWS_SOURCES = 2;
+export const NOINDEX_LIFE_SLUG_PREFIXES: readonly string[] = ["crypto-news-"];
+export const NOINDEX_LIFE_TOPICS: readonly string[] = ["crypto"];
+
+export function isIndexableGuideLocale(
+  kind: GuideKind,
+  locale: Locale,
+  newsDate?: string | null,
+  slug?: string | null,
+  sourceCount?: number | null,
+): boolean {
+  if (kind !== "life") return true;
+  if (locale !== LIFE_PRIMARY_LOCALE) return false;
+  if (slug && NOINDEX_LIFE_SLUG_PREFIXES.some((prefix) => slug.startsWith(prefix))) return false;
+  if (newsDate && sourceCount !== undefined && (sourceCount === null || sourceCount < MIN_INDEXED_NEWS_SOURCES)) {
+    return false;
+  }
+  return true;
+}
+
+export function isIndexableTopicHub(
+  section: GuideSection,
+  locale: Locale,
+  topicSlug: string,
+): boolean {
+  if (section !== "life") return true;
+  return locale === LIFE_PRIMARY_LOCALE && !NOINDEX_LIFE_TOPICS.includes(topicSlug);
+}
+
 export function isNewsTopic(section: GuideSection, topic: string): boolean {
   return section === "life" && NEWS_TOPICS.includes(topic);
 }
@@ -264,8 +299,11 @@ export function isSyntheticNewsArtwork(
   hero: { src: string; credit?: { license?: string | null } | null } | null | undefined,
 ): boolean {
   if (!hero) return false;
-  return hero.src.startsWith(SYNTHETIC_NEWS_ASSET_PREFIX)
-    || hero.credit?.license === SYNTHETIC_NEWS_ARTWORK_LICENSE;
+  // The news pipeline stores two kinds of hero under the same path: its own brand card,
+  // and since 2026-12 the announcement's press image, credited to the publisher. Only the
+  // brand card is hidden; an uncredited picture under that path is one, from an older API.
+  if (hero.credit?.license === SYNTHETIC_NEWS_ARTWORK_LICENSE) return true;
+  return hero.src.startsWith(SYNTHETIC_NEWS_ASSET_PREFIX) && !hero.credit?.license;
 }
 
 export function visibleGuideHero<T extends { src: string; credit?: { license?: string | null } | null }>(
@@ -308,6 +346,8 @@ export type GuideSummary = {
   /** The day the news happened (`YYYY-MM-DD`) on a dated news story; null or absent elsewhere,
    *  and absent from an older API. Not the publication time: news is imported in batches. */
   news_date?: string | null;
+  /** Cited source count on the published article, used by news sitemap filtering. */
+  source_count?: number | null;
   featured: boolean;
 };
 
@@ -511,6 +551,7 @@ export function isGuideSummary(value: unknown): value is GuideSummary {
     && (row.destination_label === null || typeof row.destination_label === "string")
     && (row.valid_until === null || typeof row.valid_until === "string")
     && (row.news_date === undefined || row.news_date === null || typeof row.news_date === "string")
+    && (row.source_count === undefined || row.source_count === null || Number.isInteger(row.source_count))
     && isOptionalHero(row.hero)
     && isTopicList(row.topics);
 }
@@ -632,6 +673,8 @@ export function readingMinutes(document: GuideDocument): number {
     if (block.type === "rich_paragraph") parts.push(...block.inlines.map(node => node.text));
     if (block.type === "summary") parts.push(...block.items);
     if (block.type === "faq") parts.push(...block.items.flatMap((item) => [item.question, item.answer]));
+    if (block.type === "step") parts.push(block.title, block.text ?? "");
+    if (block.type === "pros_cons") parts.push(block.title ?? "", ...block.pros, ...block.cons);
   }
   const text = parts.join(" ");
   const characters = (text.match(CJK) ?? []).length;

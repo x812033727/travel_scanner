@@ -407,6 +407,8 @@ export class FlowMusicOrchestrator {
       ok: true,
       profile: res.profile,
       userId: res.userId,
+      source: res.source || null,
+      endpoint: res.endpoint || null,
       count: clips.length,
       clips,
     };

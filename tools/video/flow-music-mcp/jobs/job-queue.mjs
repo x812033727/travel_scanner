@@ -10,6 +10,19 @@ import path from "node:path";
 import { resolveProfileLockPath, resolveRuntimeHome } from "../config.mjs";
 import { atomicWriteJson, readJsonSafe } from "../guards/music-guards.mjs";
 
+/**
+ * Error codes that stop a job at once and skip its remaining items: retrying or moving on to
+ * the next item would hit the same wall (and, for a send nobody acts on, wait it out again).
+ */
+export const FAIL_FAST_CODES = Object.freeze([
+  "auth_expired",
+  "rate_limited",
+  "quota_exhausted",
+  "selector_drift",
+  "submit_not_accepted",
+  "chrome_not_found",
+]);
+
 function isPidAlive(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false;
   try {
@@ -339,8 +352,9 @@ export class JobQueue {
                 : { code: err?.code || "worker_error", message: err?.message || String(err), retryable: false };
               job.errors.push({ item: job.currentItem, ...serialized });
 
-              // Fail-Fast on auth expiry, rate limit, or selector drift
-              if (["auth_expired", "rate_limited", "selector_drift", "chrome_not_found"].includes(serialized.code)) {
+              // Fail-Fast on auth expiry, rate limit, exhausted quota, selector drift, or a
+              // conversation that takes sends and does nothing (the next item would do the same).
+              if (FAIL_FAST_CODES.includes(serialized.code)) {
                 job.skipped = job.items.length - i - 1;
                 job.status = "failed";
                 this.#persist(job);

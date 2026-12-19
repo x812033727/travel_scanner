@@ -196,11 +196,17 @@ export function slidesPresetFor(slug) {
 export const PRESET_NAMES = Object.keys(PRESETS);
 export const DEFAULT_LOOK_CANDIDATES = 3;
 export const DEFAULT_MUSIC = { gain_db: -20, duck_db: -10, fade_in_ms: 1500, fade_out_ms: 3000 };
+// A scored track (`music.scored`, docs/videos/DRAMA.md §配樂軌): one file as long as the cut whose
+// level already rises, stops and hits on purpose. It plays as it was built, so nothing is taken
+// off it, ducked or faded unless the script says so; gain_db trims it around the level it was
+// built for, which is why it may go above 0.
+export const DEFAULT_SCORED_MUSIC = { gain_db: 0, duck_db: 0, fade_in_ms: 0, fade_out_ms: 0 };
+export const MAX_SCORED_GAIN_DB = 12;
 
 const LOOK_KEYS = new Set(["preset", "style", "negative", "motion", "candidates", "style_frames"]);
 const CHARACTER_KEYS = new Set(["id", "name", "appearance", "voice", "sheet_prompt", "shot_looks"]);
 const SHOT_KEYS = new Set(["prompt", "camera", "motion", "negative", "characters", "character_looks", "fit", "seed", "transition", "start_frame", "end_frame", "visual", "source", "nobody"]);
-const MUSIC_KEYS = new Set(["prompt", "track", "sha256", "gain_db", "duck_db", "fade_in_ms", "fade_out_ms"]);
+const MUSIC_KEYS = new Set(["prompt", "track", "sha256", "gain_db", "duck_db", "fade_in_ms", "fade_out_ms", "scored"]);
 const SUBTITLE_KEYS = new Set(["burn_in", "style", "speaker_prefix"]);
 // A slides video's second host (docs/videos/DUBS.md §兩位主持人, the daily podcast's two voices):
 // `cohost` { id, name, voice } speaks the lines whose `speaker` is its id in a voice of its own,
@@ -373,7 +379,8 @@ export function shotAppearancePrompt(characters) {
 }
 
 export function resolveMusic(doc) {
-  return doc?.music ? { ...DEFAULT_MUSIC, ...doc.music } : null;
+  if (!doc?.music) return null;
+  return { ...(doc.music.scored === true ? DEFAULT_SCORED_MUSIC : DEFAULT_MUSIC), ...doc.music };
 }
 
 export function resolveSfx(doc) {
@@ -494,7 +501,13 @@ function validateMusic(music, errors) {
   if (music.prompt !== undefined && !isShortText(music.prompt, LIMITS.prompt)) errors.push({ path: "music.prompt", message: `must be text of at most ${LIMITS.prompt} characters` });
   if (music.track !== undefined && !(typeof music.track === "string" && MUSIC_TRACK.test(music.track))) errors.push({ path: "music.track", message: "must be a file name like guqin-mist.mp3 (mp3, m4a, wav or flac)" });
   if (music.sha256 !== undefined && !(typeof music.sha256 === "string" && SHA256.test(music.sha256))) errors.push({ path: "music.sha256", message: "must be the track file's SHA-256, 64 hex characters" });
-  if (music.gain_db !== undefined && !inRange(music.gain_db, -40, 0)) errors.push({ path: "music.gain_db", message: "must be -40 to 0 dB" });
+  // A script without `scored` is validated, resolved and hashed exactly as before the field existed.
+  const scored = music.scored === true;
+  if (music.scored !== undefined && !scored) errors.push({ path: "music.scored", message: "must be true for a scored track (one file as long as the cut, with its own dynamics); leave it out for a bed" });
+  if (scored && music.prompt !== undefined) errors.push({ path: "music.scored", message: "a scored track is the owner's own file: name it in music.track and drop music.prompt" });
+  if (scored) {
+    if (music.gain_db !== undefined && !inRange(music.gain_db, -40, MAX_SCORED_GAIN_DB)) errors.push({ path: "music.gain_db", message: `must be -40 to ${MAX_SCORED_GAIN_DB} dB for a scored track` });
+  } else if (music.gain_db !== undefined && !inRange(music.gain_db, -40, 0)) errors.push({ path: "music.gain_db", message: "must be -40 to 0 dB" });
   if (music.duck_db !== undefined && !inRange(music.duck_db, -24, 0)) errors.push({ path: "music.duck_db", message: "must be -24 to 0 dB" });
   if (music.fade_in_ms !== undefined && !(Number.isInteger(music.fade_in_ms) && inRange(music.fade_in_ms, 0, 10_000))) errors.push({ path: "music.fade_in_ms", message: "must be 0 to 10000" });
   if (music.fade_out_ms !== undefined && !(Number.isInteger(music.fade_out_ms) && inRange(music.fade_out_ms, 0, 15_000))) errors.push({ path: "music.fade_out_ms", message: "must be 0 to 15000" });

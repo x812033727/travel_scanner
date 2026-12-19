@@ -46,6 +46,9 @@ RUN_STATUSES = ("running", "succeeded", "failed")
 ASSESSMENT_TYPES = ("duplicate", "verification", "locale_review", "jev", "human", "judge")
 ASSESSMENT_VERDICTS = ("pass", "revise", "manual", "publish", "reject", "duplicate")
 ASSET_VARIANTS = ("hero", "social", "diagram")
+# A deep story is written long from several websites; a brief is the short report every
+# other story gets (owner decision, 2026-12-11; migration 0152).
+TIERS = ("brief", "deep")
 LOCALES = ("zh-TW", "zh-CN", "en", "ja", "ko")
 
 
@@ -100,6 +103,9 @@ class NewsAutomationSettings(Timestamped, Base):
             "jev_act_confidence >= 0 AND jev_act_confidence <= 1",
             name="ck_news_jev_act_confidence",
         ),
+        CheckConstraint("deep_daily_ai BETWEEN 0 AND 10", name="ck_news_deep_daily_ai"),
+        CheckConstraint("deep_daily_tech BETWEEN 0 AND 10", name="ck_news_deep_daily_tech"),
+        CheckConstraint("deep_daily_crypto BETWEEN 0 AND 10", name="ck_news_deep_daily_crypto"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
@@ -132,6 +138,12 @@ class NewsAutomationSettings(Timestamped, Base):
     auto_publish_ai: Mapped[bool] = mapped_column(Boolean, default=False)
     auto_publish_tech: Mapped[bool] = mapped_column(Boolean, default=False)
     auto_publish_crypto: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Deep stories: off until the owner turns it on, then at most this many per vertical
+    # per Taipei day (tiering.choose_tier). Every other story stays a brief.
+    deep_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    deep_daily_ai: Mapped[int] = mapped_column(Integer, default=3)
+    deep_daily_tech: Mapped[int] = mapped_column(Integer, default=2)
+    deep_daily_crypto: Mapped[int] = mapped_column(Integer, default=0)
     shadow_started_at_ai: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     shadow_started_at_tech: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow
@@ -199,6 +211,7 @@ class NewsCandidate(Timestamped, Base):
             "judge_decision IS NULL OR judge_decision IN ('publish','reject','manual','duplicate')",
             name="ck_news_candidate_judge_decision",
         ),
+        CheckConstraint("tier IS NULL OR tier IN ('brief','deep')", name="ck_news_candidate_tier"),
         Index("ix_news_candidates_review", "status", "updated_at"),
         Index("ix_news_candidates_vertical_status", "vertical", "status"),
     )
@@ -209,6 +222,9 @@ class NewsCandidate(Timestamped, Base):
     )
     vertical: Mapped[str] = mapped_column(String(16), index=True)
     status: Mapped[str] = mapped_column(String(24), default="discovered", index=True)
+    # None until the first run decides it (tiering.choose_tier), then it is kept: a rerun
+    # writes the same kind of story from the same evidence.
+    tier: Mapped[str | None] = mapped_column(String(8), nullable=True)
     canonical_url: Mapped[str] = mapped_column(String(2048))
     source_title: Mapped[str] = mapped_column(String(500))
     normalized_title: Mapped[str] = mapped_column(String(500), default="")

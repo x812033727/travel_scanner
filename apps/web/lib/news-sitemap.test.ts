@@ -22,6 +22,7 @@ function makeArticle(overrides: Partial<GuideSummary>): GuideSummary {
     description: "摘要說明",
     published_at: "2026-11-13T04:00:00Z",
     news_date: "2026-11-13",
+    source_count: 2,
     valid_until: null,
     featured: false,
     ...overrides,
@@ -98,6 +99,49 @@ describe("news-sitemap", () => {
     const response = await GET();
     expect(response.status).toBe(503);
     expect(response.headers.get("Retry-After")).toBe("600");
+  });
+
+  it("excludes non-primary-locale, single-source and crypto dated news while keeping multi-source zh-TW news and intel", async () => {
+    const enNews = makeArticle({
+      slug: "en-translated-news-20261113",
+      title: "Translated AI news",
+      published_at: "2026-11-13T06:00:00Z",
+    });
+    const singleSourceNews = makeArticle({
+      slug: "ai-news-single-source-20261113",
+      title: "單來源 AI 快訊",
+      published_at: "2026-11-13T06:00:00Z",
+      source_count: 1,
+    });
+    const cryptoNews = makeArticle({
+      slug: "crypto-news-btc-20261113",
+      title: "加密貨幣快訊",
+      published_at: "2026-11-13T06:00:00Z",
+      source_count: 3,
+    });
+    const zhTwNews = makeArticle({
+      slug: "zh-tw-primary-news-20261113",
+      title: "繁中主語系多來源 AI 新聞",
+      published_at: "2026-11-13T06:00:00Z",
+      source_count: 2,
+    });
+
+    mockGetGuideList.mockImplementation(
+      async (locale: string, filters: { topic?: string }) => {
+        if (locale === "zh-TW" && filters.topic === "ai-news") {
+          return { articles: [zhTwNews, singleSourceNews, cryptoNews], next_cursor: null, available: true };
+        }
+        if (locale === "en" && filters.topic === "ai-news") {
+          return { articles: [enNews], next_cursor: null, available: true };
+        }
+        return { articles: [], next_cursor: null, available: true };
+      },
+    );
+
+    const { available, entries } = await loadRecentNewsSitemap(NOW_MS);
+    expect(available).toBe(true);
+    expect(entries).toHaveLength(1);
+    expect(entries[0].url).toContain("/zh-TW/life/zh-tw-primary-news-20261113");
   });
 
   it("serves valid empty XML when no stories were published in the last 48 hours", async () => {

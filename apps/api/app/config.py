@@ -547,6 +547,10 @@ class Settings(BaseSettings):
     # candidates run at once is still the admin's global and per-vertical concurrency; one
     # process past that keeps source scans from waiting behind an hour-long candidate.
     news_worker_processes: int = Field(default=3, ge=1, le=8)
+    # A story's hero is the first-party announcement's own share image when it has a usable
+    # one (news_automation/images.py). Off, every story keeps the brand card the site hides.
+    # Ships off like every news feature; the host turns it on with NEWS_SOURCE_IMAGES_ENABLED.
+    news_source_images_enabled: bool = False
     # The vendor caps a request at 64k tokens, and state plus the longest single
     # question at 32k. These sit under both, so a batch splits on our own estimate
     # instead of on a 422 from the far side.

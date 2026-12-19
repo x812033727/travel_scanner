@@ -94,6 +94,8 @@ async def run(
     judge_enabled: bool | None = None,
     judge_provider: str | None = None,
     judge_model: str | None = None,
+    deep_enabled: bool | None = None,
+    deep_daily: dict[str, int] | None = None,
     actor_email: str | None,
 ) -> dict[str, Any]:
     try:
@@ -109,6 +111,10 @@ async def run(
                 overrides["enabled"] = enable
             if judge_enabled is not None:
                 overrides["judge_enabled"] = judge_enabled
+            if deep_enabled is not None:
+                overrides["deep_enabled"] = deep_enabled
+            for vertical, count in (deep_daily or {}).items():
+                overrides[f"deep_daily_{vertical}"] = count
             for key, value in (
                 ("writer_provider", writer_provider),
                 ("writer_model", writer_model),
@@ -155,6 +161,10 @@ async def run(
                         "judge_enabled",
                         "judge_provider",
                         "judge_model",
+                        "deep_enabled",
+                        "deep_daily_ai",
+                        "deep_daily_tech",
+                        "deep_daily_crypto",
                         "auto_publish_ai",
                         "auto_publish_tech",
                         "auto_publish_crypto",
@@ -185,6 +195,15 @@ async def run(
         await engine.dispose()
 
 
+def deep_daily_option(value: str) -> tuple[str, int]:
+    vertical, separator, count = value.partition("=")
+    if not separator or vertical not in {"ai", "tech", "crypto"} or not count.isdigit():
+        raise argparse.ArgumentTypeError("expected ai=N, tech=N or crypto=N")
+    if int(count) > 10:
+        raise argparse.ArgumentTypeError("at most 10 deep stories a day")
+    return vertical, int(count)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     switch = parser.add_mutually_exclusive_group()
@@ -201,6 +220,17 @@ def main() -> None:
     judge.add_argument("--judge-disable", dest="judge_enabled", action="store_false")
     parser.add_argument("--judge-provider", choices=PROVIDERS)
     parser.add_argument("--judge-model", help="Model id; an empty string restores the default")
+    deep = parser.add_mutually_exclusive_group()
+    deep.add_argument("--deep-enable", dest="deep_enabled", action="store_true", default=None)
+    deep.add_argument("--deep-disable", dest="deep_enabled", action="store_false")
+    parser.add_argument(
+        "--deep-daily",
+        action="append",
+        default=[],
+        type=deep_daily_option,
+        metavar="VERTICAL=N",
+        help="Deep stories a vertical may have per Taipei day, 0-10 (ai, tech or crypto)",
+    )
     parser.add_argument("--apply", action="store_true", help="Write; show the change otherwise")
     parser.add_argument("--actor-email", help="Administrator the audit row is recorded for")
     args = parser.parse_args()
@@ -216,6 +246,8 @@ def main() -> None:
             judge_enabled=args.judge_enabled,
             judge_provider=args.judge_provider,
             judge_model=args.judge_model,
+            deep_enabled=args.deep_enabled,
+            deep_daily=dict(args.deep_daily),
             apply=args.apply,
             actor_email=args.actor_email,
         )

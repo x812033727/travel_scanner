@@ -14,6 +14,7 @@ import { tidiedNote } from "./automation/tidy.mjs";
 import { approve, GATES } from "./core/approvals.mjs";
 import { inspectStartedStoryMigration, migrateStartedStoryLexicon } from "./core/lexicon-migration.mjs";
 import { applyStoryLexiconRevision, inspectStoryLexiconRevision } from "./core/lexicon-revision.mjs";
+import { pullDriveLexicon } from "./core/lexicon-store.mjs";
 import { NARRATIVE_REVIEW, narrativeRecord, panelPayload, panelQuestions, panelVerdict } from "./core/narrative.mjs";
 import { atomicWrite, docDir, readJson, resolveWorkdir, ROOT, UsageError } from "./core/paths.mjs";
 import { estimateTimeline } from "./core/timeline.mjs";
@@ -93,6 +94,9 @@ Usage: node tools/video/cli.mjs <command> [options]
                                                    pin a story started before per-story dictionaries that has no narration yet
                                                    (docs/videos/story-lexicon-migration.md); without --apply it only prints each
                                                    precondition and the snapshot SHA-256; exits 1 when refused
+  lexicon-pull [--from F]                          merge the Drive lexicon pulled by npm run vdrive -- pull-rules (or F) into
+                                                   docs/videos/lexicon.json: Drive's readings win, terms only here are kept and
+                                                   listed for push-rule; exits 1 when the Drive copy does not validate
   story-lexicon-revise --slug S [--workdir D] [--proposal SHA]... [--review F] [--apply] [--json]
                                                    review a story's pronunciation proposals (docs/videos/story-lexicon-revision.md):
                                                    without --review it lists them and prints a receipt to fill in; with --review it
@@ -162,6 +166,26 @@ function parse(args, options) {
 
 function printProblems(out, label, problems) {
   for (const problem of problems) out.write(`${label} ${problem.path || "(file)"}: ${problem.message}\n`);
+}
+
+// The working lexicon (docs/videos/lexicon.json) takes the Drive copy `npm run vdrive -- pull-rules` left.
+async function cmdLexiconPull(args, ctx) {
+  const values = parse(args, { from: { type: "string" } });
+  let result;
+  try { result = pullDriveLexicon(ctx.root, values.from ? { source: path.resolve(values.from) } : {}); }
+  catch (error) {
+    if (error.code === "DRIVE_LEXICON_NOT_PULLED") throw new UsageError("no pulled Drive lexicon: run npm run vdrive -- pull-rules common first");
+    if (error instanceof SyntaxError || error.problems) { ctx.stdout.write(`${error.message}
+`); return EXIT.lint; }
+    throw error;
+  }
+  ctx.stdout.write(`${path.relative(ctx.root, result.file)}: ${result.added.length} added, ${result.changed.length} changed from Drive
+`);
+  if (result.localOnly.length) {
+    ctx.stdout.write(`${result.localOnly.length} terms are only here, not on Drive (push them with npm run vdrive -- push-rule): ${result.localOnly.join(", ")}
+`);
+  }
+  return EXIT.ok;
 }
 
 async function cmdLint(args, ctx) {
@@ -430,7 +454,7 @@ async function delegate(command, args, ctx) {
   return module.run(command, args, { ...ctx, EXIT });
 }
 
-const COMMANDS = { lint: cmdLint, status: cmdStatus, ids: cmdIds, approve: cmdApprove, narrative: cmdNarrative, "opening-review": cmdOpeningReview, script: cmdScript, captions: cmdCaptions, "story-lexicon-migrate": cmdStoryLexiconMigrate, "story-lexicon-revise": cmdStoryLexiconRevise };
+const COMMANDS = { lint: cmdLint, status: cmdStatus, ids: cmdIds, approve: cmdApprove, narrative: cmdNarrative, "opening-review": cmdOpeningReview, script: cmdScript, captions: cmdCaptions, "story-lexicon-migrate": cmdStoryLexiconMigrate, "story-lexicon-revise": cmdStoryLexiconRevise, "lexicon-pull": cmdLexiconPull };
 
 export async function main(argv, overrides = {}) {
   const ctx = { root: ROOT, here: HERE, env: process.env, stdout: process.stdout, stderr: process.stderr, now: () => new Date(), ...overrides };

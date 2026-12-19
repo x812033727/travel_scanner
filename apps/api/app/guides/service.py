@@ -16,8 +16,11 @@ from typing import Any, Literal, cast
 from urllib.parse import urlsplit
 from uuid import UUID
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import Integer, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.compiler import compiles
+from sqlalchemy.sql.elements import ColumnElement
+from sqlalchemy.sql.functions import GenericFunction
 
 from app.affiliates.content_links import PARTNERS_BY_CODE, link_key, partner_link_problem
 from app.affiliates.sub_id import coarse_sub_id
@@ -67,6 +70,72 @@ TRENDING_WINDOW_DAYS = 14
 # The largest page ``GET /guides/sitemap`` answers, and its default: a caller that predates
 # paging still gets the newest thousand rows in one call, and a paging caller asks for less.
 SITEMAP_LIMIT = 1000
+# Lifestyle articles index only in the primary locale during AdSense review so translated
+# lifestyle pages, YMYL crypto news and single-source news rewrites do not dilute site-wide
+# content quality signals. Travel guides remain indexable across every published locale.
+LIFE_INDEXED_LOCALE: Locale = "zh-TW"
+NEWS_INDEXED_LOCALE: Locale = LIFE_INDEXED_LOCALE
+MIN_INDEXED_NEWS_SOURCES = 2
+NOINDEX_LIFE_SLUG_PREFIXES: tuple[str, ...] = ("crypto-news-",)
+
+
+class _JsonSourcesCount(GenericFunction[int]):
+    """Number of items in the JSON ``sources`` array (0 when absent or not an array)."""
+
+    type = Integer()
+    name = "json_sources_count"
+    inherit_cache = True
+
+
+@compiles(_JsonSourcesCount, "postgresql")
+def _compile_json_sources_count_pg(element: Any, compiler: Any, **kw: Any) -> str:
+    col = compiler.process(list(element.clauses)[0], **kw)
+    return (
+        f"CASE WHEN json_typeof(({col})::json -> 'sources') = 'array' "
+        f"THEN json_array_length(({col})::json -> 'sources') ELSE 0 END"
+    )
+
+
+@compiles(_JsonSourcesCount)
+def _compile_json_sources_count_sqlite(element: Any, compiler: Any, **kw: Any) -> str:
+    col = compiler.process(list(element.clauses)[0], **kw)
+    return (
+        f"CASE WHEN json_type({col}, '$.sources') = 'array' "
+        f"THEN json_array_length({col}, '$.sources') ELSE 0 END"
+    )
+
+
+def _published_source_count() -> ColumnElement[int]:
+    """Published revision source count, falling back to draft_json if outerjoin has no row."""
+    return func.coalesce(
+        _JsonSourcesCount(GuideArticleRevision.document_json),
+        _JsonSourcesCount(GuideArticleLocale.draft_json),
+    )
+
+
+def _sitemap_indexable_filters() -> tuple[Any, ...]:
+    """Predicate limiting lifestyle indexing to high-value zh-TW content.
+
+    All travel guides (``howto``, ``intel``) remain indexable across every published locale.
+    Lifestyle articles (``life``) index only in ``zh-TW``, exclude ``crypto-news-*``, and
+    require at least ``MIN_INDEXED_NEWS_SOURCES`` cited sources for dated news stories.
+    """
+    slug_allowed = and_(
+        *(~GuideArticle.slug.startswith(prefix) for prefix in NOINDEX_LIFE_SLUG_PREFIXES)
+    )
+    return (
+        or_(
+            GuideArticle.kind != "life",
+            and_(
+                GuideArticleLocale.locale == LIFE_INDEXED_LOCALE,
+                slug_allowed,
+                or_(
+                    GuideArticle.news_date.is_(None),
+                    _published_source_count() >= MIN_INDEXED_NEWS_SOURCES,
+                ),
+            ),
+        ),
+    )
 
 
 def kind_filter(kind: Kind | None, section: Section | None) -> tuple[Kind, ...] | None:
@@ -408,6 +477,7 @@ async def public_list(
                 published_at=published.published_at,
                 valid_until=article.valid_until,
                 news_date=article.news_date,
+                source_count=len(published.sources),
                 featured=article.featured,
             )
         )
@@ -579,6 +649,7 @@ async def public_trending(
                 published_at=published.published_at,
                 valid_until=article.valid_until,
                 news_date=article.news_date,
+                source_count=len(published.sources),
                 featured=article.featured,
             )
         )
@@ -848,6 +919,7 @@ async def sitemap_entries(
             GuideArticle.id,
             GuideArticle.kind,
             GuideArticle.slug,
+            GuideArticle.news_date,
             GuideArticleLocale.locale,
             GuideArticleLocale.published_at,
             GuideArticleRevision.created_at,
@@ -861,7 +933,11 @@ async def sitemap_entries(
                 GuideArticleRevision.action == "published",
             ),
         )
-        .where(GuideArticleLocale.published_at.is_not(None), *published_filters())
+        .where(
+            GuideArticleLocale.published_at.is_not(None),
+            *published_filters(),
+            *_sitemap_indexable_filters(),
+        )
     )
     if kinds:
         query = query.where(GuideArticle.kind.in_(kinds))
@@ -895,17 +971,23 @@ async def sitemap_entries(
     has_more = len(rows) > size
     rows = rows[:size]
     locales = await _published_locales(session, {article_id for article_id, *_ in rows})
-    entries = [
-        SitemapEntry(
-            kind=cast(Kind, kind),
-            slug=slug,
-            locale=cast(Locale, row_locale),
-            published_at=published_at,
-            modified_at=modified_at or published_at,
-            locales=locales.get(article_id, [cast(Locale, row_locale)]),
+    entries = []
+    for article_id, kind, slug, _news_date, row_locale, published_at, modified_at in rows:
+        entry_locales = locales.get(article_id, [cast(Locale, row_locale)])
+        if kind == "life":
+            entry_locales = [loc for loc in entry_locales if loc == LIFE_INDEXED_LOCALE] or [
+                cast(Locale, row_locale)
+            ]
+        entries.append(
+            SitemapEntry(
+                kind=cast(Kind, kind),
+                slug=slug,
+                locale=cast(Locale, row_locale),
+                published_at=published_at,
+                modified_at=modified_at or published_at,
+                locales=entry_locales,
+            )
         )
-        for article_id, kind, slug, row_locale, published_at, modified_at in rows
-    ]
     last = entries[-1] if entries and has_more else None
     return SitemapList(
         entries=entries,
@@ -922,7 +1004,19 @@ async def sitemap_summary(session: AsyncSession) -> SitemapSummary:
     rows = await session.execute(
         select(GuideArticle.kind, GuideArticleLocale.locale, func.count())
         .join(GuideArticleLocale, GuideArticleLocale.article_id == GuideArticle.id)
-        .where(GuideArticleLocale.published_at.is_not(None), *published_filters())
+        .outerjoin(
+            GuideArticleRevision,
+            and_(
+                GuideArticleRevision.article_locale_id == GuideArticleLocale.id,
+                GuideArticleRevision.version == GuideArticleLocale.published_version,
+                GuideArticleRevision.action == "published",
+            ),
+        )
+        .where(
+            GuideArticleLocale.published_at.is_not(None),
+            *published_filters(),
+            *_sitemap_indexable_filters(),
+        )
         .group_by(GuideArticle.kind, GuideArticleLocale.locale)
     )
     counts = [

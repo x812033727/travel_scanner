@@ -294,7 +294,7 @@ def test_gemini_schemas_without_unions_are_byte_identical_to_before() -> None:
 
 def test_gemini_response_schema_keeps_every_block_of_a_news_document() -> None:
     expected = _guide_block_types()
-    assert len(expected) == 13
+    assert len(expected) == 16
     for model in _news_replies():
         schema = gemini_response_schema(model)
         options = _block_options(schema)

@@ -25,6 +25,7 @@ import {
   mixHash,
   promptSimilarity,
   resolveLook,
+  resolveMusic,
   resolveSubtitles,
   shotCast,
   shotLooksProblem,
@@ -520,6 +521,32 @@ test("the look hash follows the look and the cast's appearance only", () => {
   assert.equal(lookHash(music), base);
   assert.notEqual(mixHash(music), mixHash(doc));
   assert.equal(subtitlesHash(music), subtitlesHash(doc));
+});
+
+test("music.scored names a track built for the cut: its own defaults, a wider gain, and a bed untouched", () => {
+  const musicErrors = (music) => validateVideo({ ...dramaFixture(), music }).filter((error) => error.path.startsWith("music")).map((error) => `${error.path}: ${error.message}`);
+  // A bed is validated and resolved as it was before the field existed.
+  assert.deepEqual(musicErrors({ track: "bed.mp3" }), []);
+  assert.deepEqual(musicErrors({ track: "bed.mp3", gain_db: 3 }), ["music.gain_db: must be -40 to 0 dB"]);
+  assert.deepEqual(resolveMusic({ music: { track: "bed.mp3" } }), { gain_db: -20, duck_db: -10, fade_in_ms: 1500, fade_out_ms: 3000, track: "bed.mp3" });
+  assert.deepEqual(resolveMusic({ music: { prompt: "guqin", duck_db: -6 } }), { gain_db: -20, duck_db: -6, fade_in_ms: 1500, fade_out_ms: 3000, prompt: "guqin" });
+
+  // A scored track plays as it was built: nothing taken off, ducked or faded unless the script says so.
+  assert.deepEqual(musicErrors({ track: "score.wav", scored: true }), []);
+  assert.deepEqual(resolveMusic({ music: { track: "score.wav", scored: true } }), { gain_db: 0, duck_db: 0, fade_in_ms: 0, fade_out_ms: 0, track: "score.wav", scored: true });
+  assert.deepEqual(resolveMusic({ music: { track: "score.wav", scored: true, gain_db: -2, duck_db: -6 } }), { gain_db: -2, duck_db: -6, fade_in_ms: 0, fade_out_ms: 0, track: "score.wav", scored: true });
+  assert.deepEqual(musicErrors({ track: "score.wav", scored: true, gain_db: 6, duck_db: -6, fade_out_ms: 500 }), [], "gain_db trims it around its own level, above 0 too");
+  assert.deepEqual(musicErrors({ track: "score.wav", scored: true, gain_db: 13 }), ["music.gain_db: must be -40 to 12 dB for a scored track"]);
+  assert.match(musicErrors({ track: "score.wav", scored: "yes" })[0], /^music\.scored: must be true for a scored track/);
+  assert.match(musicErrors({ track: "score.wav", scored: false })[0], /^music\.scored: must be true/);
+  assert.match(musicErrors({ prompt: "a tense score", scored: true })[0], /^music\.scored: a scored track is the owner's own file/);
+  assert.match(musicErrors({ scored: true })[0], /^music: needs a prompt \(generated\) or a track/);
+
+  // The mix hash follows the flag, so a cut made with the track as a bed is not taken for the scored one.
+  const bed = { ...dramaFixture(), music: { track: "score.wav" } };
+  const scored = { ...dramaFixture(), music: { track: "score.wav", scored: true } };
+  assert.notEqual(mixHash(scored), mixHash(bed));
+  assert.equal(lookHash(scored), lookHash(bed));
 });
 
 test("media cache keys are stable, order-insensitive for references and sensitive to the right fields", () => {

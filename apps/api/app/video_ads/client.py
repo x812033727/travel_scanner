@@ -202,47 +202,74 @@ class YoutubePicksClient:
     async def list_playlist_video_ids(
         self, playlist_id: str, *, max_results: int = 30
     ) -> list[str]:
-        body = _json(
-            await self.http.get(
-                f"{YOUTUBE_API}/playlistItems",
-                params={
-                    "part": "contentDetails",
-                    "playlistId": playlist_id,
-                    "maxResults": min(max(max_results, 1), 50),
-                },
-                headers=self.headers,
-                timeout=TIMEOUT,
-            )
-        )
-        items = body.get("items")
-        if not isinstance(items, list):
-            return []
+        target = min(max(max_results, 1), 250)
         ids: list[str] = []
-        for item in items:
-            if not isinstance(item, dict):
-                continue
-            details = item.get("contentDetails")
-            vid = details.get("videoId") if isinstance(details, dict) else None
-            if isinstance(vid, str) and vid and vid not in ids:
-                ids.append(vid)
+        seen_ids: set[str] = set()
+        page_token: str | None = None
+        seen_tokens: set[str] = set()
+
+        while len(ids) < target:
+            params: dict[str, Any] = {
+                "part": "contentDetails",
+                "playlistId": playlist_id,
+                "maxResults": min(50, target - len(ids)),
+            }
+            if page_token:
+                params["pageToken"] = page_token
+            body = _json(
+                await self.http.get(
+                    f"{YOUTUBE_API}/playlistItems",
+                    params=params,
+                    headers=self.headers,
+                    timeout=TIMEOUT,
+                )
+            )
+            items = body.get("items")
+            if not isinstance(items, list) or not items:
+                break
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                details = item.get("contentDetails")
+                vid = details.get("videoId") if isinstance(details, dict) else None
+                if isinstance(vid, str) and vid and vid not in seen_ids:
+                    seen_ids.add(vid)
+                    ids.append(vid)
+                    if len(ids) >= target:
+                        break
+            next_token = body.get("nextPageToken")
+            if (
+                not isinstance(next_token, str)
+                or not next_token.strip()
+                or next_token in seen_tokens
+            ):
+                break
+            seen_tokens.add(next_token)
+            page_token = next_token
+
         return ids
 
     async def list_videos(self, video_ids: list[str]) -> list[dict[str, Any]]:
         if not video_ids:
             return []
-        body = _json(
-            await self.http.get(
-                f"{YOUTUBE_API}/videos",
-                params={
-                    "part": "snippet,statistics,contentDetails,status",
-                    "id": ",".join(video_ids[:50]),
-                },
-                headers=self.headers,
-                timeout=TIMEOUT,
+        collected: list[dict[str, Any]] = []
+        for offset in range(0, len(video_ids), 50):
+            chunk = video_ids[offset : offset + 50]
+            body = _json(
+                await self.http.get(
+                    f"{YOUTUBE_API}/videos",
+                    params={
+                        "part": "snippet,statistics,contentDetails,status",
+                        "id": ",".join(chunk),
+                    },
+                    headers=self.headers,
+                    timeout=TIMEOUT,
+                )
             )
-        )
-        items = body.get("items")
-        return [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
+            items = body.get("items")
+            if isinstance(items, list):
+                collected.extend(item for item in items if isinstance(item, dict))
+        return collected
 
     async def video_analytics(
         self,
@@ -254,49 +281,51 @@ class YoutubePicksClient:
     ) -> dict[str, dict[str, float | int]]:
         if not video_ids:
             return {}
-        body = _json(
-            await self.http.get(
-                f"{ANALYTICS_API}/reports",
-                params={
-                    "ids": f"channel=={channel_id}",
-                    "startDate": start_date.isoformat(),
-                    "endDate": end_date.isoformat(),
-                    "dimensions": "video",
-                    "metrics": (
-                        "views,estimatedMinutesWatched,averageViewDuration,"
-                        "averageViewPercentage,subscribersGained"
-                    ),
-                    "filters": f"video=={','.join(video_ids[:50])}",
-                },
-                headers=self.headers,
-                timeout=TIMEOUT,
-            )
-        )
-        headers = body.get("columnHeaders")
-        columns = [
-            str(item.get("name") or "")
-            for item in (headers if isinstance(headers, list) else [])
-            if isinstance(item, dict)
-        ]
-        rows = body.get("rows")
-        if not isinstance(rows, list) or "video" not in columns:
-            return {}
-        idx = {name: i for i, name in enumerate(columns)}
         result: dict[str, dict[str, float | int]] = {}
-        for row in rows:
-            if not isinstance(row, list) or len(row) <= idx["video"]:
+        for offset in range(0, len(video_ids), 50):
+            chunk = video_ids[offset : offset + 50]
+            body = _json(
+                await self.http.get(
+                    f"{ANALYTICS_API}/reports",
+                    params={
+                        "ids": f"channel=={channel_id}",
+                        "startDate": start_date.isoformat(),
+                        "endDate": end_date.isoformat(),
+                        "dimensions": "video",
+                        "metrics": (
+                            "views,estimatedMinutesWatched,averageViewDuration,"
+                            "averageViewPercentage,subscribersGained"
+                        ),
+                        "filters": f"video=={','.join(chunk)}",
+                    },
+                    headers=self.headers,
+                    timeout=TIMEOUT,
+                )
+            )
+            headers = body.get("columnHeaders")
+            columns = [
+                str(item.get("name") or "")
+                for item in (headers if isinstance(headers, list) else [])
+                if isinstance(item, dict)
+            ]
+            rows = body.get("rows")
+            if not isinstance(rows, list) or "video" not in columns:
                 continue
-            vid = str(row[idx["video"]])
-            metrics: dict[str, float | int] = {}
-            for key in (
-                "views",
-                "estimatedMinutesWatched",
-                "averageViewDuration",
-                "averageViewPercentage",
-                "subscribersGained",
-            ):
-                pos = idx.get(key)
-                if pos is not None and pos < len(row) and isinstance(row[pos], (int, float)):
-                    metrics[key] = row[pos]
-            result[vid] = metrics
+            idx = {name: i for i, name in enumerate(columns)}
+            for row in rows:
+                if not isinstance(row, list) or len(row) <= idx["video"]:
+                    continue
+                vid = str(row[idx["video"]])
+                metrics: dict[str, float | int] = {}
+                for key in (
+                    "views",
+                    "estimatedMinutesWatched",
+                    "averageViewDuration",
+                    "averageViewPercentage",
+                    "subscribersGained",
+                ):
+                    pos = idx.get(key)
+                    if pos is not None and pos < len(row) and isinstance(row[pos], (int, float)):
+                        metrics[key] = row[pos]
+                result[vid] = metrics
         return result

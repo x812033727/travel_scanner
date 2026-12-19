@@ -38,6 +38,11 @@ _SAVED = {
     "auto_publish_ai": True,
     "auto_publish_tech": False,
     "auto_publish_crypto": False,
+    # Not the defaults either: a save that leaves the deep-story fields out keeps these.
+    "deep_enabled": True,
+    "deep_daily_ai": 4,
+    "deep_daily_tech": 1,
+    "deep_daily_crypto": 0,
     "prompt_version": "news-v1",
     "policy_version": "news-policy-v1",
 }

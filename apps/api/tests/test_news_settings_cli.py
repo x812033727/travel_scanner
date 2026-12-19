@@ -314,3 +314,30 @@ async def test_the_judge_options_are_checked_reported_and_stored(
     assert switched_off["changes"] == {"judge_enabled": False, "judge_model": None}
     assert await stored() == (False, "minimax", None)
     await engine.dispose()
+
+
+def test_the_command_line_hands_the_deep_story_options_to_the_run(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    run = AsyncMock(return_value={})
+    monkeypatch.setattr(settings_cli, "run", run)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["settings_cli", "--deep-enable", "--deep-daily", "ai=4", "--deep-daily", "tech=0"],
+    )
+    settings_cli.main()
+    assert run.await_args is not None
+    options = run.await_args.kwargs
+    assert options["deep_enabled"] is True
+    assert options["deep_daily"] == {"ai": 4, "tech": 0}
+
+    monkeypatch.setattr(sys, "argv", ["settings_cli"])
+    settings_cli.main()
+    assert run.await_args.kwargs["deep_enabled"] is None
+    assert run.await_args.kwargs["deep_daily"] == {}
+
+    for refused in ("video=1", "ai=11", "ai", "ai=-1"):
+        monkeypatch.setattr(sys, "argv", ["settings_cli", "--deep-daily", refused])
+        with pytest.raises(SystemExit):
+            settings_cli.main()

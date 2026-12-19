@@ -282,6 +282,16 @@ def test_overrides_win_flat_explainer_folders_migrate_and_categorised_ones_survi
     )
 
 
+@pytest.mark.skipif(
+    not (Path(__file__).resolve().parents[3] / "docs/videos/so-thats-why/pool/themes.json").exists()
+    or not (
+        Path(__file__).resolve().parents[3] / "docs/videos/history-curiosity/pool/themes.json"
+    ).exists(),
+    reason=(
+        "the topic pools live on Google Drive (題庫-<系列>-latest); "
+        "copy them into docs/videos/<series>/pool to run this"
+    ),
+)
 def test_every_committed_pool_theme_is_registered_in_target_category_tables() -> None:
     repo = Path(__file__).resolve().parents[3]
     curio_themes = json.loads(

@@ -23,7 +23,7 @@ from app.guides.schemas import (
     SitemapList,
     SitemapSummary,
 )
-from app.guides.service import SITEMAP_LIMIT, kind_filter
+from app.guides.service import SITEMAP_LIMIT, _sitemap_indexable_filters, kind_filter
 from app.i18n import LOCALES, Locale
 from app.problems import AppError
 
@@ -72,7 +72,11 @@ async def _published_locales(
         select(GuideArticleLocale.article_id, GuideArticleLocale.locale)
         .join(GuideArticle, GuideArticle.id == GuideArticleLocale.article_id)
         .join(GuideArticleRevision, _published_revision_join())
-        .where(GuideArticleLocale.article_id.in_(article_ids), *published_filters())
+        .where(
+            GuideArticleLocale.article_id.in_(article_ids),
+            *published_filters(),
+            *_sitemap_indexable_filters(),
+        )
     )
     found: dict[UUID, set[str]] = {}
     for article_id, locale in rows:
@@ -112,7 +116,11 @@ async def entries(
         )
         .join(GuideArticleLocale, GuideArticleLocale.article_id == GuideArticle.id)
         .join(GuideArticleRevision, _published_revision_join())
-        .where(GuideArticleLocale.published_at.is_not(None), *published_filters())
+        .where(
+            GuideArticleLocale.published_at.is_not(None),
+            *published_filters(),
+            *_sitemap_indexable_filters(),
+        )
     )
     if kinds:
         query = query.where(GuideArticle.kind.in_(kinds))
@@ -163,7 +171,11 @@ async def summary(session: AsyncSession) -> SitemapSummary:
         )
         .join(GuideArticleLocale, GuideArticleLocale.article_id == GuideArticle.id)
         .join(GuideArticleRevision, _published_revision_join())
-        .where(GuideArticleLocale.published_at.is_not(None), *published_filters())
+        .where(
+            GuideArticleLocale.published_at.is_not(None),
+            *published_filters(),
+            *_sitemap_indexable_filters(),
+        )
         .group_by(GuideArticle.kind, GuideArticleLocale.locale)
     )
     counts = [

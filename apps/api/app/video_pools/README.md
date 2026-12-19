@@ -25,9 +25,11 @@ The worker reaches the tool routes through `apps/web/app/api/video/pools/sync`. 
 gzip-compressed in the single `video_pool_sync` row (migration 0151) and parsed once per process per
 version. One series per request keeps each upload far under the API's 5 MiB body limit.
 
-Until the first report arrives, the API serves the image's `data/pools.json`, the bundle generated
-from the legacy repo pools under `docs/videos/history-curiosity/pool` and
-`docs/videos/so-thats-why/pool` (frozen since 2026-11-24):
+Until the first report arrives, the API serves the image's `data/pools.json`, the bundle last
+generated from the repo pools on 2026-11-24. The pools themselves left the repository on 2026-12-06:
+Google Drive is the only copy, and `docs/videos/history-curiosity/pool` and
+`docs/videos/so-thats-why/pool` are gitignored local working copies (curio: unpack the newest
+`curio-pool-full-*.tar.gz`; so-thats-why: copy the folder). With both in place:
 
 ```sh
 node tools/video/pool-admin/bundle.mjs build
@@ -35,8 +37,8 @@ node tools/video/pool-admin/bundle.mjs check
 node --test tools/video/pool-admin/bundle.test.mjs
 ```
 
-Either pool's `cli.mjs build` rewrites the bundle as well, so it never lags a rebuilt pool;
-`npm run test:tools` fails when the committed bundle differs from the pools. Deployment ships
+Either pool's `cli.mjs build` rewrites the bundle as well. The tests that compare the bundle with
+the pools skip where the pools are not checked out (CI). Deployment ships
 it through the API Dockerfile `COPY . .`. A missing or invalid bundle returns
 `503 video_pools_unavailable` without a partial or stale answer.
 

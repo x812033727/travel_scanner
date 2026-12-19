@@ -29,7 +29,7 @@ import { citiesForCountry, destinationSeeds, type CatalogTranslator } from "@/li
 import { contentBlockLink } from "@/lib/content-blocks";
 import { guideAffiliateDestination } from "@/lib/guide-affiliate";
 import { splitArticleExtras, guideTopicHref, guideSection,
-  guideHeadings, guideHref, guideListHref, isGuideHero, isNewsTopic, isSyntheticNewsArtwork,
+  guideHeadings, guideHref, guideListHref, isGuideHero, isIndexableGuideLocale, isNewsTopic, isSyntheticNewsArtwork,
   isSyntheticNewsBlock, readingMinutes, visibleGuideHero,
   type GuideArticleState, type GuideKind, type GuideSummary, type PublishedGuide,
 } from "@/lib/guides";
@@ -38,7 +38,7 @@ import * as guidesServer from "@/lib/guides.server";
 import { getGuideTopics, getGuideArticle, getGuideList, getGuideSeries } from "@/lib/guides.server";
 import { ARTICLE_OG_HEIGHT, ARTICLE_OG_WIDTH, articleOgImagePath } from "@/lib/article-og";
 import { DISCOVER_ROBOTS, localeUrl } from "@/lib/seo";
-import { faqPage, definedTerm, breadcrumbs, guideArticle, videoObject, type Crumb } from "@/lib/structured-data";
+import { bodyVideos, faqPage, definedTerm, breadcrumbs, guideArticle, howTo, videoObject, type Crumb } from "@/lib/structured-data";
 
 /**
  * The one article page, shared by `/guides/[kind]/[slug]` and `/life/[slug]`.
@@ -130,10 +130,15 @@ export async function guideArticleMetadata(
       alternates: { canonical },
     };
   }
-  // Each locale publishes independently, so the root layout's all-five alternate set would
-  // advertise translations that do not exist. Declare only the ones actually published.
-  const languages = Object.fromEntries(state.published_locales.map((value) => [value, localeUrl(value, path)]));
-  const alternateLocale = state.published_locales.filter((value) => value !== locale).map((value) => openGraphLocale[value]);
+  // Each locale publishes independently, and lifestyle indexing is restricted to high-value
+  // zh-TW content, so advertise hreflang only for locales that are both published and indexable.
+  const sourceCount = state.document.sources.length;
+  const indexable = isIndexableGuideLocale(kind, locale, state.news_date, slug, sourceCount);
+  const indexableLocales = state.published_locales.filter((value) =>
+    isIndexableGuideLocale(kind, value, state.news_date, slug, sourceCount),
+  );
+  const languages = Object.fromEntries(indexableLocales.map((value) => [value, localeUrl(value, path)]));
+  const alternateLocale = indexableLocales.filter((value) => value !== locale).map((value) => openGraphLocale[value]);
   const { document } = state;
   const { title, description } = document;
   const image = articlePreviewImage(document, state.news_date);
@@ -148,13 +153,17 @@ export async function guideArticleMetadata(
   return {
     title,
     description,
-    robots: DISCOVER_ROBOTS,
+    robots: indexable ? DISCOVER_ROBOTS : { index: false, follow: true },
     alternates: {
       canonical,
-      languages: {
-        ...languages,
-        ...(state.published_locales.includes("en") ? { "x-default": localeUrl("en", path) } : {}),
-      },
+      ...(indexable
+        ? {
+            languages: {
+              ...languages,
+              ...(indexableLocales.includes("en") ? { "x-default": localeUrl("en", path) } : {}),
+            },
+          }
+        : {}),
     },
     openGraph: {
       type: "article",
@@ -406,6 +415,14 @@ export async function renderGuideArticle({ locale, kind, slug }: GuideArticleRou
     sources: t("guides.sources"),
     checkedOn: t("guides.checkedOn"),
     sourcesProvenance: t("guides.sourcesProvenance"),
+    editorial: {
+      byline: t("guides.editorialByline"),
+      heading: t("guides.editorialHeading"),
+      bio: t("guides.editorialBio"),
+      aboutLink: t("guides.editorialAboutLink"),
+      contactLink: t("guides.editorialContactLink"),
+      youtubeLink: t("guides.editorialYoutubeLink"),
+    },
     destination: t("guides.destination"),
     contents: state.series?.current ? seriesCopy(locale).contents : t("guides.contents"),
     adLabel: t("guides.adLabel"),
@@ -416,6 +433,7 @@ export async function renderGuideArticle({ locale, kind, slug }: GuideArticleRou
       imageCredit: t("guides.imageCredit"), imageDescription: t("guides.imageDescriptionToggle"),
       viewOriginalImage: state.news_date ? t("guides.viewOriginalImage") : undefined,
       tip: t("guides.calloutTip"), warning: t("guides.calloutWarning"), info: t("guides.calloutInfo"),
+      step: t("guides.stepLabel"), pros: t("guides.prosLabel"), cons: t("guides.consLabel"), playVideo: t("guides.playVideo"),
     },
     term: { card: t("guides.termCard"), readMore: t("guides.termReadMore") },
     summary: t("guides.summary"),
@@ -570,6 +588,15 @@ export async function renderGuideArticle({ locale, kind, slug }: GuideArticleRou
           // The editor's questions, and the glossary entry, as their own graphs: each is
           // present exactly when the page shows the thing it describes.
           extras.faq ? faqPage(locale, guideHref(kind, slug), extras.faq.items) : null,
+          howTo(locale, {
+            path: guideHref(kind, slug), title: state.document.title,
+            description: state.document.description, blocks: state.document.blocks,
+          }),
+          ...bodyVideos(state.document.blocks).map((video) => videoObject(locale, {
+            slug: video.youtubeVideoId, title: video.title, youtubeVideoId: video.youtubeVideoId,
+            publishedAt: video.publishedAt, description: video.description,
+            pagePath: guideHref(kind, slug), articlePath: guideHref(kind, slug),
+          })),
           state.term_set
             ? definedTerm(locale, {
               path: guideHref(kind, slug),

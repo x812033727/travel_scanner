@@ -23,3 +23,16 @@ root_folder_id = <the AI/備份 folder ID>
 # Written by `rclone config create videobackup drive ... --config <file>` on the owner's PC
 # (BACKUP.md §主機設定 step 3), which authorizes in their browser and writes this whole file.
 token = <the JSON line rclone wrote>
+
+# The per-task workspace remote (tools/workspace-sync.mjs, `npm run ws`). A separate remote because
+# videobackup above is confined to AI/備份, and the workspace is AI/工作區. Same client and token
+# kind; on the host keep it in its own file (for example /etc/travel-scanner/rclone-workspace/
+# rclone.conf, RCLONE_CONFIG pointing at it) so the video worker never sees it.
+[aiworkspace]
+type = drive
+scope = drive
+client_id = <the client ID>
+client_secret = <the client secret>
+# The last part of the AI/工作區 folder's address in Drive. Never remove root_folder_id.
+root_folder_id = <the AI/工作區 folder ID>
+token = <the JSON line rclone wrote>

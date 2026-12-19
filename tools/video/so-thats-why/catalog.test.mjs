@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { ROOT, DIRECTORY, buildCatalog, readCatalog, select } from './catalog.mjs';
 import { buildProgram, readProgram, episodeBrief } from './program.mjs';
+const NO_POOL = !existsSync(path.join(ROOT, 'docs/videos/so-thats-why/pool/pool.json')) && 'the pool lives on Google Drive (題庫-原來如此事務所-latest); copy it into docs/videos/so-thats-why/pool to run this';
 
 test('the selection preserves all original ids and excludes historical duplicate rejections', () => {
   const { catalog, program } = readProgram();
@@ -104,7 +105,7 @@ test('episode assembly fails closed on reused, omitted, excluded or over-budget 
   assert.throws(() => buildProgram(catalog, ROOT, input), /duration budget mismatch/);
 });
 
-test('pool support names selected pool cores and a chapter of its own plan, and travels with the brief', () => {
+test('pool support names selected pool cores and a chapter of its own plan, and travels with the brief', { skip: NO_POOL }, () => {
   const { catalog, program } = readProgram();
   const pool = JSON.parse(readFileSync(path.join(ROOT, 'docs/videos/so-thats-why/pool/pool.json'), 'utf8'));
   const selected = new Set(pool.candidates.filter((row) => row.selected).map((row) => row.id));

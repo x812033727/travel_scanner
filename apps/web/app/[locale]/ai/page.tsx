@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { AiHubRails, loadAiHubRails } from "@/components/guides/ai-hub-rails";
+import { Link } from "@/i18n/navigation";
 import { renderTopicHub, topicHubMetadata } from "@/components/guides/topic-hub-page";
 import type { Locale } from "@/i18n/routing";
 import { AI_HUB_TOPIC } from "@/lib/guides";
@@ -36,6 +37,13 @@ export default async function AiHubPage(
         getTranslations({ locale, namespace: "common" }),
       ]);
       return (
+        <>
+        {/* The one place that lists every tutorial series; a series is otherwise reachable
+            only from the hub of the topic it belongs to. */}
+        <aside className="portal-card-surface mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-l-4 border-l-[var(--teal)] p-5" data-testid="learn-entry">
+          <p className="max-w-2xl leading-7 text-[var(--muted)]">{t("learn.aiLinkLead")}</p>
+          <Link className="inline-flex min-h-11 items-center rounded-full bg-[var(--teal)] px-5 text-sm font-bold text-white hover:bg-[var(--teal-dark)]" href="/learn">{t("learn.aiLink")}</Link>
+        </aside>
         <AiHubRails
           rails={rails}
           news={news}
@@ -45,6 +53,7 @@ export default async function AiHubPage(
             cards: { intel: t("guides.intel"), howto: t("guides.howto"), life: t("guides.life") },
           }}
         />
+        </>
       );
     },
   );

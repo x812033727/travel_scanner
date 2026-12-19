@@ -242,3 +242,131 @@ async def test_page_limit_is_validated(database, limit) -> None:
     async with guides.client(guides.make_app(database)) as api:
         response = await api.get("/guides/sitemap", params={"limit": limit})
         assert response.status_code == 422
+
+
+async def test_life_indexability_consolidates_locales_filters_crypto_and_single_source_news(
+    database,
+) -> None:
+    from datetime import date
+
+    single_source_doc = {
+        **guides.document(),
+        "sources": [
+            {
+                "title": "Single Outlet",
+                "url": "https://example.com/single",
+                "checked_on": "2026-12-10",
+            }
+        ],
+    }
+    multi_source_doc = {
+        **guides.document(),
+        "sources": [
+            {
+                "title": "Primary Vendor",
+                "url": "https://example.com/primary",
+                "checked_on": "2026-12-10",
+            },
+            {
+                "title": "Second Outlet",
+                "url": "https://example.com/second",
+                "checked_on": "2026-12-10",
+            },
+        ],
+    }
+
+    async with database() as session:
+        multi_news = GuideArticle(
+            slug="ai-news-multi-source-20261210",
+            kind="life",
+            news_date=date(2026, 12, 10),
+        )
+        single_news = GuideArticle(
+            slug="ai-news-single-source-20261210",
+            kind="life",
+            news_date=date(2026, 12, 10),
+        )
+        crypto_news = GuideArticle(
+            slug="crypto-news-multi-source-20261210",
+            kind="life",
+            news_date=date(2026, 12, 10),
+        )
+        evergreen_life = GuideArticle(
+            slug="evergreen-ai-guide",
+            kind="life",
+            news_date=None,
+        )
+        travel_howto = GuideArticle(
+            slug="tokyo-airport-transfer",
+            kind="howto",
+            news_date=None,
+        )
+        session.add_all([multi_news, single_news, crypto_news, evergreen_life, travel_howto])
+        await session.flush()
+        docs_by_slug = {
+            multi_news.slug: multi_source_doc,
+            single_news.slug: single_source_doc,
+            crypto_news.slug: multi_source_doc,
+            evergreen_life.slug: single_source_doc,
+            travel_howto.slug: single_source_doc,
+        }
+        for article in (multi_news, single_news, crypto_news, evergreen_life, travel_howto):
+            doc = docs_by_slug[article.slug]
+            for locale in ("zh-TW", "en", "ja", "ko", "zh-CN"):
+                stamp = datetime(2026, 12, 10, tzinfo=UTC)
+                row = GuideArticleLocale(
+                    article_id=article.id,
+                    locale=locale,
+                    draft_json=doc,
+                    published_version=1,
+                    published_at=stamp,
+                )
+                session.add(row)
+                await session.flush()
+                session.add(
+                    GuideArticleRevision(
+                        article_locale_id=row.id,
+                        version=1,
+                        action="published",
+                        document_json=doc,
+                        created_at=stamp + timedelta(seconds=1),
+                    )
+                )
+        await session.commit()
+
+    async with guides.client(guides.make_app(database)) as api:
+        sitemap = await api.get("/guides/sitemap", params={"section": "life"})
+        assert sitemap.status_code == 200
+        entries = sitemap.json()["entries"]
+        assert [(row["slug"], row["locale"], row["locales"]) for row in entries] == [
+            ("ai-news-multi-source-20261210", "zh-TW", ["zh-TW"]),
+            ("evergreen-ai-guide", "zh-TW", ["zh-TW"]),
+        ]
+
+        travel = await api.get("/guides/sitemap", params={"section": "travel"})
+        assert travel.status_code == 200
+        travel_rows = travel.json()["entries"]
+        assert sorted(row["locale"] for row in travel_rows) == [
+            "en",
+            "ja",
+            "ko",
+            "zh-CN",
+            "zh-TW",
+        ]
+
+        summary = await api.get("/guides/sitemap/summary")
+        assert summary.status_code == 200
+        counts = {
+            (row["kind"], row["locale"]): row["count"] for row in summary.json()["counts"]
+        }
+        assert counts[("life", "zh-TW")] == 2
+        for secondary in ("en", "ja", "ko", "zh-CN"):
+            assert ("life", secondary) not in counts
+            assert counts[("howto", secondary)] == 1
+        assert counts[("howto", "zh-TW")] == 1
+
+        listed = await api.get("/guides", params={"section": "life", "locale": "zh-TW"})
+        assert listed.status_code == 200
+        by_slug = {row["slug"]: row["source_count"] for row in listed.json()["articles"]}
+        assert by_slug["ai-news-multi-source-20261210"] == 2
+        assert by_slug["ai-news-single-source-20261210"] == 1

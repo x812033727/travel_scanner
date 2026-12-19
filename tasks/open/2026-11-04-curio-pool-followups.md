@@ -49,6 +49,8 @@ node tools/video/curio/pool/cli.mjs index   # 跑兩次，第二次 0 writes
 
 ## Notes
 
+- 2026-12-06 (claude-opus-5-5): the topic pools are maintained on Google Drive now (`題庫-<系列>-latest/`), and the admin pools tab follows the Drive bundle within a worker round (#2255; curio-episode skill §三之一). The repo `docs/videos/*/pool` copies in this scope are frozen: do this work on the Drive pool and upload its `pools.json`, not in a PR.
+
 - 原票的 Notes 有每一批的數字與做法；pool `README.md` 有各批覆核改掉的重點與站主的決定。
 - NewspaperSG 的文章要先按「同意使用條款」才能讀全文，代理沒有替站主同意；1909 年曼谷 "Ghost of Windmill Road" 那則若站主願意同意可以再查。
 - 越南能讀到的材料前幾批已用得差不多（第二十批只收到 2 題）。
