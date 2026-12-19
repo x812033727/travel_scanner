@@ -92,7 +92,7 @@ export async function loadHomeGuides(locale: Locale): Promise<HomePortalData> {
       NEWS_PRIMARY_LOCALE,
       item.news_date,
       item.slug,
-      item.source_count ?? 0,
+      item.source_count,
     );
 
   const newsTopics = indexableNewsTopics.filter((_, index) =>
@@ -110,8 +110,7 @@ export async function loadHomeGuides(locale: Locale): Promise<HomePortalData> {
   const news = [...newsByKey.values()].sort(newsOrder).slice(0, NEWS_DESK_LIMIT);
   const trending = rawTrendingArticles.filter((item) => {
     if (item.kind !== "life") return true;
-    const sourceCount = item.news_date ? (item.source_count ?? 0) : item.source_count;
-    return isIndexableGuideLocale(item.kind, NEWS_PRIMARY_LOCALE, item.news_date, item.slug, sourceCount);
+    return isIndexableGuideLocale(item.kind, NEWS_PRIMARY_LOCALE, item.news_date, item.slug, item.source_count);
   });
   return { blocks, news, newsTopics, trending, software: rawSoftware.articles, series: rawSeries };
 }
