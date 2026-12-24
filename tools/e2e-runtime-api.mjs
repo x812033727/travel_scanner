@@ -106,6 +106,7 @@ const adminNavigation = [
   ["site_pages", "operations", "/admin/site-pages", "settings.read"],
   ["system_settings", "system", "/admin/system-settings", "settings.read"],
   ["database", "system", "/admin/database", "database.read"],
+  ["drive", "system", "/admin/drive", "content.read"],
   ["deployments", "system", "/admin/deployments", "deploy.read"],
   ["audit", "system", "/admin/audit", "audit.read"],
   ["ai_accounts", "system", "/admin/ai-accounts", "settings.read"],
@@ -178,6 +179,43 @@ const scriptEpisode = {
   has: ["script", "review"], parts: [{ name: "review", files: 1, bytes: 100 }],
   docs: [{ name: "script/script.md", bytes: 60, url: null }], site: null,
 };
+// /admin/drive: what the worker last read on Google Drive (apps/api/app/drive_overview/schemas.py).
+const driveSync = { checked_at: "2026-12-24T03:00:00Z", status: "partial", error: null, requested_at: null, problems: [{ section: "sheets", message: "synthetic sheets problem" }] };
+const driveBackup = {
+  enabled: true, path: "AI/Backup", problem: null, uploaded: 12, backed_up: 10, unfinished: 2, overdue: 1,
+  space: { free_bytes: 5 * 1024 ** 4, total_bytes: 10 * 1024 ** 4, at: "2026-12-24T02:00:00Z" },
+};
+const driveDatabase = {
+  found: true, read_at: "2026-12-24T03:00:00Z", runs: 14, oldest_at: "2026-12-10T20:18:00Z", stale: false,
+  newest: { name: "20261223T201910Z", at: "2026-12-23T20:19:10Z", files: 3, bytes: 52428800, folder_url: "https://drive.google.com/drive/folders/synthetic-dump-folder" },
+};
+const driveOverview = {
+  sync: driveSync, backup: driveBackup, database: driveDatabase,
+  rules: {
+    found: true, read_at: "2026-12-24T03:00:00Z", changelog_url: "https://drive.google.com/file/d/synthetic-changelog/view",
+    files: [
+      { path: "CHANGELOG.md", folder: "", name: "CHANGELOG.md", bytes: 48410, modified_at: "2026-12-24T14:42:59Z", url: "https://drive.google.com/file/d/synthetic-changelog/view" },
+      { path: "shared/SYNTHETIC-REVIEW-RULES.md", folder: "shared", name: "SYNTHETIC-REVIEW-RULES.md", bytes: 20480, modified_at: "2026-12-19T01:00:00Z", url: "https://drive.google.com/file/d/synthetic-rules/view" },
+      { path: "common/synthetic-lexicon.json", folder: "common", name: "synthetic-lexicon.json", bytes: 900, modified_at: null, url: null },
+    ],
+    changelog: [
+      { at: "2026-12-24T14:42:00Z", agent: "synthetic-agent", target: "common/synthetic-lexicon.json", sha: "f8605c37223c", note: "Synthetic change note" },
+      { at: null, agent: null, target: null, sha: null, note: "Synthetic line written by hand" },
+    ],
+  },
+  sheets: { found: true, read_at: "2026-12-22T03:00:00Z", files: [
+    { name: "Synthetic index sheet", modified_at: "2026-12-22T06:49:57Z", url: "https://drive.google.com/open?id=synthetic-sheet" },
+    { name: "Synthetic sheet without a link", modified_at: null, url: null },
+  ] },
+  scripts: { episodes: 1, checked_at: "2026-12-24T03:00:00Z" },
+};
+// The videos' own backup card (apps/web/components/admin-video-backup.tsx), with nothing uploaded.
+const videoBackupSettings = {
+  enabled: true, path: "AI/Backup", lock_path: null, lock_reported_at: null, problem: null, tiers: {}, folder_names: {}, default_folder_names: {},
+  updated_at: null, test: { pending_id: null, requested_at: null, status: null, message: null, tested_at: null },
+  space: driveBackup.space,
+};
+const videoBackupStatus = { enabled: true, path: "AI/Backup", uploaded: 0, counts: {}, all_backed_up: true, overdue_hours: 24, videos: [] };
 const shortsProjects = ["making", "needs_you", "library", "slotted", "scheduled", "published", "missed", "dropped"].map((state, index) => ({
   slug: `synthetic-shorts-${state.replaceAll("_", "-")}`, title: `Synthetic Shorts ${state}`,
   stage: state === "making" ? "render" : "final", checklist: [], pending: state === "needs_you" ? 1 : 0,
@@ -373,6 +411,10 @@ function serveVpsSettingsFixture(request, response, url) {
 }
 
 function serveShortsFixture(request, response, url) {
+  if (request.method === "POST" && url.pathname === "/api/v1/admin/drive/sync") {
+    response.end(JSON.stringify({ ...driveSync, requested_at: "2026-12-24T04:00:00Z" }));
+    return true;
+  }
   if (request.method !== "GET") return false;
   const path = url.pathname;
   let body;
@@ -407,6 +449,10 @@ function serveShortsFixture(request, response, url) {
       items, total: items.length, page: 1, page_size: 25,
     };
   }
+  else if (path === "/api/v1/admin/drive") body = driveOverview;
+  else if (path === "/api/v1/admin/drive/summary") body = { sync: driveSync, backup: driveBackup, database: driveDatabase };
+  else if (path === "/api/v1/admin/video-backup/settings") body = videoBackupSettings;
+  else if (path === "/api/v1/admin/video-backup/status") body = videoBackupStatus;
   else if (path === "/api/v1/admin/video-scripts/document") {
     if (url.searchParams.get("path") !== scriptEpisode.path) return false;
     body = { path: scriptEpisode.path, name: url.searchParams.get("name"), text: "# Synthetic script\n\nA line of the finished script." };

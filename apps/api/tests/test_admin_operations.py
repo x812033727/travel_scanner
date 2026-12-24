@@ -42,6 +42,11 @@ def test_navigation_registry_has_stable_unique_destinations() -> None:
         item for item in operations_service.NAVIGATION_REGISTRY if item.id == "ai_accounts"
     )
     assert (ai_accounts.href, ai_accounts.capability) == ("/admin/ai-accounts", "settings.read")
+    # What is on Google Drive sits beside the database page, for anyone who reads content.
+    drive = next(item for item in operations_service.NAVIGATION_REGISTRY if item.id == "drive")
+    assert (drive.group, drive.href, drive.capability) == ("system", "/admin/drive", "content.read")
+    ids = [item.id for item in operations_service.NAVIGATION_REGISTRY]
+    assert ids.index("drive") == ids.index("database") + 1
     news = next(item for item in operations_service.NAVIGATION_REGISTRY if item.id == "news")
     assert news.badge_key == "news_review_pending"
     videos = next(item for item in operations_service.NAVIGATION_REGISTRY if item.id == "videos")

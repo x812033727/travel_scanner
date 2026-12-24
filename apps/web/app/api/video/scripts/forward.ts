@@ -14,11 +14,25 @@ export const EPISODE_MAX_BODY_BYTES = 2 * 1024 * 1024;
 // The round's end, which names the folders Drive no longer has.
 export const REPORT_MAX_BODY_BYTES = 1024 * 1024;
 
-export async function forwardScriptSync(
+export function forwardScriptSync(
   request: NextRequest,
   path: string,
   method: "GET" | "POST",
   maxBodyBytes = REPORT_MAX_BODY_BYTES,
+) {
+  return forwardWorkerReport(request, `/api/v1/admin/video-scripts/drive-sync/worker${path}`, method, maxBodyBytes, {
+    code: "video_script_sync_too_large",
+    detail: "the script upload is too large",
+  });
+}
+
+/** One of the worker's Drive reports to its API route, with its video tool token and nothing else. */
+export async function forwardWorkerReport(
+  request: NextRequest,
+  upstreamPath: string,
+  method: "GET" | "POST",
+  maxBodyBytes: number,
+  tooLarge: { code: string; detail: string },
 ) {
   const authorization = request.headers.get("authorization") ?? "";
   if (!TOKEN.test(authorization)) {
@@ -29,14 +43,14 @@ export async function forwardScriptSync(
     try {
       body = (await limitedRequestBody(request, maxBodyBytes)) ?? new ArrayBuffer(0);
     } catch {
-      return problem(413, "video_script_sync_too_large", "the script upload is too large");
+      return problem(413, tooLarge.code, tooLarge.detail);
     }
   }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
     const base = process.env.API_INTERNAL_URL || "http://localhost:8000";
-    const upstream = await fetch(`${base}/api/v1/admin/video-scripts/drive-sync/worker${path}`, {
+    const upstream = await fetch(`${base}${upstreamPath}`, {
       method,
       headers: {
         Authorization: authorization,

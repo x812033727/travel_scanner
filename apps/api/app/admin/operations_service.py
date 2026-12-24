@@ -209,6 +209,14 @@ NAVIGATION_REGISTRY: tuple[AdminNavigationItem, ...] = (
         label_key="database",
         capability="database.read",
     ),
+    # What is on Google Drive beyond one video: backups, rules, index sheets, database dumps.
+    AdminNavigationItem(
+        id="drive",
+        group="system",
+        href="/admin/drive",
+        label_key="drive",
+        capability="content.read",
+    ),
     AdminNavigationItem(
         id="deployments",
         group="system",

@@ -26,6 +26,7 @@ const ADMIN_PAGES = [
   "/admin/site-pages",
   "/admin/system-settings",
   "/admin/database",
+  "/admin/drive",
   "/admin/deployments",
   "/admin/audit",
   "/admin/ai-accounts",
@@ -34,7 +35,7 @@ const ADMIN_PAGES = [
 const ROLE_NAVIGATION = {
   viewer: ADMIN_PAGES.filter((path) => !["/admin/database", "/admin/deployments"].includes(path)),
   support: ["/admin", "/admin/community", "/admin/pet-friendly", "/admin/users", "/admin/audit"],
-  content: ["/admin", "/admin/guides", "/admin/news", "/admin/videos", "/admin/hotspots", "/admin/foods", "/admin/hotels", "/admin/travel-services", "/admin/catalog-review", "/admin/community", "/admin/pet-friendly", "/admin/partners", "/admin/audit"],
+  content: ["/admin", "/admin/guides", "/admin/news", "/admin/videos", "/admin/hotspots", "/admin/foods", "/admin/hotels", "/admin/travel-services", "/admin/catalog-review", "/admin/community", "/admin/pet-friendly", "/admin/partners", "/admin/drive", "/admin/audit"],
   operations: ["/admin", "/admin/analytics", "/admin/settings", "/admin/usage-settings", "/admin/layout-settings", "/admin/ui-text", "/admin/site-pages", "/admin/system-settings", "/admin/audit", "/admin/ai-accounts"],
   database_operator: ["/admin", "/admin/database", "/admin/audit"],
   deployer: ["/admin", "/admin/deployments", "/admin/audit"],

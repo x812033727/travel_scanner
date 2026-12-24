@@ -14,6 +14,7 @@ import { parseArgs } from "node:util";
 
 import { resolveWorkBase, ROOT, stopRequested, UsageError } from "../core/paths.mjs";
 import { syncRound } from "../pool-admin/sync.mjs";
+import { driveOverviewRound } from "../drive-admin/sync.mjs";
 import { scriptSyncRound } from "../script-admin/sync.mjs";
 import { backupRound, CONFIG_ENV } from "./backup.mjs";
 import { branchMirrorRound, mirrorOn } from "./branch-mirror.mjs";
@@ -72,6 +73,7 @@ export async function backupAfterRound(ctx, { mirror = true } = {}) {
     for (const line of lines) ctx.stdout.write(`${line}\n`);
     await poolSyncAfterBackup(ctx);
     await scriptSyncAfterBackup(ctx, { quiet: !mirror });
+    await driveOverviewAfterBackup(ctx, { quiet: !mirror });
     if (mirror) await branchMirrorAfterBackup(ctx);
     return gate;
   } catch (error) {
@@ -116,6 +118,24 @@ export async function scriptSyncAfterBackup(ctx, { quiet = false } = {}) {
     if (!quiet) for (const line of lines) ctx.stdout.write(`${line}\n`);
   } catch (error) {
     if (!quiet) ctx.stdout.write(`script sync: stopped by an error (${error.message})\n`);
+  }
+}
+
+/**
+ * /admin/drive read from Google Drive after the scripts (drive-admin/sync.mjs; owner, 2026-12-24):
+ * the rule files and their change log, the index sheets and the nightly database dumps, at most
+ * once an hour unless the owner asked. Under the same conditions as the script sync, `quiet`
+ * included, and like it only reading Drive and never stopping the worker.
+ */
+export async function driveOverviewAfterBackup(ctx, { quiet = false } = {}) {
+  const round = ctx.driveOverview ?? (ctx.env?.[CONFIG_ENV] ? driveOverviewRound : null);
+  if (!round) return;
+  try {
+    if (stopRequested(resolveWorkBase({ env: ctx.env, root: ctx.root, home: ctx.home }))) return;
+    const { lines } = await round(ctx);
+    if (!quiet) for (const line of lines) ctx.stdout.write(`${line}\n`);
+  } catch (error) {
+    if (!quiet) ctx.stdout.write(`drive overview: stopped by an error (${error.message})\n`);
   }
 }
 

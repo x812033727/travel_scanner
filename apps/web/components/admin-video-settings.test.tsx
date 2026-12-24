@@ -74,13 +74,6 @@ function merged(body: Record<string, unknown>) {
   return { ...view, ...rest, drama: { ...view.drama, ...(drama ?? {}) }, slides: { ...view.slides, ...(slides ?? {}) }, updated_at: "2026-09-27T08:00:00Z" };
 }
 
-const backupSettings = {
-  enabled: false, path: "AI/備份", lock_path: null, lock_reported_at: null, problem: null, tiers: {}, folder_names: {}, default_folder_names: {},
-  updated_at: null, test: { pending_id: null, requested_at: null, status: null, message: null, tested_at: null },
-  space: { free_bytes: null, total_bytes: null, at: null },
-};
-const backupStatus = { enabled: false, path: "AI/備份", uploaded: 0, counts: {}, all_backed_up: false, overdue_hours: 24, videos: [] };
-
 // What the Shorts section reads (admin-video-shorts-settings.tsx), the fields its own test stores.
 const shortsOffer = { text: "", text_sha256: "a".repeat(64), scope: {} };
 const shortsSettings = {
@@ -98,8 +91,6 @@ function stubFetch() {
   vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     if (String(input).endsWith("/api/travel/admin/video-shorts/settings")) return Promise.resolve(Response.json(shortsSettings));
     if (String(input).endsWith("/api/travel/admin/video-automation/prompts")) return Promise.resolve(Response.json({ prompts }));
-    // The Drive backup card below the sections (admin-video-backup.tsx) reads its own routes.
-    if (String(input).includes("/api/travel/admin/video-backup/")) return Promise.resolve(Response.json(String(input).includes("/status") ? backupStatus : backupSettings));
     expect(String(input)).toContain("/api/travel/admin/video-automation/settings");
     if (init?.method === "PUT") {
       const body = JSON.parse(String(init.body));
@@ -368,5 +359,9 @@ describe("AdminVideoSettings", () => {
     const params = new URL(window.location.href).searchParams;
     expect(params.get("section")).toBe("shorts");
     expect(params.get("tab")).toBe("settings");
+    // The videos' Drive backup card moved to /admin/drive (2026-12-24); the tab keeps the way there.
+    const moved = screen.getByRole("link", { name: "前往雲端硬碟" });
+    expect(moved.getAttribute("href")).toBe("/admin/drive#video-backup-settings");
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes("/admin/video-backup/"))).toBe(false);
   });
 });

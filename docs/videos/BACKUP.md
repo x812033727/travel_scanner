@@ -73,9 +73,11 @@ video-worker 每一輪：排入 → rclone 複製 → rclone check → 上傳 ba
   `root_folder_id` 對應到的雲端路徑，worker 啟動時回報給網站。後台填的路徑必須是它本身或
   它底下的資料夾，超出範圍就拒絕儲存，並說明要在主機改 rclone 設定。
 
-## 設定（後台：影片 → 設定 → 備份位置）
+## 設定（後台：雲端硬碟 → 備份）
 
-卡片在 `/admin/videos?tab=settings#video-backup-settings`。查看需要 `content.read`，儲存與
+卡片在 `/admin/drive#video-backup-settings`（2026-12-24 從「影片 → 設定」搬到「雲端硬碟」頁，
+原位置留一個連結；同一頁還有規則、總表與資料庫每晚備份，見
+`apps/api/app/drive_overview/README.md`）。查看需要 `content.read`，儲存與
 測試需要 `settings.manage`。存檔只送改過的欄位，並比對 `expected_updated_at`，避免覆寫別人的
 修改；每次儲存都寫稽核紀錄。
 

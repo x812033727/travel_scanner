@@ -178,7 +178,7 @@ test('the worker runs the script sync after its backup only where rclone is set,
   const stdout = { write: (text) => written.push(text) };
   const base = mkdtempSync(path.join(os.tmpdir(), 'script-sync-worker-'));
   try {
-    const env = { MOKAAIR_VIDEO_WORK: base };
+    const env = { VIDEO_WORKDIR: base };
     await scriptSyncAfterBackup({ env, stdout });
     assert.deepEqual(written, []);
     await scriptSyncAfterBackup({ env, stdout, scriptSync: async () => ({ lines: ['script sync: Drive unchanged: 3 episode(s)'] }) });

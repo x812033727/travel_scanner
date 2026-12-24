@@ -39,6 +39,7 @@ from app.database_admin.router import router as database_admin_router
 from app.db import engine
 from app.deployments.router import router as deployments_router
 from app.discovery.router import router as discovery_router
+from app.drive_overview.admin_api import router as admin_drive_router
 from app.flights.router import router as flight_status_router
 from app.foods.admin_router import router as admin_foods_router
 from app.foods.router import router as foods_router
@@ -247,6 +248,7 @@ app.include_router(video_media_router, prefix="/api/v1")
 app.include_router(admin_video_plans_router, prefix="/api/v1")
 app.include_router(admin_video_pools_router, prefix="/api/v1")
 app.include_router(admin_video_scripts_router, prefix="/api/v1")
+app.include_router(admin_drive_router, prefix="/api/v1")
 app.include_router(admin_video_dramas_router, prefix="/api/v1")
 # The Shorts tab (docs/videos/SHORTS.md). The publish and the jobs routers start empty: the
 # tickets that fill them add routes to their own file and leave this one alone.
