@@ -16,6 +16,7 @@ import {
   type CatalogReviewScope,
 } from "@/lib/admin-review-copy";
 import { adminCatalogBudgetCopy, validCatalogCallLimit } from "@/lib/admin-catalog-budget-copy";
+import { adminDomainsCopy } from "@/lib/admin-domains-copy";
 import { adminSettingsCopy } from "@/lib/admin-settings-copy";
 import { settingsHref } from "@/lib/admin-settings-ownership";
 import { useModalSheet } from "@/lib/modal-sheet";
@@ -194,6 +195,7 @@ export function AdminCatalogReviewPanel({ scope }: PanelProps = {}) {
 function CatalogReviewContent({ scope }: PanelProps) {
   const t = useTranslations("catalogReview");
   const locale = useLocale();
+  const domains = adminDomainsCopy(locale);
   const copy = adminReviewCopy(locale);
   const budgetCopy = adminCatalogBudgetCopy(locale);
   const manage = useAdminActionGuard("content.manage");
@@ -709,7 +711,16 @@ function CatalogReviewContent({ scope }: PanelProps) {
       {loading && <p role="status">{t("loading")}</p>}
       {!scope && (
         <p className="rounded-2xl bg-[var(--paper)] p-4 text-sm">
-          {copy.historyOnly}
+          {copy.historyOnly}{" "}
+          {(["hotspots", "foods"] as const).map((name) => (
+            <a
+              key={name}
+              href={`/${locale}/admin/${name}?tab=review&section=ai`}
+              className="mr-3 inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline"
+            >
+              {domains[name]} · {domains.ai}
+            </a>
+          ))}
         </p>
       )}
       {scope && (

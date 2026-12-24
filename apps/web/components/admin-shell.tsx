@@ -8,7 +8,7 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { useAdminOperations } from "@/components/admin-operations-provider";
 import { useHeaderSession } from "@/components/header-session";
 import { Link, usePathname } from "@/i18n/navigation";
-import { visibleAdminNavigation } from "@/lib/admin-operations";
+import { adminMenuPages, adminPageFor, adminPathIsUnder, visibleAdminNavigation, type AdminNavigationItem } from "@/lib/admin-operations";
 import { adminOperationsCopy } from "@/lib/admin-operations-copy";
 import { useModalSheet } from "@/lib/modal-sheet";
 
@@ -28,7 +28,6 @@ function safeRecent(value: string | null): string[] {
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const locale = useLocale();
-  const sitePages = useTranslations("admin.sitePages");
   const navigationCopy = useTranslations("admin.navigation");
   const copy = adminOperationsCopy(locale);
   const pathname = usePathname();
@@ -42,9 +41,16 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const commandInput = useRef<HTMLInputElement>(null);
   const accountMenu = useRef<HTMLDivElement>(null);
   const navigation = useMemo(() => visibleAdminNavigation(bootstrap), [bootstrap]);
-  const active = [...navigation].sort((a, b) => b.href.length - a.href.length).find((item) => item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href));
-  const label = (key: string, supplied?: string) => key === "sitePages" ? sitePages("title")
-    : supplied || copy.nav[key] || (navigationCopy.has(key) ? navigationCopy(key) : key);
+  const active = adminPageFor(navigation, pathname);
+  const label = (key: string, supplied?: string) => supplied || (navigationCopy.has(key) ? navigationCopy(key) : key);
+  // The pages that share the sidebar entry of this one. They are tabs above it.
+  const menuPages = useMemo(() => adminMenuPages(navigation, pathname), [navigation, pathname]);
+  const menuLabel = (menu?: string) => menu && navigationCopy.has(`menus.${menu}`) ? navigationCopy(`menus.${menu}`) : "";
+  // In the command list a tab carries the name of its menu, as the sidebar shows it.
+  const commandLabel = (item: AdminNavigationItem) => {
+    const menu = adminMenuPages(navigation, item.href).length ? menuLabel(item.menu) : "";
+    return menu ? `${menu} · ${label(item.key, item.label)}` : label(item.key, item.label);
+  };
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -87,7 +93,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const health: "healthy" | "degraded" | "unavailable" = states.some((item) => item.status === "unavailable") ? "unavailable" : states.some((item) => item.status === "degraded") ? "degraded" : "healthy";
   const normalizedTerm = query.trim().toLocaleLowerCase(locale);
   const commands = [
-    ...navigation.map((item) => ({ key: item.key, href: item.href, label: label(item.key, item.label), group: copy.groups[item.group] })),
+    ...navigation.map((item) => ({ key: item.key, href: item.href, label: commandLabel(item), group: copy.groups[item.group] })),
     ...deepLinks.filter((item) => navigation.some((entry) => entry.href === item.parent)).map((item) => ({ key: item.key, href: item.href, label: item.labels[locale as keyof typeof item.labels] || item.labels.en, group: copy.groups.content })),
   ].filter((item) => !normalizedTerm || `${item.label} ${item.group}`.toLocaleLowerCase(locale).includes(normalizedTerm));
 
@@ -96,7 +102,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     <div className="admin-workspace">
       <header className="admin-topbar">
         <div className="admin-topbar-heading">
-          <nav aria-label="Breadcrumb" className="admin-breadcrumb"><Link href="/admin">{copy.console}</Link><span aria-hidden>/</span><span aria-current="page">{active ? label(active.key, active.label) : copy.console}</span></nav>
+          <nav aria-label="Breadcrumb" className="admin-breadcrumb"><Link href="/admin">{copy.console}</Link><span aria-hidden>/</span>{menuPages.length > 0 && <><Link href={menuPages[0].href}>{menuLabel(active?.menu)}</Link><span aria-hidden>/</span></>}<span aria-current="page">{active ? label(active.key, active.label) : copy.console}</span></nav>
           <p className="admin-topbar-mobile-title">{active ? label(active.key, active.label) : copy.console}</p>
         </div>
         <div className="admin-topbar-actions">
@@ -110,7 +116,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
-      <div className="admin-content" id="admin-main">{children}</div>
+      <div className="admin-content" id="admin-main">
+        {menuPages.length > 0 && <nav aria-label={menuLabel(active?.menu)} className="admin-menu-tabs">
+          {menuPages.map((page) => <Link key={page.href} href={page.href} aria-current={adminPathIsUnder(page.href, pathname) ? "page" : undefined}>{label(page.key, page.label)}</Link>)}
+        </nav>}
+        {children}
+      </div>
     </div>
     {commandOpen && <div className="admin-command-scrim" role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) closeCommand(); }}>
       <div ref={commandDialog} role="dialog" aria-modal="true" aria-labelledby="admin-command-title" className="admin-command-dialog">

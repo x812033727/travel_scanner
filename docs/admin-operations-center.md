@@ -4,6 +4,12 @@ The administration area is a capability-gated operations console. Navigation is 
 `GET /api/v1/admin/bootstrap`; the web application never infers access from a role name. Every
 administration endpoint repeats the authorization check on the API.
 
+The bootstrap lists pages, and the sidebar shows fewer entries than pages. Pages that carry the
+same `menu` are one entry, placed where the first of them is, and the console draws them as
+tabs above each other; a page marked `hidden` is allowed but has no entry and is reached from
+links in other pages. Every page keeps its own address and capability, so a role that may read
+one page of a menu sees that page alone, and an old bookmark opens what it always did.
+
 ## Roles and compatibility
 
 Non-owner roles are additive and may expire. The `owner` role is deliberately permanent so an

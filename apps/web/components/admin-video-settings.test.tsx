@@ -346,7 +346,7 @@ describe("AdminVideoSettings", () => {
     window.history.replaceState(null, "", "/zh-TW/admin/videos?tab=settings");
     render(<AdminOperationsProvider bootstrap={bootstrap(["content.read", "content.manage"], ["content"])}><AdminVideoSettings /></AdminOperationsProvider>);
     expect(await screen.findByText("你目前登入的帳號，後台角色是：內容。")).toBeTruthy();
-    expect(screen.getByText("改用站主（Owner）帳號登入就能修改；或請站主到後台「會員與次數」頁，替這個帳號加上「營運」角色。")).toBeTruthy();
+    expect(screen.getByText("改用站主（Owner）帳號登入就能修改；或請站主到後台「使用者」頁，替這個帳號加上「營運」角色。")).toBeTruthy();
     expect(screen.getByRole("button", { name: "儲存教學設定" })).toHaveProperty("disabled", true);
     expect(screen.queryByRole("checkbox", { name: "開啟 AI 漫劇" })).toBeNull();
     // The drama's and the Shorts' settings are sections here since their tabs went (2026-12-24),

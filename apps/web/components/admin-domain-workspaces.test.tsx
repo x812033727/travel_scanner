@@ -6,7 +6,10 @@ import { AdminFoodsWorkspace } from "./admin-foods-workspace";
 
 const probes = vi.hoisted(() => ({ coordinates: vi.fn(), scans: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ usePathname: () => window.location.pathname, useSearchParams: () => new URLSearchParams(window.location.search) }));
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ replace: probes.replace }) }));
+vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ replace: probes.replace }),
+  Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
+}));
 vi.mock("./admin-hotspots-panel", () => ({ AdminHotspotsPanel: () => <p>hotspot-editor</p> }));
 vi.mock("./admin-hotspot-places-panel", () => ({ AdminHotspotPlacesPanel: () => <p>place-data</p> }));
 vi.mock("./admin-hotspot-guides-panel", () => ({ AdminHotspotGuidesPanel: () => <p>guide-editor</p> }));
@@ -44,6 +47,8 @@ describe("domain workspaces", () => {
     fireEvent.click(screen.getByRole("tab", { name: "審核" }));
     fireEvent.click(screen.getByRole("tab", { name: "AI 審核" }));
     expect(screen.getByText("ai-review:foods")).toBeTruthy();
+    // The log of every run has no sidebar entry: this section is how it is reached.
+    expect(screen.getByRole("link", { name: "AI 工作紀錄" }).getAttribute("href")).toBe("/admin/catalog-review");
     fireEvent.click(screen.getByRole("tab", { name: "設定" }));
     expect((screen.getByLabelText("settings-foods") as HTMLInputElement).value).toBe("unsaved");
   });
@@ -65,6 +70,7 @@ describe("domain workspaces", () => {
     expect(screen.getByText("hotspot-editor")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "AI 審核" }));
     expect(screen.getByText("ai-review:hotspots")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "AI 工作紀錄" }).getAttribute("href")).toBe("/admin/catalog-review");
   });
   it("redirects old restaurant sources without mounting hotspot or costed panels", () => {
     window.history.replaceState(null, "", "/zh-TW/admin/hotspots#sources");

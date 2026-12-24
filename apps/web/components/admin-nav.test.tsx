@@ -70,7 +70,40 @@ describe("AdminNav", () => {
       { key: "providers", href: "/admin/settings", group: "system" },
     ]), "system");
     expect(screen.getByRole("link", { name: "系統控制" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: "Provider 與金鑰" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "API 與供應商設定" })).toBeTruthy();
+  });
+
+  const stays: AdminNavigationItem[] = [
+    { key: "dashboard", href: "/admin", group: "overview" },
+    { key: "hotels", href: "/admin/hotels", group: "content", menu: "stays", badge_key: "hotels_pending" },
+    { key: "travelServices", href: "/admin/travel-services", group: "content", menu: "stays", badge_count: 2 },
+    { key: "partners", href: "/admin/partners", group: "content", menu: "stays" },
+    { key: "catalogReview", href: "/admin/catalog-review", group: "content", hidden: true },
+  ];
+
+  it("shows the pages of one menu as one entry, with what waits on any of them", () => {
+    renderNav(bootstrap(stays, { pending_counts: { hotels_pending: 3 } }), "partners");
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/admin", "/admin", "/admin/hotels"]);
+    const entry = screen.getByRole("link", { name: /飯店與旅遊服務/ });
+    // Lit for any page of the menu; "page" only where the entry is the address itself.
+    expect(entry.getAttribute("aria-current")).toBe("true");
+    expect(entry.className).toContain("admin-nav-link-active");
+    expect(entry.textContent).toContain("5");
+    // An allowed address that other pages link to is not an entry.
+    expect(screen.queryByRole("link", { name: "AI 工作紀錄" })).toBeNull();
+  });
+
+  it("finds a menu by the name of a page in it", () => {
+    renderNav(bootstrap(stays));
+    fireEvent.change(screen.getByRole("searchbox", { name: "搜尋頁面與操作" }), { target: { value: "合作夥伴" } });
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/admin", "/admin/hotels"]);
+  });
+
+  it("names a menu the reader sees one page of after that page", () => {
+    renderNav(bootstrap(stays.slice(0, 2)), "hotels");
+    const entry = screen.getByRole("link", { name: "飯店" });
+    expect(entry.getAttribute("aria-current")).toBe("page");
+    expect(screen.queryByRole("link", { name: /飯店與旅遊服務/ })).toBeNull();
   });
 
   it("only reveals deployment center when backend navigation grants it", () => {

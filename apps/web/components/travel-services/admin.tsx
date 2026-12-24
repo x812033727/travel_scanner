@@ -544,11 +544,6 @@ function TravelServicesWorkspace({ workspace, storageUserId }: {
           >{copy[name as keyof typeof copy]}</button>)}
         </nav>
       )}
-      <div className="flex flex-wrap gap-3 text-sm">
-        {!isHotel && <Link className={`${button} inline-flex items-center`} href="/admin/hotels">{copy.title}</Link>}
-        {workspace !== "partners" && <Link className={`${button} inline-flex items-center`} href="/admin/partners">{copy.partners}</Link>}
-        {isHotel && <Link className={`${button} inline-flex items-center`} href="/admin/travel-services">{copy.other}</Link>}
-      </div>
       {isHotel && data?.summary && <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {(["total", "pending", "approved", "disabled"] as const).map((key) => <div key={key} className="rounded-2xl border border-[var(--line)] p-4">
           <dt className="text-sm text-[var(--muted)]">{copy[key === "disabled" ? "unavailable" : key]}</dt>

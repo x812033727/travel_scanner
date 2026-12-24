@@ -10,7 +10,7 @@
 
 | # | 哪裡 | 改什麼 | 誰會抓到漏改 |
 | --- | --- | --- | --- |
-| 1 | `apps/api/app/admin/operations_service.py` 的 `NAVIGATION_REGISTRY` | `AdminNavigationItem(id, group, href, label_key, capability, badge_key?)`；group 只能是 overview／content／community／operations／system | `apps/api/tests/test_admin_operations.py`（加一條斷言） |
+| 1 | `apps/api/app/admin/operations_service.py` 的 `NAVIGATION_REGISTRY` | `AdminNavigationItem(id, group, href, label_key, capability, badge_key?, menu?, hidden?)`；group 只能是 overview／content／community／operations／system | `apps/api/tests/test_admin_operations.py`（加一條斷言） |
 | 2 | `apps/web/lib/admin-operations.ts` 的 `fallbackAdminNavigation` | 同一列（key 用 camelCase）；API id 是 snake_case 時在 `navigation()` 的 `aliases` 加對照 | 無自動比對；只在 API 沒回導覽時用得到 |
 | 3 | `apps/web/e2e/admin-operations-full-stack.spec.ts` | `OWNER_NAVIGATION` 與 `ROLE_NAVIGATION` 裡有該能力的角色，順序照 registry | full-stack e2e（`ADMIN_OPERATIONS_E2E=1`） |
 | 4 | `tools/e2e-runtime-api.mjs` 的 `adminNavigation` ＋ `apps/web/e2e/admin-operations.spec.ts` 的 `ADMIN_PAGES`／`ROLE_NAVIGATION` | 兩邊一起加或一起不加（隔離 fixture 目前沒有 news 與 videos，兩邊一致） | `admin-operations.spec.ts` 用 `toEqual` 比對 |
@@ -19,7 +19,8 @@
 
 - 頁面：`apps/web/app/[locale]/admin/<slug>/page.tsx`（薄殼，內容元件放在 `apps/web/components/` 下以 `admin-` 開頭的檔案）。
 - 側欄圖示：`apps/web/components/admin-nav.tsx` 的圖示對照。
-- 標籤：五語 `apps/web/messages/<locale>/admin.json` 的 `navigation.<key>`。`apps/web/lib/admin-operations-copy.ts` 的 `copy.nav` 是硬編碼五語的舊表，缺鍵時側欄退回 `admin.navigation`；新頁只加 messages，不要在 TS 裡加中文（`check:i18n` 會擋）。
+- 側欄項目不等於頁面：同一個 `menu` 的頁面在側欄是一項（位置與群組跟第一頁、待辦數相加），點進去是第一頁，`apps/web/components/admin-shell.tsx` 在內容上方把同組頁面畫成一排連結分頁；每頁保留自己的網址與 capability，所以舊書籤不用轉址。同組的列在 registry 要相鄰、同群組（`test_the_sidebar_has_eighteen_entries_and_every_page_keeps_its_address` 會擋），名稱在五語 `navigation.menus.<menu>`、圖示用 menu 當鍵。`hidden=True` 的頁面網址照樣放行，但不在側欄也不成分頁，要有別的頁面連過去（`/admin/catalog-review` 由景點與美食的 AI 審核區連入）。計算在 `apps/web/lib/admin-operations.ts` 的 `adminSidebarEntries`／`adminMenuPages`。
+- 標籤：五語 `apps/web/messages/<locale>/admin.json` 的 `navigation.<key>`。側欄、分頁、麵包屑與指令面板都只讀這裡（`apps/web/lib/admin-operations-copy.ts` 的舊對照表已移除），名稱要跟該頁的 h1 一致；新頁只加 messages，不要在 TS 裡加中文（`check:i18n` 會擋）。
 - 有 badge：在同檔 `_live_pending_counts` 算數、需要時加進 `pending_total`，並把 `pending_counts` 的快取鍵版本號加一（`admin:operations:pending:vN`），否則舊快取讓 badge 不出現。
 - 頁內分頁、區段與篩選一律放 URL：`apps/web/lib/admin-workspace-navigation.ts` 的 `useAdminWorkspaceNavigation(config)`（tabs、defaultTab、legacy 舊書籤對照）、`useAdminQueryValue`、`useAdminQueryState`、`adminNavigate`（一次寫多個鍵）。這個檔案不是側欄導覽的登記處。
 

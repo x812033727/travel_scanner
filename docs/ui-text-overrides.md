@@ -130,7 +130,7 @@ the provider-settings activity list and in the snapshot's own `audit` field.
 
 ## The editor
 
-`/{locale}/admin/ui-text`, in the sidebar as 前台文案. Three things are in the query
+`/{locale}/admin/ui-text`, the 前台文案 tab of 網站內容 in the sidebar. Three things are in the query
 string — `?ns=`, `?locale=` and `?ref=` — so a particular screen can be linked to and a
 reload lands back on it. An unknown value falls back silently rather than redirecting, so
 the selects always show what is actually in effect and a stale bookmark cannot bounce
