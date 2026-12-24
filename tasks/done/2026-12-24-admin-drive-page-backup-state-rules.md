@@ -37,6 +37,7 @@ scope:
   - apps/api/tests/test_drive_overview.py
   - apps/api/tests/test_migration_0154_drive_overview.py
   - apps/api/tests/test_admin_operations.py
+  - apps/api/tests/test_analytics_integration.py
   - tools/video/drive-admin
   - tools/video/automation/cli.mjs
   - tools/video/script-admin/sync.test.mjs
@@ -114,5 +115,9 @@ On the host after a deploy: the worker's next round prints `drive overview: …`
 - The fixture API (`tools/e2e-runtime-api.mjs`) does not serve everything the videos settings tab
   reads (`video-youtube/vps/settings`, `video-ads`, `video-automation/prompts` answer 404), so the
   link left on that tab is covered in vitest, not in Playwright.
+- CI on the pull request failed once in `api-tests (2/2)`: `test_drive_overview.py` was the first
+  test after `tests/test_analytics_integration.py` to use the shared engine on a new event loop,
+  and that file's last test left its connections in the pool ("attached to a different loop").
+  Its first two tests already dispose the engine; the third now does too.
 - Sheet and folder ids: Drive `AI/備份/AI劇/_START-HERE.md`; `AI/備份/_總表` is folder
   `1xsy4km1iWv-p1S_z8ASePgldY4rbg0iM`.
