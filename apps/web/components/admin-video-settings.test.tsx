@@ -81,9 +81,22 @@ const backupSettings = {
 };
 const backupStatus = { enabled: false, path: "AI/備份", uploaded: 0, counts: {}, all_backed_up: false, overdue_hours: 24, videos: [] };
 
+// What the Shorts section reads (admin-video-shorts-settings.tsx), the fields its own test stores.
+const shortsOffer = { text: "", text_sha256: "a".repeat(64), scope: {} };
+const shortsSettings = {
+  enabled: false, lines: ["lab", "cut", "drama"], weekly_quota: { lab: 5, cut: 2, drama: 0 },
+  daily_pattern: [{ days: 30, counts: [1] }], slot_times: ["19:30"], timezone: "Asia/Taipei",
+  stock_days: 5, lock_hours: 24, upload_ahead_days: 10, max_per_day: 2, seconds_min: 25, seconds_max: 55,
+  voice: { provider: "gemini", name: "Sulafat", style: null, model: null, rate: "+0%" }, locales: [], made_for_kids: false, auto_approve: true,
+  budget_ntd_30d: 3000, budget_soft_ntd: 2400, budget_total_ntd: 9000, subject_models: {}, max_per_month: 120,
+  campaign_start: null, autopublish: false, paused_at: null, updated_at: "2026-10-01T00:00:00Z",
+  consent: { state: "none", problem: null, granted_at: null, granted_by_user_id: null, expires_at: null, text_sha256: null, scope: null, offer: shortsOffer },
+};
+
 function stubFetch() {
   const puts: unknown[] = [];
   vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).endsWith("/api/travel/admin/video-shorts/settings")) return Promise.resolve(Response.json(shortsSettings));
     if (String(input).endsWith("/api/travel/admin/video-automation/prompts")) return Promise.resolve(Response.json({ prompts }));
     // The Drive backup card below the sections (admin-video-backup.tsx) reads its own routes.
     if (String(input).includes("/api/travel/admin/video-backup/")) return Promise.resolve(Response.json(String(input).includes("/status") ? backupStatus : backupSettings));
@@ -322,7 +335,8 @@ describe("AdminVideoSettings", () => {
     fireEvent.click(screen.getByRole("tab", { name: "共用" }));
     expect(await screen.findByRole("button", { name: "儲存共用設定" })).toHaveProperty("disabled", true);
     expect(screen.getByText(/Claude Code 與 Codex 的訂閱帳號分別按 A、B、C… 的順序輪流/)).toBeTruthy();
-    expect(screen.queryByRole("tab", { name: "漫劇" })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "漫劇" }));
+    expect(await screen.findByRole("button", { name: "儲存漫劇設定" })).toHaveProperty("disabled", true);
   });
 
   it("offers Codex subscription beside Claude Code for a video stage", async () => {
@@ -336,7 +350,7 @@ describe("AdminVideoSettings", () => {
     expect((puts[0] as { stage_models: Record<string, unknown> }).stage_models.writer).toEqual({ provider: "codex", model: "gpt-6-sol" });
   });
 
-  it("tells a content reviewer which role changes these settings, and sends the drama settings to their tab", async () => {
+  it("tells a content reviewer which role changes these settings, and holds the drama and Shorts settings as sections", async () => {
     stubFetch();
     window.history.replaceState(null, "", "/zh-TW/admin/videos?tab=settings");
     render(<AdminOperationsProvider bootstrap={bootstrap(["content.read", "content.manage"], ["content"])}><AdminVideoSettings /></AdminOperationsProvider>);
@@ -344,14 +358,15 @@ describe("AdminVideoSettings", () => {
     expect(screen.getByText("改用站主（Owner）帳號登入就能修改；或請站主到後台「會員與次數」頁，替這個帳號加上「營運」角色。")).toBeTruthy();
     expect(screen.getByRole("button", { name: "儲存教學設定" })).toHaveProperty("disabled", true);
     expect(screen.queryByRole("checkbox", { name: "開啟 AI 漫劇" })).toBeNull();
-    expect(screen.getByText("漫劇的設定已移到「漫劇」分頁，和作品、單集漫劇放在一起。")).toBeTruthy();
-    // The tab state re-reads the address only on this event; a plain pushState or link would change
-    // the address and leave the settings tab on screen.
-    const moved = vi.fn();
-    window.addEventListener("admin:location-change", moved);
-    fireEvent.click(screen.getByRole("button", { name: "前往「漫劇」分頁" }));
-    window.removeEventListener("admin:location-change", moved);
-    expect(moved).toHaveBeenCalledTimes(1);
-    expect(new URL(window.location.href).searchParams.get("tab")).toBe("drama");
+    // The drama's and the Shorts' settings are sections here since their tabs went (2026-12-24),
+    // so the host pipeline's switches stay within reach; the section is in the address.
+    fireEvent.click(screen.getByRole("tab", { name: "漫劇" }));
+    expect(await screen.findByRole("checkbox", { name: "開啟 AI 漫劇" })).toHaveProperty("disabled", true);
+    expect(new URL(window.location.href).searchParams.get("section")).toBe("drama");
+    fireEvent.click(screen.getByRole("tab", { name: "Shorts" }));
+    expect(await screen.findByRole("spinbutton", { name: "30 天上限（NT$）" })).toHaveProperty("value", "3000");
+    const params = new URL(window.location.href).searchParams;
+    expect(params.get("section")).toBe("shorts");
+    expect(params.get("tab")).toBe("settings");
   });
 });

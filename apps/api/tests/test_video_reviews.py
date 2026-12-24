@@ -2147,6 +2147,7 @@ async def test_the_catalog_takes_a_category_a_state_a_search_and_a_page(
         shelved = await client.get(
             url, params={"shelf": "curio", "series": "curio", "topic": "H-歷史懸案"}
         )
+        shorts = await client.get(url, params={"shelf": "shorts"})
         refused = [
             await client.get(url, params=params)
             for params in (
@@ -2184,7 +2185,8 @@ async def test_the_catalog_takes_a_category_a_state_a_search_and_a_page(
     }
     assert calls[0]["shelf_code"] is None and calls[0]["series"] is None
     assert [response.status_code for response in refused] == [422] * 8
-    assert len(calls) == 3, "a refused request never reaches the service"
+    assert shorts.status_code == 200 and calls[3]["shelf_code"] == "shorts"
+    assert len(calls) == 4, "a refused request never reaches the service"
     assert set_ok.status_code == 200 and set_ok.json()["category"] == "tutorial"
     assert filed.await_args.args[1] == "v"
     assert filed.await_args.args[3].category == "tutorial"

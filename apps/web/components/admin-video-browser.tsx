@@ -10,7 +10,6 @@ import {
 } from "@/components/admin-video-review-card";
 import { DriveLinks } from "@/components/admin-video-backup";
 import { DeleteVideo } from "@/components/admin-video-delete";
-import { STORY_SERIES_SLUG } from "@/components/admin-video-stories";
 import { syncRunning } from "@/components/admin-video-youtube";
 import { Button } from "@/components/community/ui";
 import { updateAdminQuery, useAdminQueryValue } from "@/lib/admin-workspace-navigation";
@@ -28,9 +27,12 @@ const STATE_KEYS: Record<BrowseState, string> = { working: "inProgress", publish
 // (apps/api/app/video_reviews/schemas.py VideoShow; the owner, 2026-11-18). A category there leaves
 // the two out, so "explainer" reads as the other explainers.
 export const VIDEO_SHOWS = ["curio", "sothatswhy"] as const;
+// The Shorts' shelf: the only one that lists them, and no other view mixes them in
+// (apps/api/app/video_reviews/schemas.py SHORTS_SHELF; the owner, 2026-12-24, when the Shorts tab went).
+export const SHORTS_SHELF = "shorts";
 // Module-level so useAdminQueryValue sees one validator across renders.
 const isCategoryFilter = (value: string) => value === "none" || (VIDEO_CATEGORIES as readonly string[]).includes(value);
-const isShelfFilter = (value: string) => isCategoryFilter(value) || (VIDEO_SHOWS as readonly string[]).includes(value);
+const isShelfFilter = (value: string) => value === SHORTS_SHELF || isCategoryFilter(value) || (VIDEO_SHOWS as readonly string[]).includes(value);
 // A series or a topic is a key the server stored (a drama's slug, a topic's name), or "none".
 const isShelfKey = (value: string) => value.length > 0 && value.length <= 40;
 const isBrowseState = (value: string) => (BROWSE_STATES as readonly string[]).includes(value);
@@ -62,7 +64,9 @@ function VideoRow({ project, onOpen, onDeleted }: { project: ProjectSummary; onO
     </td>
     <td data-label={t("table.category")} className="px-4 py-3">
       {/* An explainer show's episode is filed under its show, which the catalog's first row lists apart from the other explainers. */}
-      {project.series_key && (VIDEO_SHOWS as readonly string[]).includes(project.series_key)
+      {project.shorts_line
+        ? <AdminStatusPill status="queued">{t("shelves.shorts")}</AdminStatusPill>
+        : project.series_key && (VIDEO_SHOWS as readonly string[]).includes(project.series_key)
         ? <AdminStatusPill status="queued">{t(`shelves.${project.series_key as "curio" | "sothatswhy"}`)}</AdminStatusPill>
         : <CategoryPill category={project.category} />}
       {project.topic && <span className="mt-1 block text-xs text-[var(--muted)]">{project.topic}</span>}
@@ -93,7 +97,7 @@ function VideoRow({ project, onOpen, onDeleted }: { project: ProjectSummary; onO
 /**
  * The catalog of every long video under the two groups that wait for the owner (the category section
  * of docs/videos/HANDS-OFF.md): one line a video, narrowed by a show, a state and a search, a page at a time. The
- * show is one of the two explainer shows or a category without them; once one is picked, a row of its series
+ * show is one of the two explainer shows, a category without them, or the Shorts, which only their own shelf lists; once one is picked, a row of its series
  * (the dramas under the drama category) and a row of its topics (an explainer show's) narrow it further, and a picked series
  * or topic lists in episode order (apps/api/app/video_reviews/shelf.py). The
  * filters live in the URL, so a view can be bookmarked and the back button undoes a filter; the counts
@@ -108,11 +112,8 @@ export function VideoBrowser({ onOpen, revision = 0 }: { onOpen: (slug: string) 
   const [shelfValue] = useAdminQueryValue("shelf", "", isShelfFilter);
   const [legacyCategory] = useAdminQueryValue("category", "", isCategoryFilter);
   const shelf = shelfValue || legacyCategory;
-  // Not "series": the drama tab keeps its open series under that name.
   const [series] = useAdminQueryValue("shelf_series", "", isShelfKey);
   const [topic] = useAdminQueryValue("topic", "", isShelfKey);
-  // A bookmark from when the brand-story series opened here: they live under Drama now.
-  const [storySeries] = useAdminQueryValue("story_series", "", (value) => STORY_SERIES_SLUG.test(value));
   const [state] = useAdminQueryValue("state", "", isBrowseState);
   const [query] = useAdminQueryValue("q");
   const [pageValue] = useAdminQueryValue("page", "1", isPageNumber);
@@ -136,11 +137,6 @@ export function VideoBrowser({ onOpen, revision = 0 }: { onOpen: (slug: string) 
   const text = draft.seen === query ? draft.text : query;
 
   useEffect(() => {
-    if (storySeries) updateAdminQuery({ tab: "drama", series: storySeries, story_series: "", category: "", shelf: "", shelf_series: "", topic: "", page: "" });
-  }, [storySeries]);
-
-  useEffect(() => {
-    if (storySeries) return;
     let controller = new AbortController();
     const load = () => {
       controller.abort();
@@ -160,15 +156,17 @@ export function VideoBrowser({ onOpen, revision = 0 }: { onOpen: (slug: string) 
     const timer = window.setInterval(load, REFRESH_MS);
     return () => { window.clearInterval(timer); controller.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [suffix, reload, revision, storySeries]);
+  }, [suffix, reload, revision]);
 
-  if (storySeries) return null;
   // An answer from before shows has no shelf facet: its categories still count.
   const shelfFacets = data?.facets.shelf ?? data?.facets.category;
   const shelfCounts = countsOf(shelfFacets);
   const stateCounts = countsOf(data?.facets.state);
-  const shelfLabel = (code: string) => (VIDEO_SHOWS as readonly string[]).includes(code) || code === "explainer"
-    ? t(`shelves.${code as "curio" | "sothatswhy" | "explainer"}`)
+  // The Shorts are counted beside the long videos, never among them: "all" is every long video.
+  const longFacets = shelfFacets?.filter((facet) => facet.code !== SHORTS_SHELF);
+  const shortsListed = shelfValue === SHORTS_SHELF || Boolean(data?.facets.shelf?.some((facet) => facet.code === SHORTS_SHELF));
+  const shelfLabel = (code: string) => (VIDEO_SHOWS as readonly string[]).includes(code) || code === "explainer" || code === SHORTS_SHELF
+    ? t(`shelves.${code as "curio" | "sothatswhy" | "explainer" | "shorts"}`)
     : t(`categories.${code as VideoCategory}`);
   const seriesFacets = shelf ? data?.facets.series ?? [] : [];
   const topicFacets = shelf ? data?.facets.topic ?? [] : [];
@@ -182,11 +180,13 @@ export function VideoBrowser({ onOpen, revision = 0 }: { onOpen: (slug: string) 
     <FilterPills
       label={t("shelfFilter")}
       allLabel={t("shelfAll")}
-      allCount={sumOf(shelfFacets)}
+      allCount={sumOf(longFacets)}
       options={[
         ...(data?.facets.shelf || shelfValue ? VIDEO_SHOWS : []).map((code) => ({ code, label: shelfLabel(code), count: shelfCounts[code] })),
         ...VIDEO_CATEGORIES.map((code) => ({ code, label: shelfLabel(code), count: shelfCounts[code] })),
         { code: "none", label: t("uncategorized"), count: shelfCounts.none },
+        // An answer from before the Shorts' shelf offers none.
+        ...(shortsListed ? [{ code: SHORTS_SHELF, label: shelfLabel(SHORTS_SHELF), count: shelfCounts[SHORTS_SHELF] }] : []),
       ]}
       value={shelf}
       onChange={(code) => updateAdminQuery({ shelf: code, category: "", shelf_series: "", topic: "", page: "" })}

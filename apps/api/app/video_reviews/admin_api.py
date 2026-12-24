@@ -297,11 +297,12 @@ async def browse_videos(
     page: Annotated[int, Query(ge=1)] = 1,
     limit: Annotated[int, Query(ge=1, le=service.BROWSE_PAGE_LIMIT)] = service.BROWSE_PAGE_SIZE,
 ) -> ProjectPage:
-    """One page of the review tab's catalog (tutorials and dramas, not Shorts), with the
-    counts behind its filters (docs/videos/HANDS-OFF.md §影片分類). ``shelf`` is one of the two
-    explainer shows or a category without them, ``series`` and ``topic`` narrow it (``none`` for
-    the videos without one; migration 0147); ``category`` is the older filter, read as the shelf
-    of the same name when no shelf is given. ``state`` here is not a Short's."""
+    """One page of the review tab's catalog (tutorials and dramas; the Shorts only under their
+    own shelf), with the counts behind its filters (docs/videos/HANDS-OFF.md §影片分類).
+    ``shelf`` is one of the two explainer shows, a category without them, or ``shorts``;
+    ``series`` and ``topic`` narrow it (``none`` for the videos without one; migration 0147);
+    ``category`` is the older filter, read as the shelf of the same name when no shelf is
+    given. ``state`` here is not a Short's."""
     _ = user
     # Videos from before migration 0147 are filed under their show on the first look (shelf.py).
     await shelf_rules.heal(session)

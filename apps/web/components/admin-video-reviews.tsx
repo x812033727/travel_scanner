@@ -13,11 +13,9 @@ import {
 } from "@/components/admin-video-review-card";
 import { DeleteVideo } from "@/components/admin-video-delete";
 import { ShortManualUpload } from "@/components/admin-video-manual-upload";
-import { AdminVideoSeries, DocPanel, type Series } from "@/components/admin-video-series";
+import { DocPanel, type Series } from "@/components/admin-video-series";
 import { AdminVideoSettings } from "@/components/admin-video-settings";
 import { AdminVideoRenewal } from "@/components/admin-video-renewal";
-import { AdminVideoShorts } from "@/components/admin-video-shorts";
-import { AdminVideoPlans } from "@/components/admin-video-plans";
 import { AdminVideoPools } from "@/components/admin-video-pools";
 import { AdminVideoDramas } from "@/components/admin-video-dramas";
 import { canRecordShortUpload, handPushedShort, ShortLinkForm } from "@/components/admin-video-short-link";
@@ -30,13 +28,14 @@ import { syncRunning, useYoutubeConnection, YoutubeChannelCard, type YoutubeConn
 import { Button, Tabs } from "@/components/community/ui";
 import { useAdminQueryState, useAdminQueryValue } from "@/lib/admin-workspace-navigation";
 import { api } from "@/lib/api";
-import { videoPlansCopy } from "@/lib/video-plans-copy";
 import { videoPoolsCopy } from "@/lib/video-pools-copy";
 import { videoDramasCopy } from "@/lib/video-dramas-copy";
 
 // The review card, the gate bodies and the shared types live in admin-video-review-card.tsx;
-// these two are re-exported so older imports keep working. The drama tab (series and one-off
-// episodes) is admin-video-series.tsx; this file holds the tutorial list, the video page and the tabs.
+// these two are re-exported so older imports keep working. This file holds the list of videos,
+// the video page and the tabs. The drama, Shorts and plans tabs went on 2026-12-24 (the owner:
+// videos are made in conversations and imported, not planned on this page); a drama's and a
+// Short's own page is still the video page here, reached from the catalog.
 export { REFRESH_MS, fileUrl };
 
 /**
@@ -587,8 +586,10 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /**
- * The tutorials (slides videos): dramas and Shorts live on their own tabs, and the list is asked
- * for without the Shorts, which would otherwise crowd the tutorials out of it. Every tutorial in the
+ * The videos. The two groups are of the slides videos, which is what a video imported from a
+ * conversation is: the host pipeline's dramas and the Shorts are left out of them, so the old
+ * episodes do not crowd out what the owner is working on, and are found in the catalog (a
+ * Short under the Shorts' shelf). Every long video in the
  * catalog comes first, one line each, with the category and state filters, a search and pages
  * (VideoBrowser); under it what is ready to upload (docs/videos/HANDS-OFF.md, docs/videos/LANGUAGES.md),
  * each video folded to one line until it is opened, then what waits for the owner (a decision, a
@@ -623,11 +624,11 @@ function ProjectList({ onOpen }: { onOpen: (slug: string) => void }) {
   </div>;
 }
 
-const TABS = ["reviews", "drama", "shorts", "settings", "plans", "pools", "scripts"] as const;
+// A bookmark of a tab that went (drama, shorts, plans) opens the videos.
+const TABS = ["reviews", "scripts", "pools", "settings"] as const;
 
 export function AdminVideoReviews() {
   const t = useTranslations("admin.videoReviews");
-  const plans = videoPlansCopy(useLocale());
   const pools = videoPoolsCopy(useLocale());
   const scripts = videoDramasCopy(useLocale());
   const [slug, setSlug] = useAdminQueryValue("video", "", (value) => SLUG.test(value));
@@ -635,11 +636,8 @@ export function AdminVideoReviews() {
   if (slug) return <ProjectDetail slug={slug} onBack={() => setSlug("")} onOpen={setSlug} />;
   return <div className="mt-6">
     <Tabs value={tab} onChange={(value) => setTab(value as (typeof TABS)[number])} label={t("tabsLabel")}
-      items={[{ value: "reviews", label: t("tabReviews") }, { value: "drama", label: t("tabDrama") }, { value: "shorts", label: t("tabShorts") }, { value: "settings", label: t("tabSettings") }, { value: "plans", label: plans.tab }, { value: "pools", label: pools.tab }, { value: "scripts", label: scripts.tab }]}>
+      items={[{ value: "reviews", label: t("tabReviews") }, { value: "scripts", label: scripts.tab }, { value: "pools", label: pools.tab }, { value: "settings", label: t("tabSettings") }]}>
       {tab === "reviews" && <ProjectList onOpen={setSlug} />}
-      {tab === "drama" && <AdminVideoSeries onOpenVideo={setSlug} />}
-      {tab === "shorts" && <AdminVideoShorts onOpenVideo={setSlug} />}
-      {tab === "plans" && <AdminVideoPlans />}
       {tab === "pools" && <AdminVideoPools />}
       {tab === "scripts" && <AdminVideoDramas />}
       {tab === "settings" && <><div className="mt-6 grid gap-6"><YoutubeChannelCard /><AdminVideoAdsCard /></div><AdminVideoSettings /></>}

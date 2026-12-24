@@ -266,19 +266,15 @@ describe("AdminVideoStorySeries and StorySeriesPage", () => {
     expect(calls.some((call) => call.url.endsWith("/admin/video-automation/series?kind=story"))).toBe(false);
   });
 
-  it("sends an old Videos story bookmark to Drama with the same series", async () => {
-    stubFetch();
+  it("reads an old Videos story bookmark as the story shelf, now that the drama tab is gone", async () => {
+    const { calls } = stubFetch();
     window.history.replaceState(null, "", "/?tab=reviews&category=story&story_series=brand-stories");
     render(<AdminOperationsProvider bootstrap={bootstrap(READER)}>
       <VideoBrowser onOpen={() => undefined} />
     </AdminOperationsProvider>);
-    await waitFor(() => {
-      const params = new URL(window.location.href).searchParams;
-      expect(params.get("tab")).toBe("drama");
-      expect(params.get("series")).toBe("brand-stories");
-      expect(params.has("story_series")).toBe(false);
-      expect(params.has("category")).toBe(false);
-    });
+    await waitFor(() => expect(calls.some((call) => call.url.includes("/admin/videos/browse?") && call.url.includes("shelf=story"))).toBe(true));
+    expect(new URL(window.location.href).searchParams.get("tab")).toBe("reviews");
+    expect(calls.some((call) => call.url.includes("/admin/video-automation/series"))).toBe(false);
   });
 
   it("shows a story series under Drama with no daily count, and the production hold", async () => {
