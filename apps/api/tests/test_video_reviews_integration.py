@@ -965,9 +965,22 @@ async def test_the_catalog_files_tutorials_by_category_state_and_search(tmp_path
         mine = lambda page: [item.slug.removeprefix(f"{tag}-") for item in page.items]  # noqa: E731
         everything = await service.browse_projects(session, q=tag, limit=100)
         assert set(mine(everything)) == {"news", "terms", "unfiled", "done", "gone", "drama"}, (
-            "the Short has its own tab; a drama is in the catalog like a tutorial"
+            "the Short has its own shelf; a drama is in the catalog like a tutorial"
         )
         assert everything.total == 6 and everything.pages == 1
+        shelves = {facet.code: facet.count for facet in everything.facets.shelf}
+        assert shelves["shorts"] == 1 and shelves["other"] == 0, (
+            "a Short counts under its shelf alone, whatever its category"
+        )
+        shorts = await service.browse_projects(session, q=tag, shelf_code="shorts")
+        assert mine(shorts) == ["short"] and shorts.total == 1
+        assert {f.code: f.count for f in shorts.facets.shelf} == shelves, (
+            "the first row counts the same with the Shorts open"
+        )
+        assert {f.code: f.count for f in shorts.facets.state} == {
+            "working": 1, "published": 0, "dropped": 0
+        }, "the state counts are the Shorts' own"
+        assert mine(await service.browse_projects(session, q=tag, category="other")) == []
         counts = {facet.code: facet.count for facet in everything.facets.category}
         assert counts == {
             "ai-terms": 1, "ai-news": 1, "tutorial": 2, "comparison": 1, "explainer": 0,

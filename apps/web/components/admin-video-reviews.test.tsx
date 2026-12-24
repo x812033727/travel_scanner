@@ -4,6 +4,7 @@ import { AdminOperationsProvider } from "./admin-operations-provider";
 import { BROWSE_STATES } from "./admin-video-browser";
 import { finalApproved, publishState, type Review, UploadPackage, VIDEO_CATEGORIES, youtubeVideoId } from "./admin-video-review-card";
 import { AdminVideoReviews, REFRESH_MS } from "./admin-video-reviews";
+import { AdminVideoSeries } from "./admin-video-series";
 import type { AdminBootstrap } from "@/lib/admin-operations";
 
 vi.mock("@/components/header-session", () => ({ useHeaderSession: () => ({ user: null, sessionIdentity: null, status: undefined }) }));
@@ -327,8 +328,8 @@ describe("AdminVideoReviews", () => {
       if (url.includes("/admin/video-automation/series")) return Promise.resolve(Response.json({ series: [] }));
       return Promise.resolve(Response.json([]));
     }));
-    window.history.replaceState(null, "", "/?tab=drama");
-    render(<AdminOperationsProvider bootstrap={bootstrap(["content.read", "content.manage"])}><AdminVideoReviews /></AdminOperationsProvider>);
+    // The drama tab left /admin/videos on 2026-12-24; its workspace is rendered on its own until it is removed.
+    render(<AdminOperationsProvider bootstrap={bootstrap(["content.read", "content.manage"])}><AdminVideoSeries onOpenVideo={() => undefined} /></AdminOperationsProvider>);
     // Requests from before one-offs were series (no series_slug) still show as a queue.
     const queue = await screen.findByRole("region", { name: "發起的漫劇" });
     expect(queue.textContent).toContain("排隊中");
@@ -378,8 +379,7 @@ describe("AdminVideoReviews", () => {
       if (url.includes("/admin/video-automation/series")) return Promise.resolve(Response.json({ series: [] }));
       return Promise.resolve(Response.json([]));
     }));
-    window.history.replaceState(null, "", "/?tab=drama");
-    render(<AdminOperationsProvider bootstrap={bootstrap(["content.read"])}><AdminVideoReviews /></AdminOperationsProvider>);
+    render(<AdminOperationsProvider bootstrap={bootstrap(["content.read"])}><AdminVideoSeries onOpenVideo={() => undefined} /></AdminOperationsProvider>);
     const queue = await screen.findByRole("region", { name: "發起的漫劇" });
     expect(within(queue).getAllByRole("listitem")).toHaveLength(3);
     for (const premise of ["精衛填海", "夸父逐日", "大禹治水"]) expect(queue.textContent).toContain(premise);
@@ -934,7 +934,7 @@ describe("AdminVideoReviews", () => {
     }
   });
 
-  it("keeps dramas out of the needs-you group but lists them in the catalog, and shows a one-off drama as a one-episode series on the drama tab", async () => {
+  it("keeps dramas out of the needs-you group but lists them in the catalog, and the drama workspace shows a one-off drama as a one-episode series", async () => {
     const oneOff = {
       id: "7c2e3d4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f", slug: "one-off-1a2b3c4d", kind: "one-off", title: "精衛填海", premise: "炎帝最小的女兒在東海溺水。", aspects: [], tone: "no-romance", style_preset: "ink-wash",
       target_minutes: 2, planned_episodes: 1, episodes_per_chapter: 1, chapters: 1, open_ended: false, status: "setting", note: null, requested_chapter: null, force_next: false,
@@ -951,15 +951,22 @@ describe("AdminVideoReviews", () => {
     }, [episode, tutorial]));
     const { unmount } = render(<AdminOperationsProvider bootstrap={bootstrap(["content.read"])}><AdminVideoReviews /></AdminOperationsProvider>);
     await screen.findByRole("button", { name: /教學片/ });
-    // The drama waits for the owner on the drama tab, not in the tutorials' needs-you group; the catalog records it.
+    // The host pipeline's drama stays out of the needs-you group; the catalog records it with what waits.
     expect(screen.queryByRole("region", { name: "需要你" })).toBeNull();
     const rows = tableRows(screen.getByRole("table", { name: "全部影片" }));
     expect(rows).toHaveLength(2);
     expect(rows.find((row) => row.includes("AI 模型怎麼挑"))).toContain("漫劇");
     expect(rows.find((row) => row.includes("AI 模型怎麼挑"))).toContain("作品 one-off-1a2b3c4d 第 1 集");
+    // A bookmark of the tab that went opens the videos: no drama workspace is on the page.
     unmount();
     window.history.replaceState(null, "", "/?tab=drama");
-    render(<AdminOperationsProvider bootstrap={bootstrap(["content.read"])}><AdminVideoReviews /></AdminOperationsProvider>);
+    const retired = render(<AdminOperationsProvider bootstrap={bootstrap(["content.read"])}><AdminVideoReviews /></AdminOperationsProvider>);
+    await screen.findByRole("table", { name: "全部影片" });
+    expect(screen.queryByRole("region", { name: "單集漫劇" })).toBeNull();
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["影片", "腳本", "題目池", "設定"]);
+    retired.unmount();
+    window.history.replaceState(null, "", "/");
+    render(<AdminOperationsProvider bootstrap={bootstrap(["content.read"])}><AdminVideoSeries onOpenVideo={() => undefined} /></AdminOperationsProvider>);
     const item = await screen.findByRole("button", { name: /精衛填海/ });
     expect(screen.getByRole("region", { name: "單集漫劇" }).contains(item)).toBe(true);
     expect(item.textContent).toContain("單集");
@@ -1715,6 +1722,50 @@ describe("AdminVideoReviews", () => {
     expect(window.location.search).toBe("?shelf=drama&shelf_series=zhong-tian-qu-qi");
     await waitFor(() => expect(urls.at(-1)).toContain("series=zhong-tian-qu-qi"));
     await waitFor(() => expect(tableRows(screen.getByRole("table", { name: "全部影片" }))).toEqual([expect.stringContaining("zhong-tian-qu-qi 1")]));
+  });
+
+  it("lists the Shorts under their own shelf, counted beside the long videos and never among them", async () => {
+    const long = { ...summary, slug: "a-tutorial", title: "教學片", category: "tutorial" };
+    const short = { ...summary, slug: "a-short", title: "直式短片", format: "shorts", shorts_line: "lab", category: "other", pending: 0 };
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/admin/videos/browse")) {
+        urls.push(url);
+        const base = pageOf(new URL(url, "http://test").searchParams.get("shelf") === "shorts" ? [short] : [long]);
+        // The server counts the long shelves and the Shorts apart, whichever is open.
+        return Promise.resolve(Response.json({ ...base, facets: { ...base.facets, shelf: [{ code: "tutorial", count: 1 }, { code: "shorts", count: 1 }], series: [], topic: [] } }));
+      }
+      return Promise.resolve(Response.json(url.endsWith("/admin/videos?shorts=exclude") ? [] : { ...short, reviews: [] }));
+    }));
+    render(<AdminOperationsProvider bootstrap={bootstrap(["content.read"])}><AdminVideoReviews /></AdminOperationsProvider>);
+    await waitFor(() => expect(tableRows(screen.getByRole("table", { name: "全部影片" }))).toEqual([expect.stringContaining("教學片")]));
+    const shows = screen.getByRole("group", { name: "節目" });
+    expect(within(shows).getByRole("button", { name: /^全部節目/ }).textContent).toBe("全部節目1");
+    const pill = within(shows).getByRole("button", { name: /^Shorts/ });
+    expect(pill.textContent).toBe("Shorts1");
+    expect(within(shows).getAllByRole("button").at(-1)).toBe(pill);
+
+    fireEvent.click(pill);
+    expect(window.location.search).toBe("?shelf=shorts");
+    await waitFor(() => expect(urls.at(-1)).toContain("shelf=shorts"));
+    await waitFor(() => expect(tableRows(screen.getByRole("table", { name: "全部影片" }))).toEqual([expect.stringContaining("直式短片")]));
+    // Filed under its shelf, whatever category the worker reported.
+    const row = tableRows(screen.getByRole("table", { name: "全部影片" }))[0];
+    expect(row).toContain("Shorts");
+    expect(row).not.toContain("其他");
+    expect(within(screen.getByRole("group", { name: "節目" })).getByRole("button", { name: /^全部節目/ }).textContent).toBe("全部節目1");
+    // A Short opens on the video page like every other video.
+    fireEvent.click(screen.getByRole("button", { name: "直式短片" }));
+    expect(await screen.findByRole("heading", { name: "直式短片" })).toBeTruthy();
+    expect(new URL(window.location.href).searchParams.get("video")).toBe("a-short");
+  });
+
+  it("offers no Shorts shelf when the server is from before it", async () => {
+    vi.stubGlobal("fetch", withBrowse((input: RequestInfo | URL) => Promise.resolve(Response.json(String(input).endsWith("/admin/videos?shorts=exclude") ? [] : { ...summary, reviews: [] })), [summary]));
+    render(<AdminOperationsProvider bootstrap={bootstrap(["content.read"])}><AdminVideoReviews /></AdminOperationsProvider>);
+    await screen.findByRole("table", { name: "全部影片" });
+    expect(within(screen.getByRole("group", { name: "節目" })).queryByRole("button", { name: /^Shorts/ })).toBeNull();
   });
 
   it("pages through the catalog and falls back to the last page when the URL is past it", async () => {

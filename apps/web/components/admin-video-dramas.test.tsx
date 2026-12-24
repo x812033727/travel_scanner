@@ -1,8 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { DramaDocument, DramaEpisodeDetail, DramaIndex } from "./admin-video-dramas";
+import { AdminVideoDramas, type DramaDocument, type DramaEpisodeDetail, type DramaIndex } from "./admin-video-dramas";
 import { AdminOperationsProvider } from "./admin-operations-provider";
-import { AdminVideoReviews } from "./admin-video-reviews";
 import { api } from "@/lib/api";
 import { videoDramasCopy } from "@/lib/video-dramas-copy";
 
@@ -25,7 +24,7 @@ const document: DramaDocument = { series: "tai-nainai", id: "series-plans-top40-
 const provider = { admin_roles: [], admin_capabilities: ["content.read"], navigation: [], pending_counts: {}, system_status: {}, environment: "test", can_deploy: false, can_manage_database: false };
 const renderAt = (url: string) => {
   window.history.replaceState(null, "", url);
-  return render(<AdminOperationsProvider bootstrap={provider}><AdminVideoReviews /></AdminOperationsProvider>);
+  return render(<AdminOperationsProvider bootstrap={provider}><AdminVideoDramas /></AdminOperationsProvider>);
 };
 afterEach(() => {
   vi.mocked(api).mockReset();
@@ -46,7 +45,6 @@ describe("AI drama scripts in video admin", () => {
     respond();
     renderAt("/zh-TW/admin/videos?tab=scripts");
     expect(await screen.findByRole("heading", { name: "燈下閉眼｜恁祖媽今年18 第1集" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: copy.tab }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByText("共 2 集：劇本 2、簡介 2、分鏡 0、審稿 0")).toBeTruthy();
     fireEvent.click(screen.getAllByText(copy.open)[0]);
     expect(await screen.findByText("第一場：祠堂，夜")).toBeTruthy();

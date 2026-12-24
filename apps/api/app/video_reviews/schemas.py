@@ -145,7 +145,10 @@ CategoryFilter = VideoCategory | Literal["none"]
 # is the other explainers (app/video_reviews/shelf.py).
 VideoShow = Literal["curio", "sothatswhy"]
 VIDEO_SHOW_CODES: tuple[VideoShow, ...] = get_args(VideoShow)
-ShelfFilter = VideoShow | CategoryFilter
+# The Shorts are a shelf of their own, listed apart from every long video (owner, 2026-12-24:
+# the Shorts tab went, so the catalog is where a Short is found).
+SHORTS_SHELF: Literal["shorts"] = "shorts"
+ShelfFilter = VideoShow | CategoryFilter | Literal["shorts"]
 # Where a tutorial stands, for the review page's second filter: still being made, on
 # YouTube, or dropped by the owner. Not the Shorts tab's ShortsState.
 BrowseState = Literal["working", "published", "dropped"]
@@ -452,8 +455,9 @@ class ProjectFacets(BaseModel):
     category (and ``none``) and every state is present, with 0 when nothing matches.
 
     ``shelf`` is the first row: the two shows, then every category and ``none``, each without
-    the two shows. ``series`` and ``topic`` are listed only for a picked shelf and only the
-    values that list something, a series' name in its label; ``none`` is the rest."""
+    the two shows, then ``shorts``, the only value that counts the Shorts. ``series`` and
+    ``topic`` are listed only for a picked shelf and only the values that list something, a
+    series' name in its label; ``none`` is the rest."""
 
     category: list[FacetCount]
     state: list[FacetCount]

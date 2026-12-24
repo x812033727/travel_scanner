@@ -14,6 +14,8 @@ import { parseArgs } from "node:util";
 
 import { resolveWorkBase, ROOT, stopRequested, UsageError } from "../core/paths.mjs";
 import { syncRound } from "../pool-admin/sync.mjs";
+import { driveOverviewRound } from "../drive-admin/sync.mjs";
+import { scriptSyncRound } from "../script-admin/sync.mjs";
 import { backupRound, CONFIG_ENV } from "./backup.mjs";
 import { branchMirrorRound, mirrorOn } from "./branch-mirror.mjs";
 import { restoreVideo } from "./restore.mjs";
@@ -70,6 +72,8 @@ export async function backupAfterRound(ctx, { mirror = true } = {}) {
     const { lines, gate } = await backupRound(ctx, { client: ctx.backupClient, rclone: ctx.backupRclone });
     for (const line of lines) ctx.stdout.write(`${line}\n`);
     await poolSyncAfterBackup(ctx);
+    await scriptSyncAfterBackup(ctx, { quiet: !mirror });
+    await driveOverviewAfterBackup(ctx, { quiet: !mirror });
     if (mirror) await branchMirrorAfterBackup(ctx);
     return gate;
   } catch (error) {
@@ -93,6 +97,45 @@ export async function poolSyncAfterBackup(ctx) {
     for (const line of lines) ctx.stdout.write(`${line}\n`);
   } catch (error) {
     ctx.stdout.write(`pool sync: stopped by an error (${error.message})\n`);
+  }
+}
+
+/**
+ * The admin's scripts tab read from Google Drive after the pools (script-admin/sync.mjs; owner,
+ * 2026-12-24): every episode folder a conversation delivered with `vdrive push-episode`, listed at
+ * most once an hour unless the owner asked. Under the same conditions as the pool sync, and like
+ * it only reading Drive and never stopping the worker. `quiet` is the round that ends in an error:
+ * the sync still runs and still reports to the site, which shows its result on /admin/videos, but
+ * prints nothing, because a line between an owner-policy reason and the exit is what the deploy
+ * check (host-verify.sh) reads as an error.
+ */
+export async function scriptSyncAfterBackup(ctx, { quiet = false } = {}) {
+  const round = ctx.scriptSync ?? (ctx.env?.[CONFIG_ENV] ? scriptSyncRound : null);
+  if (!round) return;
+  try {
+    if (stopRequested(resolveWorkBase({ env: ctx.env, root: ctx.root, home: ctx.home }))) return;
+    const { lines } = await round(ctx);
+    if (!quiet) for (const line of lines) ctx.stdout.write(`${line}\n`);
+  } catch (error) {
+    if (!quiet) ctx.stdout.write(`script sync: stopped by an error (${error.message})\n`);
+  }
+}
+
+/**
+ * /admin/drive read from Google Drive after the scripts (drive-admin/sync.mjs; owner, 2026-12-24):
+ * the rule files and their change log, the index sheets and the nightly database dumps, at most
+ * once an hour unless the owner asked. Under the same conditions as the script sync, `quiet`
+ * included, and like it only reading Drive and never stopping the worker.
+ */
+export async function driveOverviewAfterBackup(ctx, { quiet = false } = {}) {
+  const round = ctx.driveOverview ?? (ctx.env?.[CONFIG_ENV] ? driveOverviewRound : null);
+  if (!round) return;
+  try {
+    if (stopRequested(resolveWorkBase({ env: ctx.env, root: ctx.root, home: ctx.home }))) return;
+    const { lines } = await round(ctx);
+    if (!quiet) for (const line of lines) ctx.stdout.write(`${line}\n`);
+  } catch (error) {
+    if (!quiet) ctx.stdout.write(`drive overview: stopped by an error (${error.message})\n`);
   }
 }
 

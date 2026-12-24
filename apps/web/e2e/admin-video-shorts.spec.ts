@@ -1,9 +1,12 @@
-import { expect, test as base, type Locator, type Page, type Request } from "@playwright/test";
+import { expect, test as base, type Page, type Request } from "@playwright/test";
 import messages from "../messages/zh-TW/admin.json" with { type: "json" };
+import scripts from "../lib/video-scripts-messages/zh-TW.json" with { type: "json" };
+import pools from "../lib/video-pools-messages/zh-TW.json" with { type: "json" };
 import { pretendSignedIn } from "./session";
 
-// Read through the real same-origin BFF to tools/e2e-runtime-api.mjs. Nothing in
-// this spec supplies API/media responses, uploads, or changes a Shorts setting.
+// Read through the real same-origin BFF to tools/e2e-runtime-api.mjs. Nothing in this spec
+// supplies API or media responses, uploads, or changes a setting. The Shorts tab went on
+// 2026-12-24: a Short is found under the catalog's Shorts shelf and opens on the video page.
 const t = messages.videoShorts;
 const reviews = messages.videoReviews;
 const states = ["making", "needs_you", "library", "slotted", "scheduled", "published", "missed", "dropped"] as const;
@@ -49,53 +52,50 @@ const test = base.extend<{ runtimeGuard: void }>({
 });
 test.use({ timezoneId: "Asia/Taipei", serviceWorkers: "block", trace: "retain-on-failure" });
 
-async function selectedTab(page: Page, label: string, name: string, value: string) {
+const TAB_LABELS = [reviews.tabReviews, scripts.tab, pools.tab, reviews.tabSettings];
+
+/** The page's tabs as the viewport shows them: a tab list, or a select on a phone. */
+async function tabLabels(page: Page) {
   if (page.viewportSize()!.width < 768) {
-    await expect(page.getByRole("combobox", { name: label, exact: true })).toHaveValue(value);
-  } else {
-    await expect(page.getByRole("tablist", { name: label, exact: true }).getByRole("tab", { name, exact: true })).toHaveAttribute("aria-selected", "true");
+    return page.getByRole("combobox", { name: reviews.tabsLabel, exact: true }).locator("option").allTextContents();
   }
+  return page.getByRole("tablist", { name: reviews.tabsLabel, exact: true }).getByRole("tab").allTextContents();
 }
 
-async function openShorts(page: Page) {
-  const uploads = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/travel/admin/video-shorts/uploads" && response.ok());
-  await page.goto("/zh-TW/admin/videos?tab=shorts&from=2026-10-05");
-  // SSR initially renders Reviews. Wait for the hydrated URL selection and data.
-  await selectedTab(page, reviews.tabsLabel, reviews.tabShorts, "shorts");
-  await expect(page.getByRole("region", { name: t.top.title, exact: true }).getByText(t.top.channelNotAudited, { exact: true })).toBeVisible();
-  await uploads;
-  await expect(page.getByRole("region", { name: t.uploads.title, exact: true })).toBeVisible();
-}
-
-async function openView(page: Page, view: keyof typeof t.views) {
+async function onVideosTab(page: Page) {
   if (page.viewportSize()!.width < 768) {
-    await page.getByRole("combobox", { name: t.viewsLabel, exact: true }).selectOption(view);
+    await expect(page.getByRole("combobox", { name: reviews.tabsLabel, exact: true })).toHaveValue("reviews");
   } else {
-    await page.getByRole("tablist", { name: t.viewsLabel, exact: true }).getByRole("tab", { name: t.views[view], exact: true }).click();
+    await expect(page.getByRole("tablist", { name: reviews.tabsLabel, exact: true }).getByRole("tab", { name: reviews.tabReviews, exact: true })).toHaveAttribute("aria-selected", "true");
   }
-  await selectedTab(page, t.viewsLabel, t.views[view], view);
+  await expect(page.getByRole("region", { name: reviews.browserTitle, exact: true })).toBeVisible();
 }
 
-async function portrait(locator: Locator) {
-  await expect(locator).toBeVisible();
-  const size = await locator.boundingBox();
-  expect(size).not.toBeNull();
-  expect(size!.width / size!.height).toBeCloseTo(9 / 16, 2);
-  return size!;
+async function openShortsShelf(page: Page) {
+  const shelf = page.getByRole("group", { name: reviews.shelfFilter, exact: true });
+  const pill = shelf.getByRole("button", { name: new RegExp(`^${reviews.shelves.shorts}\\s*${states.length}$`) });
+  await expect(pill).toBeEnabled();
+  const listed = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === "/api/travel/admin/videos/browse" && url.searchParams.get("shelf") === "shorts" && response.ok();
+  });
+  await pill.click();
+  await listed;
+  await expect(pill).toHaveAttribute("aria-pressed", "true");
+  return page.getByRole("table", { name: reviews.browserTitle, exact: true });
 }
 
-async function openProject(page: Page, card: Locator, state: typeof states[number]) {
+async function openProject(page: Page, state: typeof states[number]) {
   const slug = `synthetic-shorts-${state.replaceAll("_", "-")}`;
   const requests = new Set<Request>();
   const started = (request: Request) => {
-    // Library cards read this same endpoint. Only a request made after the URL
-    // selected this detail can prove that the detail's own data has arrived.
+    // Only a request made after the URL selected this video can prove the page's own data arrived.
     if (new URL(request.url()).pathname === `/api/travel/admin/videos/${slug}` && new URL(page.url()).searchParams.get("video") === slug) requests.add(request);
   };
   page.on("request", started);
   try {
     const loaded = page.waitForResponse((response) => requests.has(response.request()));
-    await card.click();
+    await page.getByRole("button", { name: title(state), exact: true }).click();
     const response = await loaded;
     expect(response.ok()).toBe(true);
     expect(await response.finished()).toBeNull();
@@ -105,62 +105,54 @@ async function openProject(page: Page, card: Locator, state: typeof states[numbe
   }
 }
 
-test("calendar distinguishes skipped and empty slots and filters each fortnight", async ({ page }) => {
-  await openShorts(page);
-  await selectedTab(page, t.viewsLabel, t.views.calendar, "calendar");
-  const calendar = page.getByRole("region", { name: t.views.calendar, exact: true });
-  const assigned = calendar.getByRole("listitem", { name: "2026-10-05 19:30", exact: true });
-  await expect(assigned.getByText(title("slotted"), { exact: true })).toBeVisible();
-  const skipped = calendar.getByRole("listitem", { name: "2026-10-06 12:30", exact: true });
-  await expect(skipped.getByText(t.slotStatuses.skipped, { exact: true })).toBeVisible();
-  await expect(skipped.getByText(t.calendar.emptySlot, { exact: true })).toHaveCount(0);
-  const empty = calendar.getByRole("listitem", { name: "2026-10-06 19:30", exact: true });
-  await expect(empty.getByText(t.slotStatuses.open, { exact: true })).toBeVisible();
-  await expect(empty.getByText(t.calendar.emptySlot, { exact: true })).toBeVisible();
-  // The overview has its own rendering of tomorrow's skipped/open slots.
-  const tomorrow = page.getByRole("region", { name: t.top.title, exact: true }).locator("dt").filter({ hasText: t.top.tomorrow }).locator("..");
-  await expect(tomorrow.getByText(t.slotStatuses.skipped, { exact: true })).toBeVisible();
-  await expect(tomorrow.getByText(t.top.emptySlot, { exact: true })).toHaveCount(1);
-  await expect(calendar.getByRole("listitem", { name: "2026-10-20 19:30", exact: true })).toHaveCount(0);
-
-  const laterResponse = page.waitForResponse((response) => {
-    const url = new URL(response.url());
-    return url.pathname === "/api/travel/admin/video-shorts/slots" && url.searchParams.get("from") === "2026-10-19" && url.searchParams.get("to") === "2026-11-01";
+for (const retired of ["drama", "shorts", "plans"]) {
+  test(`a bookmark of the retired ${retired} tab opens the videos, and four tabs remain`, async ({ page }) => {
+    await page.goto(`/zh-TW/admin/videos?tab=${retired}`);
+    await onVideosTab(page);
+    expect(await tabLabels(page)).toEqual(TAB_LABELS);
   });
-  await calendar.getByRole("button", { name: t.calendar.later, exact: true }).click();
-  const response = await laterResponse;
-  expect(response.ok()).toBe(true);
-  expect((await response.json()).slots.map((slot: { local_date: string }) => slot.local_date)).toEqual(["2026-10-20"]);
-  const later = calendar.getByRole("listitem", { name: "2026-10-20 19:30", exact: true });
-  await expect(later.getByText("Synthetic later slot", { exact: true })).toBeVisible();
-  await expect(later.getByText(t.slotStatuses.open, { exact: true })).toBeVisible();
-  await expect(later.getByText(t.calendar.emptySlot, { exact: true })).toBeVisible();
-  await expect(assigned).toHaveCount(0);
-  await expect(skipped).toHaveCount(0);
-  await expect(empty).toHaveCount(0);
+}
+
+test("the scripts tab lists what the worker read from Google Drive, and opens a script", async ({ page }) => {
+  await page.goto("/zh-TW/admin/videos?tab=scripts");
+  const card = page.getByTestId("script-episode");
+  await expect(card).toHaveCount(1);
+  await expect(card.getByRole("heading", { name: "synthetic-script-a01", exact: true })).toBeVisible();
+  await expect(page.getByTestId("script-drive-sync")).toContainText("Google Drive");
+  await expect(card.getByText(scripts.site.missing, { exact: true })).toBeVisible();
+  await expect(card.getByRole("link", { name: scripts.folder, exact: true })).toHaveAttribute("href", "https://drive.google.com/drive/folders/synthetic-folder-id");
+  await card.getByText(scripts.read, { exact: true }).click();
+  await expect(card.getByRole("tabpanel")).toContainText("A line of the finished script.");
+  // The series is in the address, so the view survives a reload.
+  await page.getByRole("group", { name: scripts.seriesLabel, exact: true }).getByRole("button", { name: /^Synthetic Series/ }).click();
+  await expect(page).toHaveURL(/drive_series=Synthetic(\+|%20)Series/);
+  await page.reload();
+  await expect(page.getByTestId("script-episode")).toHaveCount(1);
 });
 
-test("library renders eight states, loaded portrait covers and a real portrait player", async ({ page }) => {
-  await openShorts(page);
-  await openView(page, "library");
-  const library = page.locator(`div[aria-label="${t.views.library}"]`);
-  await expect(library.getByRole("button")).toHaveCount(8);
+test("the catalog lists the Shorts under their own shelf and nowhere else", async ({ page }) => {
+  await page.goto("/zh-TW/admin/videos");
+  await onVideosTab(page);
+  // Unfiltered, the catalog is the long videos: the fixture has none, and no Short is mixed in.
+  await expect(page.getByText(title("library"), { exact: true })).toHaveCount(0);
+  const table = await openShortsShelf(page);
+  await expect(table.locator("tbody tr")).toHaveCount(states.length);
   for (const state of states) {
-    const group = library.getByRole("region", { name: t.library.groups[state], exact: true });
-    const card = group.getByRole("button", { name: t.library.open.replace("{title}", title(state)), exact: true });
-    await card.scrollIntoViewIfNeeded();
-    await expect(card.getByText(title(state), { exact: true })).toBeVisible();
-    await expect(card.getByText(t.states[state], { exact: true })).toHaveCount(1);
-    const cover = card.getByRole("img", { name: t.library.cover.replace("{title}", title(state)), exact: true });
-    await expect.poll(() => cover.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)).toBe(true);
-    const ratio = await cover.evaluate((node: HTMLImageElement) => node.naturalWidth / node.naturalHeight);
-    expect(ratio).toBeCloseTo(9 / 16, 2);
-    await portrait(card.getByTestId("shorts-card-cover"));
+    const row = table.getByRole("row").filter({ hasText: title(state) });
+    await expect(row.getByText(reviews.shelves.shorts, { exact: true })).toBeVisible();
   }
-  await expect.poll(() => page.locator("html").evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
-  await openProject(page, library.getByRole("button", { name: t.library.open.replace("{title}", title("library")), exact: true }), "library");
+  // The shelf is in the URL, so the view survives a reload.
+  expect(new URL(page.url()).searchParams.get("shelf")).toBe("shorts");
+  await page.reload();
+  await expect(page.getByRole("table", { name: reviews.browserTitle, exact: true }).locator("tbody tr")).toHaveCount(states.length);
+});
+
+test("a Short opens on the video page with its state and a real portrait player", async ({ page }) => {
+  await page.goto("/zh-TW/admin/videos?shelf=shorts");
+  await onVideosTab(page);
+  await expect(page.getByRole("table", { name: reviews.browserTitle, exact: true }).locator("tbody tr")).toHaveCount(states.length);
+  await openProject(page, "library");
   const heading = page.getByRole("heading", { name: title("library"), exact: true });
-  await expect(heading).toBeVisible();
   const header = heading.locator("..").locator("..");
   await expect(header.getByText(t.states.library, { exact: true })).toHaveCount(1);
   await expect(header.getByText(reviews.publishStates.deciding, { exact: true })).toHaveCount(0);
@@ -171,8 +163,11 @@ test("library renders eight states, loaded portrait covers and a real portrait p
   await expect(video).toBeVisible();
   await expect.poll(() => video.evaluate((node: HTMLVideoElement) => node.readyState >= 1 && node.videoWidth > 0)).toBe(true);
   expect(await video.evaluate((node: HTMLVideoElement) => node.videoWidth / node.videoHeight)).toBeCloseTo(9 / 16, 2);
-  const frame = await portrait(page.getByTestId("shorts-frame"));
-  expect(frame.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  const frame = page.getByTestId("shorts-frame");
+  await expect(frame).toBeVisible();
+  const size = (await frame.boundingBox())!;
+  expect(size.width / size.height).toBeCloseTo(9 / 16, 2);
+  expect(size.height).toBeLessThanOrEqual(page.viewportSize()!.height);
   const source = new URL((await video.getAttribute("src"))!, page.url());
   expect(source.origin).toBe(new URL(page.url()).origin);
   expect(source.pathname).toMatch(/^\/api\/admin-video-files\/synthetic-shorts-library\/[a-f0-9]{64}$/);
@@ -180,78 +175,12 @@ test("library renders eight states, loaded portrait covers and a real portrait p
   expect(range.status()).toBe(206);
   expect(range.headers()["content-range"]).toMatch(/^bytes 0-15\/\d+$/);
   expect((await range.body()).length).toBe(16);
-  await page.getByRole("checkbox", { name: t.player.cover, exact: true }).check();
-  await expect(page.getByTestId("shorts-cover")).toBeVisible();
-  await page.screenshot({ path: test.info().outputPath("synthetic-shorts-player.png"), fullPage: true });
 
+  // Back returns to the Shorts shelf, not to the unfiltered catalog.
   await page.getByRole("button", { name: reviews.back, exact: true }).click();
-  await openProject(page, library.getByRole("button", { name: t.library.open.replace("{title}", title("published")), exact: true }), "published");
+  await expect(page.getByRole("table", { name: reviews.browserTitle, exact: true }).locator("tbody tr")).toHaveCount(states.length);
+  await openProject(page, "published");
   const published = page.getByRole("heading", { name: title("published"), exact: true }).locator("..").locator("..");
   await expect(published.getByText(t.states.published, { exact: true })).toHaveCount(1);
   await expect(published.getByText(reviews.publishStates.published, { exact: true })).toHaveCount(0);
-});
-
-test("metrics preserve source values, removed reasons and readable period columns", async ({ page }) => {
-  await openShorts(page);
-  await openView(page, "metrics");
-  const table = page.getByRole("table", { name: t.views.metrics, exact: true });
-  await expect(table.locator("tbody tr")).toHaveCount(2);
-  await expect(table.getByRole("columnheader")).toHaveText([t.metrics.columns.short, t.metrics.columns.d1, t.metrics.columns.d3, t.metrics.columns.d7, t.metrics.columns.now]);
-  const published = table.getByRole("row").filter({ hasText: title("published") });
-  const snapshot = published.locator('td[data-period="d1"]');
-  await expect(snapshot.locator("dt")).toHaveText([t.metrics.views, t.metrics.likes, t.metrics.comments]);
-  await expect(snapshot.locator("dd")).toHaveText(["1,234", "17", "3"]);
-  await expect(snapshot.getByText(t.metrics.sources.data_api, { exact: false })).toBeVisible();
-  const dropped = table.getByRole("row").filter({ hasText: title("dropped") });
-  await expect(dropped.locator('td[data-period="d1"] dl')).toHaveCount(1);
-  for (const period of ["d3", "d7", "now"]) {
-    await expect(dropped.locator(`td[data-period="${period}"]`)).toHaveText(t.metrics.blank.removed);
-  }
-  const widths = await table.locator("thead th").evaluateAll((nodes) => nodes.slice(1).map((node) => node.getBoundingClientRect().width));
-  expect(Math.min(...widths)).toBeGreaterThan(100);
-  // Auto table layout may expand a column for its content. The regression was
-  // unreadably squeezed empty periods, not a few pixels of unequal width: these
-  // short fixture reasons must fit on one line in both desktop and mobile tables.
-  const blankLayout = await table.locator("td > p").evaluateAll((nodes) => nodes.map((node) => {
-    const range = document.createRange();
-    range.selectNodeContents(node);
-    return { text: node.textContent, lines: range.getClientRects().length, height: range.getBoundingClientRect().height, lineHeight: Number.parseFloat(getComputedStyle(node).lineHeight) };
-  }));
-  expect(blankLayout).toHaveLength(6);
-  for (const reason of blankLayout) {
-    expect(reason.lines, `${reason.text} must not be squeezed across lines`).toBe(1);
-    expect(reason.height).toBeLessThanOrEqual(reason.lineHeight + 1);
-  }
-  await test.info().attach("metrics-geometry", { body: JSON.stringify({ widths, blankLayout }, null, 2), contentType: "application/json" });
-  // Only the two source rows and their original three counts belong in this table;
-  // no total/average/rate/ranking rows or columns may be invented by the frontend.
-  await expect(table.locator("tfoot")).toHaveCount(0);
-});
-
-test("costs retain sub-dollar precision and distinguish unknown amounts from zero", async ({ page }) => {
-  await openShorts(page);
-  await openView(page, "costs");
-  const table = page.getByRole("table", { name: t.costs.itemsTitle, exact: true });
-  const confirmed = table.getByRole("row").filter({ hasText: "Synthetic narration" });
-  await expect(confirmed.locator("td").nth(2)).toContainText("0.01 USD");
-  await expect(confirmed.locator("td").nth(3)).toHaveText("NT$0.29");
-  await expect(confirmed.locator("td").nth(4)).toContainText(t.costs.statuses.confirmed);
-  const unknown = table.getByRole("row").filter({ hasText: "Synthetic unknown cost" });
-  await expect(unknown.locator("td").nth(2)).toHaveText("—");
-  await expect(unknown.locator("td").nth(3)).toHaveText("—");
-  await expect(unknown.locator("td").nth(4)).toContainText(t.costs.statuses.unknown);
-  await expect(table.locator("tbody tr")).toHaveCount(2);
-});
-
-test("settings render the stored local fixture without saving or granting consent", async ({ page }) => {
-  await openShorts(page);
-  await openView(page, "settings");
-  await expect(page.getByRole("textbox", { name: t.settings.fields.timezone, exact: true })).toHaveValue("Asia/Taipei");
-  for (const [field, value] of [["budget_ntd_30d", "3000"], ["budget_soft_ntd", "2400"], ["budget_total_ntd", "9000"]] as const) {
-    await expect(page.getByRole("spinbutton", { name: t.settings.fields[field], exact: true })).toHaveValue(value);
-  }
-  await expect(page.getByRole("checkbox", { name: t.settings.fields.enabled, exact: true })).not.toBeChecked();
-  await expect(page.getByText(t.settings.consent.states.none, { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: t.settings.consent.agree, exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: t.settings.save, exact: true })).toBeDisabled();
 });

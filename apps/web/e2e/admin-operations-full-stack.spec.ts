@@ -5,7 +5,7 @@ const OWNER_NAVIGATION = [
   "/admin/catalog-review", "/admin/community", "/admin/pet-friendly", "/admin/users",
   "/admin/analytics", "/admin/partners", "/admin/settings", "/admin/usage-settings",
   "/admin/layout-settings", "/admin/ui-text", "/admin/site-pages", "/admin/system-settings", "/admin/database",
-  "/admin/deployments", "/admin/audit", "/admin/ai-accounts",
+  "/admin/drive", "/admin/deployments", "/admin/audit", "/admin/ai-accounts",
 ];
 
 const ownerPassword = "isolated-admin-workspace-password-123";
@@ -14,7 +14,7 @@ const ROLE_NAVIGATION: Record<string, string[]> = {
   support: ["/admin", "/admin/community", "/admin/pet-friendly", "/admin/users", "/admin/audit"],
   content: [
     "/admin", "/admin/guides", "/admin/news", "/admin/videos", "/admin/hotspots", "/admin/foods", "/admin/hotels", "/admin/travel-services",
-    "/admin/catalog-review", "/admin/community", "/admin/pet-friendly", "/admin/partners", "/admin/audit",
+    "/admin/catalog-review", "/admin/community", "/admin/pet-friendly", "/admin/partners", "/admin/drive", "/admin/audit",
   ],
   operations: [
     "/admin", "/admin/analytics", "/admin/settings", "/admin/usage-settings",

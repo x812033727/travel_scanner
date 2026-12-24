@@ -182,4 +182,36 @@ describe("domain overview", () => {
 
     await expectPendingTotal("0");
   });
+
+  it("shows what is on Google Drive to a role that may open that page, and nothing when it cannot be read", async () => {
+    const summary = {
+      sync: { checked_at: "2026-12-24T03:00:00Z", status: "ok", error: null, problems: [], requested_at: null },
+      backup: { enabled: true, path: "AI/備份/AI劇", problem: null, uploaded: 12, backed_up: 10, unfinished: 2, overdue: 0, space: { free_bytes: 5 * 1024 ** 4, total_bytes: 10 * 1024 ** 4, at: null } },
+      database: { found: true, read_at: "2026-12-24T03:00:00Z", runs: 14, oldest_at: null, stale: true, newest: { name: "20261220T201910Z", at: "2026-12-20T20:19:10Z", files: 3, bytes: 52_428_800, folder_url: null } },
+    };
+    const dashboard = { counts: {}, can_deploy: false };
+    vi.mocked(api).mockImplementation((path: string) => Promise.resolve(path === "/admin/drive/summary" ? summary : dashboard) as never);
+    const withDrive = bootstrapFor(["drive"], {});
+    const first = render(<AdminOperationsProvider bootstrap={withDrive}><AdminDashboard /></AdminOperationsProvider>);
+    const card = await screen.findByTestId("admin-drive-summary");
+    expect(within(card).getByRole("heading", { name: "雲端硬碟" })).toBeTruthy();
+    expect(within(card).getByText("10 / 12 支已備份，2 支未完成")).toBeTruthy();
+    expect(within(card).getByText("剩餘 5 TB，共 10 TB")).toBeTruthy();
+    expect(within(card).getByText("超過一天半沒有新的備份")).toBeTruthy();
+    expect(within(card).getByText(/^上次讀取 /)).toBeTruthy();
+    expect(within(card).getByRole("link", { name: "查看雲端硬碟" }).getAttribute("href")).toBe("/admin/drive");
+    first.unmount();
+
+    // A role without the page is not asked for it; a failed read leaves the dashboard whole.
+    vi.mocked(api).mockClear();
+    const second = render(<AdminOperationsProvider bootstrap={bootstrapFor(["hotspots"], {})}><AdminDashboard /></AdminOperationsProvider>);
+    await screen.findByRole("region", { name: "景點" });
+    expect(screen.queryByTestId("admin-drive-summary")).toBeNull();
+    expect(vi.mocked(api).mock.calls.map(([path]) => path)).toEqual(["/admin/dashboard"]);
+    second.unmount();
+    vi.mocked(api).mockImplementation((path: string) => (path === "/admin/drive/summary" ? Promise.reject(new Error("503")) : Promise.resolve(dashboard)) as never);
+    render(<AdminOperationsProvider bootstrap={{ ...withDrive, navigation: [...withDrive.navigation, { key: "hotspots", href: "/admin/hotspots", group: "content" }] }}><AdminDashboard /></AdminOperationsProvider>);
+    await screen.findByRole("region", { name: "景點" });
+    expect(screen.queryByTestId("admin-drive-summary")).toBeNull();
+  });
 });

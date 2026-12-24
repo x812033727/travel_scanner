@@ -50,6 +50,7 @@ export const fallbackAdminNavigation: AdminNavigationItem[] = [
   { key: "system", href: "/admin/system-settings", group: "system", capability: "settings.read" },
   { key: "providers", href: "/admin/settings", group: "operations", capability: "settings.read" },
   { key: "database", href: "/admin/database", group: "system", capability: "database.read" },
+  { key: "drive", href: "/admin/drive", group: "system", capability: "content.read" },
   { key: "deployments", href: "/admin/deployments", group: "system", capability: "deploy.read" },
   { key: "audit", href: "/admin/audit", group: "system", capability: "audit.read" },
   { key: "aiAccounts", href: "/admin/ai-accounts", group: "system", capability: "settings.read" },

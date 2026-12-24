@@ -5,30 +5,34 @@ import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react
 import { useAdminActionGuard } from "@/components/admin-action-guard";
 import { useAdminOperations } from "@/components/admin-operations-provider";
 import { AdminErrorState } from "@/components/admin-ui";
-import { VideoBackupCard } from "@/components/admin-video-backup";
 import { VideoReviewStoreCard } from "@/components/admin-video-review-store";
+import { AdminVideoSettingsDrama } from "@/components/admin-video-settings-drama";
 import { AdminVideoSettingsTutorial } from "@/components/admin-video-settings-tutorial";
+import { ShortsSettingsPanel } from "@/components/admin-video-shorts-settings";
 import { Button, fieldClass, panelClass, Tabs } from "@/components/community/ui";
 import { Link } from "@/i18n/navigation";
+import { adminDriveCopy } from "@/lib/admin-drive-copy";
 import { adminCan } from "@/lib/admin-operations";
 import { aiModelsHref } from "@/lib/admin-settings-ownership";
 import { adminUsersCopy } from "@/lib/admin-users-copy";
-import { adminNavigate, useAdminQueryState } from "@/lib/admin-workspace-navigation";
+import { useAdminQueryState } from "@/lib/admin-workspace-navigation";
 import { api } from "@/lib/api";
 
 // apps/api/app/video_automation/schemas.py. The worker on the host reads the same values with
 // its video tool token (docs/videos/AUTOMATION.md).
-// The settings tab is two parts, each saved on its own (docs/videos/DRAMA-FLOW.md, section 1): the
-// tutorial's (admin-video-settings-tutorial.tsx) and what both formats share (this file, which
-// also holds the types, the request bodies and the pieces the parts render). The drama's part
-// lives on the drama tab (admin-video-drama-settings.tsx, rendering admin-video-settings-drama.tsx).
+// The settings tab is four parts, each saved on its own (docs/videos/DRAMA-FLOW.md, section 1): the
+// tutorial's (admin-video-settings-tutorial.tsx), what the formats share (this file, which
+// also holds the types, the request bodies and the pieces the parts render), the drama's
+// (admin-video-settings-drama.tsx) and the Shorts' (admin-video-shorts-settings.tsx). The last two
+// came here when the drama and Shorts tabs went (owner, 2026-12-24), so the host pipeline's
+// switches and budgets stay within reach.
 // claude_code and codex use subscription accounts on the host; the rest use API keys.
 export const PROVIDERS = ["claude_code", "codex", "anthropic", "openai", "gemini", "minimax"] as const;
 export const STAGES = ["planner", "writer", "verifier", "listener", "translator", "caption_reviewer"] as const;
 // The languages the panel may pre-tick, in its order: the eight the worker makes titles and
 // captions in since 2026-10-20 (apps/api/app/video_automation/schemas.py CaptionLocale).
 export const CAPTION_LOCALES = ["en", "ja", "ko", "es", "pt", "id", "vi", "th"] as const;
-export const SECTIONS = ["tutorial", "shared"] as const;
+export const SECTIONS = ["tutorial", "shared", "drama", "shorts"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 export type Stage = (typeof STAGES)[number];
 export type CaptionLocale = (typeof CAPTION_LOCALES)[number];
@@ -481,9 +485,12 @@ function SharedSettings({ view, canManage, onSaved }: SectionProps) {
   </div>;
 }
 
+// The Shorts' settings tell their tab's top row to read again; here nothing shows that row.
+const unwatched = () => undefined;
+
 export function AdminVideoSettings() {
   const t = useTranslations("admin.videoSettings");
-  const tabs = useTranslations("admin.videoReviews");
+  const drive = adminDriveCopy(useLocale()).backupMoved;
   const manage = useAdminActionGuard("settings.manage");
   const [view, setView] = useState<VideoSettingsView | null>(null);
   const [prompts, setPrompts] = useState<StagePrompt[] | null>(null);
@@ -499,27 +506,19 @@ export function AdminVideoSettings() {
   if (error) return <AdminErrorState title={t("loadError")} detail={error} retry={load} retryLabel={t("retry")} />;
   if (!view) return <p className="mt-6 text-[var(--muted)]">{t("loading")}</p>;
   const props: SectionProps = { view, prompts: prompts ?? [], canManage: manage.allowed, onSaved: setView };
-  // The tabs follow the URL through adminNavigate. A plain link would change the address without
-  // switching the tab: a pushState fires none of the events the tab state listens for.
-  const openDramaTab = () => {
-    const target = new URL(window.location.href);
-    target.searchParams.set("tab", "drama");
-    target.searchParams.delete("section");
-    adminNavigate(target);
-  };
   return <div className="mt-6 grid gap-5">
     <SettingsPermissionNotice capability="settings.manage" />
-    <section className={`${panelClass} grid gap-3`} aria-labelledby="video-settings-drama">
-      <h2 id="video-settings-drama" className="text-xl font-bold">{t("dramaTitle")}</h2>
-      <p className="text-sm leading-6 text-[var(--muted)]">{t("dramaMoved", { tab: tabs("tabDrama") })}</p>
-      <div><Button secondary onClick={openDramaTab}>{t("dramaMovedLink", { tab: tabs("tabDrama") })}</Button></div>
-    </section>
     <Tabs value={section} onChange={(value) => setSection(value as Section)} label={t("sectionsLabel")} items={SECTIONS.map((each) => ({ value: each, label: t(`sections.${each}`) }))}>
       {section === "tutorial" && <AdminVideoSettingsTutorial {...props} />}
       {section === "shared" && <SharedSettings {...props} />}
+      {section === "drama" && <AdminVideoSettingsDrama {...props} />}
+      {section === "shorts" && <ShortsSettingsPanel onChanged={unwatched} />}
     </Tabs>
-    {/* The Drive backup of the videos on YouTube (docs/videos/BACKUP.md), whichever section is open. */}
-    <VideoBackupCard />
+    {/* The Drive backup of the videos (docs/videos/BACKUP.md) moved to /admin/drive with the rest of what is on Drive. */}
+    <section className={`${panelClass} flex flex-wrap items-center justify-between gap-3`} aria-labelledby="video-backup-moved-title" data-testid="video-backup-moved">
+      <div className="min-w-0"><h2 id="video-backup-moved-title" className="text-xl font-bold">{drive.title}</h2><p className="mt-1 text-[var(--muted)]">{drive.text}</p></div>
+      <Link className="inline-flex min-h-11 items-center rounded-xl border border-[var(--line)] px-4 font-semibold text-[var(--teal)]" href="/admin/drive#video-backup-settings">{drive.link}</Link>
+    </section>
     {/* How much the preview store may hold, and how full it is (owner, 2026-11-19). */}
     <VideoReviewStoreCard />
   </div>;

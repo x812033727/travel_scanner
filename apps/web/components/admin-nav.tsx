@@ -2,7 +2,7 @@
 
 import {
   BarChart3, BookOpenCheck, Bot, BriefcaseBusiness, ChevronRight, Clapperboard, ClipboardCheck,
-  Database, Hotel, KeyRound, Languages, LayoutDashboard, Menu, Newspaper, PanelLeftClose,
+  Database, HardDrive, Hotel, KeyRound, Languages, LayoutDashboard, Menu, Newspaper, PanelLeftClose,
   PanelLeftOpen, PawPrint, Rocket, Settings2, ShieldCheck, Soup, UsersRound, X,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -20,7 +20,7 @@ const icons: Record<string, typeof LayoutDashboard> = {
   pets: PawPrint, partners: BriefcaseBusiness, analytics: BarChart3, users: UsersRound,
   usage: BarChart3, audit: ShieldCheck, layout: Settings2, uiText: Languages,
   system: Settings2, providers: KeyRound, database: Database, deployments: Rocket,
-  aiAccounts: Bot, videos: Clapperboard,
+  aiAccounts: Bot, videos: Clapperboard, drive: HardDrive,
 };
 const groups = ["overview", "content", "community", "operations", "system"] as const;
 

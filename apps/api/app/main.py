@@ -39,6 +39,7 @@ from app.database_admin.router import router as database_admin_router
 from app.db import engine
 from app.deployments.router import router as deployments_router
 from app.discovery.router import router as discovery_router
+from app.drive_overview.admin_api import router as admin_drive_router
 from app.flights.router import router as flight_status_router
 from app.foods.admin_router import router as admin_foods_router
 from app.foods.router import router as foods_router
@@ -103,6 +104,7 @@ from app.video_reviews.public_api import public_router as videos_public_router
 from app.video_runpod.router import admin_router as runpod_admin_router
 from app.video_runpod.router import routes_router as gpu_routes_router
 from app.video_runpod.router import tool_router as runpod_tool_router
+from app.video_scripts.router import router as admin_video_scripts_router
 from app.video_shorts.admin_api import admin_router as admin_video_shorts_router
 from app.video_shorts.admin_api import tool_router as video_shorts_router
 from app.video_shorts.admin_automation_api import admin_router as admin_video_shorts_jobs_router
@@ -245,6 +247,8 @@ app.include_router(admin_video_automation_router, prefix="/api/v1")
 app.include_router(video_media_router, prefix="/api/v1")
 app.include_router(admin_video_plans_router, prefix="/api/v1")
 app.include_router(admin_video_pools_router, prefix="/api/v1")
+app.include_router(admin_video_scripts_router, prefix="/api/v1")
+app.include_router(admin_drive_router, prefix="/api/v1")
 app.include_router(admin_video_dramas_router, prefix="/api/v1")
 # The Shorts tab (docs/videos/SHORTS.md). The publish and the jobs routers start empty: the
 # tickets that fill them add routes to their own file and leave this one alone.
