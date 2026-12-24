@@ -62,7 +62,8 @@ it("uses a hotel-only endpoint and exposes five canonical workspace tabs", async
   expect(request.mock.calls[0][0]).toMatch(/^\/admin\/hotels\?/);
   expect(screen.getAllByRole("tab")).toHaveLength(5);
   expect(screen.queryByRole("button", { name: messages.approve })).toBeNull();
-  expect(screen.getByRole("link", { name: copy.partners })).toHaveAttribute("href", "/admin/partners");
+  // Partners and the other services are tabs of the console, above this workspace.
+  expect(document.querySelector('a[href="/admin/partners"], a[href="/admin/travel-services"]')).toBeNull();
   fireEvent.click(screen.getByRole("tab", { name: copy.review }));
   expect(new URL(window.location.href).searchParams.get("tab")).toBe("review");
   expect(screen.getByRole("button", { name: messages.approve })).toBeTruthy();
@@ -152,7 +153,10 @@ it("guards hotel config navigation and restores only this member's non-secret dr
   const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   const departure = new CustomEvent("admin:before-navigate", { cancelable: true, detail: { url: "/zh-TW/admin/partners" } });
   expect(window.dispatchEvent(departure)).toBe(false);
-  expect(fireEvent.click(screen.getByRole("link", { name: copy.partners }))).toBe(false);
+  // The tabs that lead to the other workspaces are links outside this component.
+  const tab = document.body.appendChild(Object.assign(document.createElement("a"), { href: "/zh-TW/admin/partners" }));
+  expect(fireEvent.click(tab)).toBe(false);
+  tab.remove();
   const unloading = new Event("beforeunload", { cancelable: true });
   expect(window.dispatchEvent(unloading)).toBe(false);
   expect(confirm).toHaveBeenCalledWith(copy.leave);
@@ -232,7 +236,7 @@ it("keeps other travel services separate and brands on their canonical page", as
   request.mockResolvedValue({ ...overview, products: [] });
   const view = render(<TravelServicesAdmin />);
   await waitFor(() => expect(request.mock.calls[0][0]).toContain("exclude_hotels=true"));
-  expect(screen.getByRole("link", { name: copy.title })).toBeTruthy();
+  expect(document.querySelector('a[href="/admin/hotels"]')).toBeNull();
   expect(screen.queryByRole("tab", { name: messages.brands })).toBeNull();
   view.unmount();
   window.history.replaceState(null, "", "/zh-TW/admin/partners");

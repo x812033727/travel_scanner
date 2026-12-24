@@ -286,11 +286,15 @@ for (const cancel of [false, true]) {
       const documentStarted = await page.evaluate(() => performance.timeOrigin);
       // Use real Next links so all three entries share a document. Separate goto()
       // loads would exercise beforeunload instead of the SPA popstate guard.
-      for (const name of ["Operations overview", "Site information"]) {
-        if (isMobile) await page.getByRole("button", { name: "Open operations menu", exact: true }).click();
-        await page.getByRole("navigation", { name: "Operations console", exact: true }).getByRole("link", { name, exact: true }).click();
-        await expect(page).toHaveURL(name === "Operations overview" ? /\/en\/admin$/ : /\/en\/admin\/site-pages$/);
-      }
+      if (isMobile) await page.getByRole("button", { name: "Open operations menu", exact: true }).click();
+      await page.getByRole("navigation", { name: "Operations console", exact: true }).getByRole("link", { name: "Operations overview", exact: true }).click();
+      await expect(page).toHaveURL(/\/en\/admin$/);
+      // Site information is a tab of Site content, so from another page the one-step way to
+      // it is the command list, which names a tab after its menu.
+      await page.getByRole("button", { name: "Search pages and actions", exact: true }).click();
+      await page.getByRole("dialog", { name: "Search pages and actions", exact: true })
+        .getByRole("link", { name: /^Site content · Site information/ }).click();
+      await expect(page).toHaveURL(/\/en\/admin\/site-pages$/);
       expect(await page.evaluate(() => performance.timeOrigin), "history entries must remain in the same document").toBe(documentStarted);
       const field = page.getByRole("textbox", { name: "Document title", exact: true });
       await field.fill("Keep the selected history destination");

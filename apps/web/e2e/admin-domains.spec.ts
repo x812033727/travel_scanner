@@ -133,7 +133,9 @@ test("hotel provider deep links and old hotel entries reach the hotel-only works
   expect(reads.some((path) => path.startsWith("/admin/hotels"))).toBe(true);
   await page.goto("/zh-TW/admin/travel-services?type=hotel");
   await expect(page).toHaveURL(/admin\/hotels\?tab=catalog&section=catalog/);
-  await expect(page.getByRole("link", { name: "管理共用合作夥伴" })).toBeVisible();
+  // Partners and the other services are tabs above the hotel workspace.
+  await expect(page.getByRole("navigation", { name: "飯店與旅遊服務" }).getByRole("link", { name: "合作夥伴與品牌" }))
+    .toHaveAttribute("href", "/zh-TW/admin/partners");
   expect(writes).toEqual([]);
 });
 

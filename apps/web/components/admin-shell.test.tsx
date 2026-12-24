@@ -73,6 +73,52 @@ function openCommand() {
   return { trigger, dialog: screen.getByRole("dialog", { name: copy.command }) };
 }
 
+describe("AdminShell menu tabs", () => {
+  afterEach(() => { window.localStorage.clear(); location.locale = "zh-TW"; location.pathname = "/"; });
+
+  const settings: AdminBootstrap = { ...bootstrap, navigation: [
+    { key: "dashboard", href: "/admin", group: "overview" },
+    { key: "providers", href: "/admin/settings", group: "system", menu: "settings" },
+    { key: "system", href: "/admin/system-settings", group: "system", menu: "settings" },
+    { key: "layout", href: "/admin/layout-settings", group: "system", menu: "settings" },
+    { key: "catalogReview", href: "/admin/catalog-review", group: "content", hidden: true },
+  ] };
+
+  it("shows the pages of the open menu as tabs above the page, each at its own address", () => {
+    location.pathname = "/admin/system-settings";
+    render(<Harness value={settings} />);
+    const tabs = within(screen.getByRole("navigation", { name: "設定" })).getAllByRole("link");
+    expect(tabs.map((tab) => [tab.textContent, tab.getAttribute("href"), tab.getAttribute("aria-current")])).toEqual([
+      ["API 與供應商設定", "/admin/settings", null],
+      ["系統設定", "/admin/system-settings", "page"],
+      ["版面管理", "/admin/layout-settings", null],
+    ]);
+    const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(breadcrumb).getByRole("link", { name: "設定" }).getAttribute("href")).toBe("/admin/settings");
+    expect(breadcrumb.querySelector('[aria-current="page"]')?.textContent).toBe("系統設定");
+  });
+
+  it.each(["/admin", "/admin/catalog-review"])("shows no tabs at %s, which belongs to no menu", (pathname) => {
+    location.pathname = pathname;
+    const { container } = render(<Harness value={settings} />);
+    expect(container.querySelector(".admin-menu-tabs")).toBeNull();
+    expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getAllByRole("link")).toHaveLength(1);
+  });
+
+  it("lists every page in the command dialog, a tab under the name of its menu", () => {
+    location.pathname = "/admin";
+    render(<Harness value={settings} />);
+    const { dialog } = openCommand();
+    expect(within(dialog).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      [`營運總覽${copy.groups.overview}`, "/admin"],
+      [`設定 · API 與供應商設定${copy.groups.system}`, "/admin/settings"],
+      [`設定 · 系統設定${copy.groups.system}`, "/admin/system-settings"],
+      [`設定 · 版面管理${copy.groups.system}`, "/admin/layout-settings"],
+      [`AI 工作紀錄${copy.groups.content}`, "/admin/catalog-review"],
+    ]);
+  });
+});
+
 describe("AdminShell command dialog", () => {
   afterEach(() => {
     window.localStorage.clear(); document.body.style.overflow = "";

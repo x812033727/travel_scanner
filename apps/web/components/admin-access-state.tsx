@@ -10,7 +10,7 @@ export function AdminAccessState({ locale, status }: { locale: string; status: "
       <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-[var(--coral-soft)] text-[var(--coral)]"><Icon aria-hidden size={28} /></span>
       <h1 className="mt-6 text-2xl font-black md:text-3xl">{status === "forbidden" ? copy.forbiddenTitle : copy.serviceTitle}</h1>
       <p className="mx-auto mt-3 max-w-lg leading-7 text-[var(--muted)]">{status === "forbidden" ? copy.forbiddenBody : copy.serviceBody}</p>
-      <Link href={status === "forbidden" ? "/" : "/admin"} className="mt-7 inline-flex min-h-12 items-center justify-center rounded-2xl bg-[var(--ink)] px-6 font-bold text-white">{status === "forbidden" ? copy.nav.dashboard : copy.retry}</Link>
+      <Link href={status === "forbidden" ? "/" : "/admin"} className="mt-7 inline-flex min-h-12 items-center justify-center rounded-2xl bg-[var(--ink)] px-6 font-bold text-white">{status === "forbidden" ? copy.overview : copy.retry}</Link>
     </section>
   </main>;
 }

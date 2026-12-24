@@ -53,7 +53,7 @@ docker compose -f docker-compose.prod.yml exec -T api python -m app.cli seed-foo
 
 ## 主幹：加一個後台頁或設定
 
-1. API：在 `apps/api/app/admin/operations_service.py` 的 `NAVIGATION_REGISTRY` 加一列（id、group、href、label_key、capability、可選 badge_key；有 badge 的還要在同檔 `_live_pending_counts` 算數），並在 `apps/api/tests/test_admin_operations.py` 加一條斷言。
+1. API：在 `apps/api/app/admin/operations_service.py` 的 `NAVIGATION_REGISTRY` 加一列（id、group、href、label_key、capability、可選 badge_key；有 badge 的還要在同檔 `_live_pending_counts` 算數；要併進既有側欄項目就給同一個 `menu` 並排在那一組旁邊，只從別頁連過去的給 `hidden=True`），並在 `apps/api/tests/test_admin_operations.py` 加一條斷言。
 2. Web：`apps/web/lib/admin-operations.ts` 的 `fallbackAdminNavigation`（id 是 snake_case 的話在同檔 `aliases` 加對照）、`apps/web/components/admin-nav.tsx` 的圖示、五語 `apps/web/messages/<locale>/admin.json` 的 `navigation.<key>`，頁面放 `apps/web/app/[locale]/admin/<slug>/page.tsx`。
 3. e2e：`apps/web/e2e/admin-operations-full-stack.spec.ts` 的 `OWNER_NAVIGATION` 與 `ROLE_NAVIGATION`（對真 API）；若也要進隔離 fixture，`tools/e2e-runtime-api.mjs` 的 `adminNavigation` 與 `apps/web/e2e/admin-operations.spec.ts` 的 `ADMIN_PAGES`／`ROLE_NAVIGATION` 一起改。
 4. 頁內分頁與篩選狀態走 URL：`apps/web/lib/admin-workspace-navigation.ts` 的 `useAdminWorkspaceNavigation`、`useAdminQueryValue`、`adminNavigate`。

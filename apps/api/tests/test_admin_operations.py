@@ -58,6 +58,36 @@ def test_navigation_registry_has_stable_unique_destinations() -> None:
     assert all(item.href.startswith("/admin") for item in operations_service.NAVIGATION_REGISTRY)
 
 
+def test_the_sidebar_has_eighteen_entries_and_every_page_keeps_its_address() -> None:
+    registry = operations_service.NAVIGATION_REGISTRY
+    menus: dict[str, list[str]] = {}
+    for item in registry:
+        if item.menu:
+            menus.setdefault(item.menu, []).append(item.id)
+
+    assert menus == {
+        "stays": ["hotels", "travel_services", "partners"],
+        "community": ["community", "pet_friendly"],
+        "siteContent": ["ui_text", "site_pages"],
+        "settings": ["provider_settings", "system_settings", "layout_settings"],
+    }
+    assert [item.id for item in registry if item.hidden] == ["catalog_review"]
+    # One entry for each menu and one for each page outside a menu that is not hidden.
+    assert len(menus) + sum(not item.menu and not item.hidden for item in registry) == 18
+
+    ids = [item.id for item in registry]
+    for members in menus.values():
+        first = ids.index(members[0])
+        # The entry sits where its first page is, so the pages of a menu stay together, in
+        # one group, and a role that reads one of them reads them all.
+        assert ids[first : first + len(members)] == members
+        rows = [item for item in registry if item.id in members]
+        assert len({item.group for item in rows}) == 1
+        assert len({item.capability for item in rows}) == 1
+    # A hidden page is not a tab either: nothing would lead to it from the sidebar.
+    assert not any(item.hidden and item.menu for item in registry)
+
+
 def test_audit_metadata_redacts_nested_credentials_and_bounds_values() -> None:
     result = operations_service._safe_audit_metadata(  # noqa: SLF001
         {

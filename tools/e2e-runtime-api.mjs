@@ -84,34 +84,35 @@ const adminCapabilities = {
 };
 adminCapabilities.owner = [...new Set(Object.values(adminCapabilities).flat()), "roles.manage"];
 
+// The same rows, order, menus and groups as NAVIGATION_REGISTRY in the API.
 const adminNavigation = [
   ["dashboard", "overview", "/admin", "dashboard.read"],
   ["guides", "content", "/admin/guides", "content.read"],
-  ["news", "content", "/admin/news", "content.read", "news_review_pending"],
-  ["videos", "content", "/admin/videos", "content.read", "video_reviews_pending"],
-  ["hotspots", "content", "/admin/hotspots", "content.read", "hotspots_pending"],
-  ["foods", "content", "/admin/foods", "content.read", "foods_pending"],
-  ["hotels", "content", "/admin/hotels", "content.read", "hotels_pending"],
-  ["travel_services", "content", "/admin/travel-services", "content.read"],
-  ["catalog_review", "content", "/admin/catalog-review", "content.read"],
-  ["community", "community", "/admin/community", "community.read", "community_jobs_pending"],
-  ["pet_friendly", "community", "/admin/pet-friendly", "community.read"],
+  ["news", "content", "/admin/news", "content.read", { badge_key: "news_review_pending" }],
+  ["videos", "content", "/admin/videos", "content.read", { badge_key: "video_reviews_pending" }],
+  ["hotspots", "content", "/admin/hotspots", "content.read", { badge_key: "hotspots_pending" }],
+  ["foods", "content", "/admin/foods", "content.read", { badge_key: "foods_pending" }],
+  ["hotels", "content", "/admin/hotels", "content.read", { badge_key: "hotels_pending", menu: "stays" }],
+  ["travel_services", "content", "/admin/travel-services", "content.read", { menu: "stays" }],
+  ["partners", "content", "/admin/partners", "content.read", { menu: "stays" }],
+  ["catalog_review", "content", "/admin/catalog-review", "content.read", { hidden: true }],
+  ["community", "community", "/admin/community", "community.read", { badge_key: "community_jobs_pending", menu: "community" }],
+  ["pet_friendly", "community", "/admin/pet-friendly", "community.read", { menu: "community" }],
   ["users", "operations", "/admin/users", "users.read"],
   ["analytics", "operations", "/admin/analytics", "analytics.read"],
-  ["partners", "operations", "/admin/partners", "content.read"],
-  ["provider_settings", "operations", "/admin/settings", "settings.read"],
   ["usage_settings", "operations", "/admin/usage-settings", "settings.read"],
-  ["layout_settings", "operations", "/admin/layout-settings", "settings.read"],
-  ["ui_text", "operations", "/admin/ui-text", "settings.read"],
-  ["site_pages", "operations", "/admin/site-pages", "settings.read"],
-  ["system_settings", "system", "/admin/system-settings", "settings.read"],
+  ["ui_text", "operations", "/admin/ui-text", "settings.read", { menu: "siteContent" }],
+  ["site_pages", "operations", "/admin/site-pages", "settings.read", { menu: "siteContent" }],
+  ["provider_settings", "system", "/admin/settings", "settings.read", { menu: "settings" }],
+  ["system_settings", "system", "/admin/system-settings", "settings.read", { menu: "settings" }],
+  ["layout_settings", "system", "/admin/layout-settings", "settings.read", { menu: "settings" }],
   ["database", "system", "/admin/database", "database.read"],
   ["drive", "system", "/admin/drive", "content.read"],
   ["deployments", "system", "/admin/deployments", "deploy.read"],
   ["audit", "system", "/admin/audit", "audit.read"],
   ["ai_accounts", "system", "/admin/ai-accounts", "settings.read"],
-].map(([id, group, href, capability, badge_key]) => ({
-  id, group, href, label_key: id, capability, ...(badge_key ? { badge_key } : {}),
+].map(([id, group, href, capability, more]) => ({
+  id, group, href, label_key: id, capability, ...more,
 }));
 
 function adminBootstrap(request) {

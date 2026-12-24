@@ -4,6 +4,7 @@ import newsCopy from "../lib/admin-news-messages/zh-TW.json" with { type: "json"
 import { adminOperationsCopy } from "../lib/admin-operations-copy";
 import type { SitePageDetail } from "../lib/site-pages";
 
+// Every page, in the order of the API registry. Each keeps its own address.
 const ADMIN_PAGES = [
   "/admin",
   "/admin/guides",
@@ -13,18 +14,18 @@ const ADMIN_PAGES = [
   "/admin/foods",
   "/admin/hotels",
   "/admin/travel-services",
+  "/admin/partners",
   "/admin/catalog-review",
   "/admin/community",
   "/admin/pet-friendly",
   "/admin/users",
   "/admin/analytics",
-  "/admin/partners",
-  "/admin/settings",
   "/admin/usage-settings",
-  "/admin/layout-settings",
   "/admin/ui-text",
   "/admin/site-pages",
+  "/admin/settings",
   "/admin/system-settings",
+  "/admin/layout-settings",
   "/admin/database",
   "/admin/drive",
   "/admin/deployments",
@@ -32,14 +33,27 @@ const ADMIN_PAGES = [
   "/admin/ai-accounts",
 ] as const;
 
+// The pages of one sidebar entry, which are tabs above each of them.
+const MENUS = {
+  "飯店與旅遊服務": ["/admin/hotels", "/admin/travel-services", "/admin/partners"],
+  "社群": ["/admin/community", "/admin/pet-friendly"],
+  "網站內容": ["/admin/ui-text", "/admin/site-pages"],
+  "設定": ["/admin/settings", "/admin/system-settings", "/admin/layout-settings"],
+} as const;
+// Allowed, and reached from the AI review sections instead of the sidebar.
+const LINKED_ONLY = ["/admin/catalog-review"];
+const TABS: string[] = Object.values(MENUS).flatMap((pages) => pages.slice(1));
+// What the sidebar lists: a menu is the entry of its first page.
+const SIDEBAR = ADMIN_PAGES.filter((path) => !TABS.includes(path) && !LINKED_ONLY.includes(path));
+
 const ROLE_NAVIGATION = {
-  viewer: ADMIN_PAGES.filter((path) => !["/admin/database", "/admin/deployments"].includes(path)),
-  support: ["/admin", "/admin/community", "/admin/pet-friendly", "/admin/users", "/admin/audit"],
-  content: ["/admin", "/admin/guides", "/admin/news", "/admin/videos", "/admin/hotspots", "/admin/foods", "/admin/hotels", "/admin/travel-services", "/admin/catalog-review", "/admin/community", "/admin/pet-friendly", "/admin/partners", "/admin/drive", "/admin/audit"],
-  operations: ["/admin", "/admin/analytics", "/admin/settings", "/admin/usage-settings", "/admin/layout-settings", "/admin/ui-text", "/admin/site-pages", "/admin/system-settings", "/admin/audit", "/admin/ai-accounts"],
+  viewer: SIDEBAR.filter((path) => !["/admin/database", "/admin/deployments"].includes(path)),
+  support: ["/admin", "/admin/community", "/admin/users", "/admin/audit"],
+  content: ["/admin", "/admin/guides", "/admin/news", "/admin/videos", "/admin/hotspots", "/admin/foods", "/admin/hotels", "/admin/community", "/admin/drive", "/admin/audit"],
+  operations: ["/admin", "/admin/analytics", "/admin/usage-settings", "/admin/ui-text", "/admin/settings", "/admin/audit", "/admin/ai-accounts"],
   database_operator: ["/admin", "/admin/database", "/admin/audit"],
   deployer: ["/admin", "/admin/deployments", "/admin/audit"],
-  owner: [...ADMIN_PAGES],
+  owner: [...SIDEBAR],
 } as const;
 
 const now = "2026-09-09T00:00:00Z";
@@ -354,7 +368,8 @@ test("bootstrap registry drives every owner page without first-party failures", 
 
   await page.goto("/zh-TW/admin");
   await expect(page.getByRole("navigation", { name: "營運控制台" })).toBeVisible();
-  expect(await navigationHrefs(page)).toEqual(ADMIN_PAGES);
+  expect(SIDEBAR).toHaveLength(18);
+  expect(await navigationHrefs(page)).toEqual(SIDEBAR);
 
   for (const path of ADMIN_PAGES) {
     const response = await page.goto(`/zh-TW${path}`);
@@ -362,6 +377,16 @@ test("bootstrap registry drives every owner page without first-party failures", 
     await expect(page.locator("h1").first(), path).toBeVisible();
     await page.waitForTimeout(2500);
     await expect(page.getByRole("navigation", { name: "營運控制台" }), path).toBeVisible();
+    // A page of a menu shows the whole menu as tabs and marks itself; any other page shows none.
+    const menu = Object.entries(MENUS).find(([, pages]) => (pages as readonly string[]).includes(path));
+    if (menu) {
+      const tabs = page.getByRole("navigation", { name: menu[0], exact: true }).getByRole("link");
+      expect(await tabs.evaluateAll((links) => links.map((link) => new URL((link as HTMLAnchorElement).href).pathname.replace(/^\/zh-TW/, ""))), path)
+        .toEqual([...menu[1]]);
+      await expect(tabs.and(page.locator('[aria-current="page"]')), path).toHaveAttribute("href", `/zh-TW${path}`);
+    } else {
+      await expect(page.locator(".admin-menu-tabs"), path).toHaveCount(0);
+    }
     if (path === "/admin/site-pages") {
       await expect(page.getByRole("textbox", { name: "文件標題", exact: true })).toHaveValue("Synthetic privacy draft");
     }

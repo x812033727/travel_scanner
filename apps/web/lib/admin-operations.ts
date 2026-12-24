@@ -8,6 +8,19 @@ export type AdminNavigationItem = {
   capability?: string;
   badge_count?: number;
   badge_key?: string;
+  /** Pages with the same menu are one sidebar entry, and each is a tab of the others. */
+  menu?: string;
+  /** An allowed address the sidebar does not list: other pages link to it. */
+  hidden?: boolean;
+};
+
+/** One line of the sidebar: a page, or the pages of one menu. */
+export type AdminSidebarEntry = {
+  key: string;
+  href: string;
+  group: AdminNavGroup;
+  menu?: string;
+  pages: AdminNavigationItem[];
 };
 
 export type AdminServiceState = {
@@ -28,6 +41,8 @@ export type AdminBootstrap = {
   can_manage_database: boolean;
 };
 
+// The same rows, order, menus and groups as NAVIGATION_REGISTRY in the API, which is the one
+// the console uses whenever the API answers.
 export const fallbackAdminNavigation: AdminNavigationItem[] = [
   { key: "dashboard", href: "/admin", group: "overview", capability: "dashboard.read" },
   { key: "guides", href: "/admin/guides", group: "content", capability: "content.read" },
@@ -35,20 +50,20 @@ export const fallbackAdminNavigation: AdminNavigationItem[] = [
   { key: "videos", href: "/admin/videos", group: "content", capability: "content.read", badge_key: "video_reviews_pending" },
   { key: "hotspots", href: "/admin/hotspots", group: "content", capability: "content.read" },
   { key: "foods", href: "/admin/foods", group: "content", capability: "content.read" },
-  { key: "hotels", href: "/admin/hotels", group: "content", capability: "content.read" },
-  { key: "catalogReview", href: "/admin/catalog-review", group: "content", capability: "content.read" },
-  { key: "travelServices", href: "/admin/travel-services", group: "content", capability: "content.read" },
-  { key: "community", href: "/admin/community", group: "community", capability: "community.read" },
-  { key: "pets", href: "/admin/pet-friendly", group: "community", capability: "community.read" },
-  { key: "partners", href: "/admin/partners", group: "operations", capability: "content.read" },
-  { key: "analytics", href: "/admin/analytics", group: "operations", capability: "analytics.read" },
+  { key: "hotels", href: "/admin/hotels", group: "content", capability: "content.read", menu: "stays" },
+  { key: "travelServices", href: "/admin/travel-services", group: "content", capability: "content.read", menu: "stays" },
+  { key: "partners", href: "/admin/partners", group: "content", capability: "content.read", menu: "stays" },
+  { key: "catalogReview", href: "/admin/catalog-review", group: "content", capability: "content.read", hidden: true },
+  { key: "community", href: "/admin/community", group: "community", capability: "community.read", menu: "community" },
+  { key: "pets", href: "/admin/pet-friendly", group: "community", capability: "community.read", menu: "community" },
   { key: "users", href: "/admin/users", group: "operations", capability: "users.read" },
+  { key: "analytics", href: "/admin/analytics", group: "operations", capability: "analytics.read" },
   { key: "usage", href: "/admin/usage-settings", group: "operations", capability: "settings.read" },
-  { key: "layout", href: "/admin/layout-settings", group: "operations", capability: "settings.read" },
-  { key: "uiText", href: "/admin/ui-text", group: "operations", capability: "settings.read" },
-  { key: "sitePages", href: "/admin/site-pages", group: "operations", capability: "settings.read" },
-  { key: "system", href: "/admin/system-settings", group: "system", capability: "settings.read" },
-  { key: "providers", href: "/admin/settings", group: "operations", capability: "settings.read" },
+  { key: "uiText", href: "/admin/ui-text", group: "operations", capability: "settings.read", menu: "siteContent" },
+  { key: "sitePages", href: "/admin/site-pages", group: "operations", capability: "settings.read", menu: "siteContent" },
+  { key: "providers", href: "/admin/settings", group: "system", capability: "settings.read", menu: "settings" },
+  { key: "system", href: "/admin/system-settings", group: "system", capability: "settings.read", menu: "settings" },
+  { key: "layout", href: "/admin/layout-settings", group: "system", capability: "settings.read", menu: "settings" },
   { key: "database", href: "/admin/database", group: "system", capability: "database.read" },
   { key: "drive", href: "/admin/drive", group: "system", capability: "content.read" },
   { key: "deployments", href: "/admin/deployments", group: "system", capability: "deploy.read" },
@@ -93,6 +108,8 @@ function navigation(value: unknown): AdminNavigationItem[] {
       capability: typeof row.capability === "string" ? row.capability : undefined,
       badge_count: typeof row.badge_count === "number" ? row.badge_count : undefined,
       badge_key: typeof row.badge_key === "string" ? row.badge_key : undefined,
+      menu: typeof row.menu === "string" && row.menu ? row.menu : undefined,
+      hidden: row.hidden === true ? true : undefined,
     }];
   });
 }
@@ -160,11 +177,50 @@ export function visibleAdminNavigation(bootstrap: AdminBootstrap): AdminNavigati
   });
 }
 
+/** Whether an address is a page or something below it. The overview owns only itself. */
+export function adminPathIsUnder(href: string, pathname: string): boolean {
+  return href === "/admin"
+    ? pathname === "/admin" || pathname === "/admin/"
+    : pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function canAccessAdminPath(bootstrap: AdminBootstrap, candidate: string, locale?: string): boolean {
   let pathname = candidate.split(/[?#]/, 1)[0] || "/admin";
   if (locale && pathname.startsWith(`/${locale}/`)) pathname = pathname.slice(locale.length + 1);
   if (!pathname.startsWith("/admin")) return false;
-  return visibleAdminNavigation(bootstrap).some((item) => item.href === "/admin"
-    ? pathname === "/admin" || pathname === "/admin/"
-    : pathname === item.href || pathname.startsWith(`${item.href}/`));
+  return visibleAdminNavigation(bootstrap).some((item) => adminPathIsUnder(item.href, pathname));
+}
+
+/** The page an address belongs to. */
+export function adminPageFor(pages: AdminNavigationItem[], pathname: string): AdminNavigationItem | undefined {
+  return pages.find((item) => adminPathIsUnder(item.href, pathname));
+}
+
+/**
+ * The sidebar: one entry for each menu, where its first page is, and one for each page
+ * outside a menu. A menu the reader sees one page of is that page.
+ */
+export function adminSidebarEntries(pages: AdminNavigationItem[]): AdminSidebarEntry[] {
+  const entries: AdminSidebarEntry[] = [];
+  const menus = new Map<string, AdminSidebarEntry>();
+  for (const page of pages) {
+    if (page.hidden) continue;
+    const open = page.menu ? menus.get(page.menu) : undefined;
+    if (open) { open.pages.push(page); continue; }
+    const entry: AdminSidebarEntry = { key: page.key, href: page.href, group: page.group, pages: [page] };
+    if (page.menu) menus.set(page.menu, entry);
+    entries.push(entry);
+  }
+  for (const [menu, entry] of menus) {
+    if (entry.pages.length > 1) { entry.key = menu; entry.menu = menu; }
+  }
+  return entries;
+}
+
+/** The tabs above a page: the pages of its menu, in order. None for a page that stands alone. */
+export function adminMenuPages(pages: AdminNavigationItem[], pathname: string): AdminNavigationItem[] {
+  const current = adminPageFor(pages, pathname);
+  if (!current?.menu || current.hidden) return [];
+  const members = pages.filter((page) => page.menu === current.menu && !page.hidden);
+  return members.length > 1 ? members : [];
 }

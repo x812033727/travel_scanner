@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { adminDomainsCopy } from "@/lib/admin-domains-copy";
 import { useAdminWorkspaceNavigation, type AdminWorkspaceConfig } from "@/lib/admin-workspace-navigation";
 import { AdminDomainWorkspace } from "./admin-domain-workspace";
@@ -36,7 +37,7 @@ export function AdminFoodsWorkspace() {
   return <AdminDomainWorkspace id="foods" navigation={nav} tabs={tabs} sections={sections} settings={<AdminSettingsPanel scope="foods" provider={nav.query.get("provider") ?? undefined} field={nav.query.get("field") ?? undefined} />}>
     {(nav.tab === "catalog" || nav.tab === "review") && nav.section === "merchants" && <AdminFoodMerchantsPanel key={nav.tab + taxonomy} initialTaxonomy={taxonomy} initialStatus={nav.tab === "review" ? "pending" : ""} />}
     {(nav.tab === "catalog" || nav.tab === "review") && nav.section === "dishes" && <AdminFoodsPanel key={nav.tab} initialStatus={nav.tab === "review" ? "pending" : ""} />}
-    {nav.tab === "review" && nav.section === "ai" && <><p className="my-3 text-sm text-[var(--muted)]">{copy.reviewScope}</p><AdminCatalogReviewPanel scope="foods" /></>}
+    {nav.tab === "review" && nav.section === "ai" && <><p className="my-3 text-sm text-[var(--muted)]">{copy.reviewScope} <Link href="/admin/catalog-review" className="font-semibold text-[var(--teal)] underline">{copy.history}</Link></p><AdminCatalogReviewPanel scope="foods" /></>}
     {/* Each coordinate queue page costs Google calls: never mount it in an inactive panel. */}
     {nav.tab === "completion" && nav.section === "coordinates" && <AdminMerchantCoordinateQueue />}
     {nav.tab === "completion" && nav.section === "taxonomy" && <><AdminFoodAreasPanel /><AdminFoodCategoriesPanel /></>}
