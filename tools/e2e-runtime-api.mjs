@@ -172,6 +172,12 @@ const shortsFiles = new Map([
   [shortsHash(shortsPreview), { body: shortsPreview, type: "video/mp4" }],
   [shortsHash(shortsCover), { body: shortsCover, type: "image/png" }],
 ]);
+const scriptEpisode = {
+  path: "Synthetic Series/A-Category/A01/製作檔/synthetic-script-a01", series: "Synthetic Series", category: "A-Category", code: "A01", slug: "synthetic-script-a01",
+  folder_url: "https://drive.google.com/drive/folders/synthetic-folder-id", modified_at: "2026-12-20T03:00:00Z", synced_at: "2026-12-24T03:00:00Z", files: 12, bytes: 3145728,
+  has: ["script", "review"], parts: [{ name: "review", files: 1, bytes: 100 }],
+  docs: [{ name: "script/script.md", bytes: 60, url: null }], site: null,
+};
 const shortsProjects = ["making", "needs_you", "library", "slotted", "scheduled", "published", "missed", "dropped"].map((state, index) => ({
   slug: `synthetic-shorts-${state.replaceAll("_", "-")}`, title: `Synthetic Shorts ${state}`,
   stage: state === "making" ? "render" : "final", checklist: [], pending: state === "needs_you" ? 1 : 0,
@@ -390,6 +396,20 @@ function serveShortsFixture(request, response, url) {
     body = { items, total: items.length, page: 1, pages: items.length ? 1 : 0, facets: {
       category: [], state: [], shelf: [{ code: "shorts", count: shortsProjects.length }], series: [], topic: [],
     } };
+  }
+  else if (path === "/api/v1/admin/video-scripts") {
+    // The scripts tab: one episode folder as the worker would have listed it on Google Drive.
+    const series = url.searchParams.get("series");
+    const items = !series || series === scriptEpisode.series ? [scriptEpisode] : [];
+    body = {
+      sync: { checked_at: "2026-12-24T03:00:00Z", synced_at: "2026-12-24T03:00:00Z", status: "updated", error: null, requested_at: null, listed: [{ series: scriptEpisode.series, episodes: 1, found: true }], remaining: 0, episodes: 1 },
+      series: [{ name: scriptEpisode.series, count: 1 }], categories: series ? [{ name: scriptEpisode.category, count: items.length }] : [],
+      items, total: items.length, page: 1, page_size: 25,
+    };
+  }
+  else if (path === "/api/v1/admin/video-scripts/document") {
+    if (url.searchParams.get("path") !== scriptEpisode.path) return false;
+    body = { path: scriptEpisode.path, name: url.searchParams.get("name"), text: "# Synthetic script\n\nA line of the finished script." };
   }
   else if (path.startsWith("/api/v1/admin/videos/synthetic-shorts-")) {
     const [, slug, hash] = /^\/api\/v1\/admin\/videos\/([^/]+)(?:\/files\/([a-f0-9]{64}))?$/.exec(path) ?? [];

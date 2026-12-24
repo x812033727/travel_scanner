@@ -963,7 +963,7 @@ describe("AdminVideoReviews", () => {
     const retired = render(<AdminOperationsProvider bootstrap={bootstrap(["content.read"])}><AdminVideoReviews /></AdminOperationsProvider>);
     await screen.findByRole("table", { name: "全部影片" });
     expect(screen.queryByRole("region", { name: "單集漫劇" })).toBeNull();
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["影片", "劇本", "題目池", "設定"]);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["影片", "腳本", "題目池", "設定"]);
     retired.unmount();
     window.history.replaceState(null, "", "/");
     render(<AdminOperationsProvider bootstrap={bootstrap(["content.read"])}><AdminVideoSeries onOpenVideo={() => undefined} /></AdminOperationsProvider>);

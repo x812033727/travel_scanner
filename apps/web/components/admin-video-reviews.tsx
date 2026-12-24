@@ -17,7 +17,7 @@ import { DocPanel, type Series } from "@/components/admin-video-series";
 import { AdminVideoSettings } from "@/components/admin-video-settings";
 import { AdminVideoRenewal } from "@/components/admin-video-renewal";
 import { AdminVideoPools } from "@/components/admin-video-pools";
-import { AdminVideoDramas } from "@/components/admin-video-dramas";
+import { AdminVideoScripts } from "@/components/admin-video-scripts";
 import { canRecordShortUpload, handPushedShort, ShortLinkForm } from "@/components/admin-video-short-link";
 import { stateTone } from "@/components/admin-video-shorts-data";
 import { SlidesRequests } from "@/components/admin-video-slides-requests";
@@ -29,7 +29,7 @@ import { Button, Tabs } from "@/components/community/ui";
 import { useAdminQueryState, useAdminQueryValue } from "@/lib/admin-workspace-navigation";
 import { api } from "@/lib/api";
 import { videoPoolsCopy } from "@/lib/video-pools-copy";
-import { videoDramasCopy } from "@/lib/video-dramas-copy";
+import { videoScriptsCopy } from "@/lib/video-scripts-copy";
 
 // The review card, the gate bodies and the shared types live in admin-video-review-card.tsx;
 // these two are re-exported so older imports keep working. This file holds the list of videos,
@@ -630,7 +630,7 @@ const TABS = ["reviews", "scripts", "pools", "settings"] as const;
 export function AdminVideoReviews() {
   const t = useTranslations("admin.videoReviews");
   const pools = videoPoolsCopy(useLocale());
-  const scripts = videoDramasCopy(useLocale());
+  const scripts = videoScriptsCopy(useLocale());
   const [slug, setSlug] = useAdminQueryValue("video", "", (value) => SLUG.test(value));
   const [tab, setTab] = useAdminQueryState("tab", TABS, "reviews");
   if (slug) return <ProjectDetail slug={slug} onBack={() => setSlug("")} onOpen={setSlug} />;
@@ -639,7 +639,7 @@ export function AdminVideoReviews() {
       items={[{ value: "reviews", label: t("tabReviews") }, { value: "scripts", label: scripts.tab }, { value: "pools", label: pools.tab }, { value: "settings", label: t("tabSettings") }]}>
       {tab === "reviews" && <ProjectList onOpen={setSlug} />}
       {tab === "pools" && <AdminVideoPools />}
-      {tab === "scripts" && <AdminVideoDramas />}
+      {tab === "scripts" && <AdminVideoScripts onOpenVideo={setSlug} />}
       {tab === "settings" && <><div className="mt-6 grid gap-6"><YoutubeChannelCard /><AdminVideoAdsCard /></div><AdminVideoSettings /></>}
     </Tabs>
   </div>;

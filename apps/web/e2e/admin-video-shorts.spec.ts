@@ -1,6 +1,6 @@
 import { expect, test as base, type Page, type Request } from "@playwright/test";
 import messages from "../messages/zh-TW/admin.json" with { type: "json" };
-import dramas from "../lib/video-dramas-messages/zh-TW.json" with { type: "json" };
+import scripts from "../lib/video-scripts-messages/zh-TW.json" with { type: "json" };
 import pools from "../lib/video-pools-messages/zh-TW.json" with { type: "json" };
 import { pretendSignedIn } from "./session";
 
@@ -52,7 +52,7 @@ const test = base.extend<{ runtimeGuard: void }>({
 });
 test.use({ timezoneId: "Asia/Taipei", serviceWorkers: "block", trace: "retain-on-failure" });
 
-const TAB_LABELS = [reviews.tabReviews, dramas.tab, pools.tab, reviews.tabSettings];
+const TAB_LABELS = [reviews.tabReviews, scripts.tab, pools.tab, reviews.tabSettings];
 
 /** The page's tabs as the viewport shows them: a tab list, or a select on a phone. */
 async function tabLabels(page: Page) {
@@ -112,6 +112,23 @@ for (const retired of ["drama", "shorts", "plans"]) {
     expect(await tabLabels(page)).toEqual(TAB_LABELS);
   });
 }
+
+test("the scripts tab lists what the worker read from Google Drive, and opens a script", async ({ page }) => {
+  await page.goto("/zh-TW/admin/videos?tab=scripts");
+  const card = page.getByTestId("script-episode");
+  await expect(card).toHaveCount(1);
+  await expect(card.getByRole("heading", { name: "synthetic-script-a01", exact: true })).toBeVisible();
+  await expect(page.getByTestId("script-drive-sync")).toContainText("Google Drive");
+  await expect(card.getByText(scripts.site.missing, { exact: true })).toBeVisible();
+  await expect(card.getByRole("link", { name: scripts.folder, exact: true })).toHaveAttribute("href", "https://drive.google.com/drive/folders/synthetic-folder-id");
+  await card.getByText(scripts.read, { exact: true }).click();
+  await expect(card.getByRole("tabpanel")).toContainText("A line of the finished script.");
+  // The series is in the address, so the view survives a reload.
+  await page.getByRole("group", { name: scripts.seriesLabel, exact: true }).getByRole("button", { name: /^Synthetic Series/ }).click();
+  await expect(page).toHaveURL(/drive_series=Synthetic(\+|%20)Series/);
+  await page.reload();
+  await expect(page.getByTestId("script-episode")).toHaveCount(1);
+});
 
 test("the catalog lists the Shorts under their own shelf and nowhere else", async ({ page }) => {
   await page.goto("/zh-TW/admin/videos");
