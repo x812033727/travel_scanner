@@ -23,7 +23,7 @@ scope:
   - apps/api/migrations/versions/0145_video_runpod_clip_provider.py
   - apps/api/tests/test_video_media_runpod.py
   - apps/web/components/admin-video-settings.tsx
-  - apps/web/components/admin-video-settings-drama.tsx
+  - apps/web/components/admin-video-settings-media.tsx
 ---
 
 # RunPod Serverless as a server media provider so the worker buys H3 clips itself

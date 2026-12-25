@@ -20,6 +20,7 @@ from redis.exceptions import RedisError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.service import load_runtime_settings
+from app.video_automation import retired
 from app.video_reviews.admin_service import review_store
 from app.video_shorts import publish, stats
 from app.video_shorts.quota import QUOTA_REASONS, Quota, pacific_day
@@ -103,12 +104,18 @@ async def tick(session: AsyncSession, redis: Redis, now: datetime | None = None)
         # What was scheduled since the last knock is marked first: a slot whose Short is on
         # YouTube's schedule is not one that ran out of time.
         scheduled = await publish.settle(session, moment)
-        changes = await lock_due_slots(session, moment)
+        # The calendar stopped with the host line: no slot is locked and nothing is sent, while
+        # what is on YouTube already keeps being settled, read and verified.
+        stopped = retired.shorts_line_stopped()
+        changes = [] if stopped else await lock_due_slots(session, moment)
         await session.commit()
         channel = await channel_facts(session)
         quota = Quota(redis, moment)
-        store = review_store(await load_runtime_settings(session))
-        sent = await publish.send_due(session, store, row, channel, quota, moment)
+        if stopped:
+            sent = publish.Sent()
+        else:
+            store = review_store(await load_runtime_settings(session))
+            sent = await publish.send_due(session, store, row, channel, quota, moment)
         usable = channel.linked and not channel.problem
         read = (
             await _read(session, quota, moment)

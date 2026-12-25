@@ -118,3 +118,6 @@ npm run lint:web && npm run check:i18n && npm run typecheck:web && npm run test:
   skill).
 - series.mjs is bound by the duration receipt (docs/videos/long-form/review.json): a change there
   needs the independent re-bind.
+- 2026-12-25: the owner stopped the host's drama line, so the worker plans no series documents and
+  the series page this describes is gone. Unless the line comes back, close this with
+  `2026-12-25-remove-the-drama-and-shorts-host`.

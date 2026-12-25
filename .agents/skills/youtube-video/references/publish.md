@@ -108,18 +108,20 @@ YouTube 要自動產生章節列，說明欄的時間戳必須：第一個是 `0
 
 ## Shorts 的上架
 
-Shorts 不用 `upload.md`，也不走 `tools/video/cli.mjs package`：`node tools/video/shorts/cli.mjs package --dir <成品>` 寫 `upload/metadata.json` 與說明，`push` 送上傳包審核（`files`、`descriptions`、`captions`、`disclosure` 四項全過就核准），影片進片庫，伺服器把它排進月曆的時段（做法在 `shorts.md`，設計在 `docs/videos/SHORTS.md` §上架）。上架的時間是時段的時間，不是站主每支選。
+Shorts 不用 `upload.md`，也不走 `tools/video/cli.mjs package`：`node tools/video/shorts/cli.mjs package --dir <成品>` 寫 `upload/metadata.json` 與說明，`push` 送上傳包審核（`files`、`descriptions`、`captions`、`disclosure` 四項全過就核准），之後由站主上傳：在 YouTube Studio 傳成私人，到 `/admin/videos` 那支影片的頁面貼上網址、填公開時間（做法在 `shorts.md`，設計在 `docs/videos/SHORTS.md` §上架）。
 
-**有沒有自動上架授權**：站主在 Shorts 設定按「自動上架授權」，同意的是一段列出範圍的條文（頻道、內容線、一天最多幾支、公開時間、網站會設定的欄位、只設私人加排程）。之後工人每 5 分鐘敲一次門（`shorts/cli.mjs tick`），網站在時段前 `lock_hours`（預設 24）小時鎖定那一格，影片有 YouTube id 就自己送 `videos.update`（標題、說明、標籤、分類、兒童設定、合成內容揭露、私人加 `publishAt` 等於時段的時間）與 `captions.insert`。範圍外的那一支不送、原因寫在那一格上。沒有授權、授權過期（90 天）或按了暫停時，Shorts 照樣做、照樣排時段，每一支在「可以上架」等站主自己按「送到 YouTube」，跟長片一樣。站主隨時可以暫停，或按「撤回已排程的」把還沒公開的影片取消排程（保持私人，同時暫停）。
+**2026-12-25 起月曆與自動上架停用**：網站不再替 Shorts 排時段、鎖格或自動送出，後台也沒有 Shorts 分頁；下面兩段只留作紀錄。
 
-**稽核通過前：站主只拖檔案**（現在唯一的做法）：
+**有沒有自動上架授權（已停用）**：站主在 Shorts 設定按「自動上架授權」，同意的是一段列出範圍的條文（頻道、內容線、一天最多幾支、公開時間、網站會設定的欄位、只設私人加排程）。之後工人每 5 分鐘敲一次門（`shorts/cli.mjs tick`），網站在時段前 `lock_hours`（預設 24）小時鎖定那一格，影片有 YouTube id 就自己送 `videos.update`（標題、說明、標籤、分類、兒童設定、合成內容揭露、私人加 `publishAt` 等於時段的時間）與 `captions.insert`。範圍外的那一支不送、原因寫在那一格上。沒有授權、授權過期（90 天）或按了暫停時，Shorts 照樣做、照樣排時段，每一支在「可以上架」等站主自己按「送到 YouTube」，跟長片一樣。站主隨時可以暫停，或按「撤回已排程的」把還沒公開的影片取消排程（保持私人，同時暫停）。
+
+**稽核通過前：站主只拖檔案（月曆用的做法，已停用）**：
 
 1. Shorts 分頁的「等你上傳」列出接下來 `upload_ahead_days`（預設 10）天要上的 Shorts；按「下載這一批」拿到一個 zip，檔名是 `mokaair-short-<slug>.mp4`。
 2. 在 YouTube Studio 把這些 mp4 一次拖進上傳視窗（一次最多 15 個），瀏覽權限選私人，其他欄位都不填、檔名帶出來的標題也不用改。
 3. 回到分頁按「我上傳好了」：網站讀頻道最近上傳的影片，用上傳檔名（讀不到時用 Studio 從檔名帶出的標題）對回每一支，再核對是私人、長度跟成片差不到 1 秒。每一支回一個結果：對到、重複上傳、找不到、不是私人、長度不符。
 4. 對不到的列在「需要你」，改用「送到 YouTube」表單貼網址。時段到了還沒有影片的那一支回到片庫，那一格記成錯過，不會補發在別的時間。
 
-**稽核通過後**：網站在鎖定時自己用 `videos.insert` 上傳（票 `2026-09-28-video-shorts-auto-upload`）還沒做；在那之前，即使稽核通過，也照上面拖檔案。
+**稽核通過後**：網站在鎖定時自己用 `videos.insert` 上傳（票 `2026-09-28-video-shorts-auto-upload`）沒有做，月曆停用後也不需要。
 
 **跟長片送出去的差別**：
 

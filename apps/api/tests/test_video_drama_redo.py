@@ -38,6 +38,9 @@ from tests.test_video_story_admin import BASE, _audits, _client, _user
 from tests.test_video_story_redo import NOON, _episode_row, _requests, _token
 from tests.test_video_story_redo import clock as redo_clock
 
+# The line this module tests is retired; its code runs here as it was (conftest.py).
+pytestmark = pytest.mark.usefixtures("drama_line_running")
+
 db = story_db
 clock = redo_clock
 

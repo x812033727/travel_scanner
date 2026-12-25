@@ -13,26 +13,22 @@ import { api } from "@/lib/api";
 /**
  * The model of each video stage, on the AI settings page. It saves through its own route, so
  * the rest of the video settings stay on /admin/videos and neither page overwrites the other.
- * The drama has its own six choices (docs/videos/DRAMA-FLOW.md, section 1), or follows the tutorial's
- * when "same as the tutorial" is ticked: the route then receives null. The Shorts have the same
- * block (docs/videos/SHORTS.md), stored on the Shorts settings and saved on its own: it sends
- * only `stage_models` to /admin/video-shorts/settings, so the Shorts tab's settings stay as they are.
+ * Only the host worker runs these stages. The brand stories, which it writes in the drama format,
+ * have their own six choices (stored as drama_stage_models), or follow the tutorial's when "same as
+ * the tutorial" is ticked: the route then receives null. The Shorts' own choices went with their
+ * host line (the owner, 2026-12-25); what is stored for them stays as it is.
  */
 export function AdminVideoModelSettings({ onSaved }: { onSaved?: (view: VideoSettingsView) => void }) {
   const t = useTranslations("admin.videoSettings");
   const manage = useAdminActionGuard("settings.manage");
   const [view, setView] = useState<VideoSettingsView | null>(null);
   const [draft, setDraft] = useState<StageModels | null>(null);
-  const [drama, setDrama] = useState<StageModels | null>(null);
+  const [stories, setStories] = useState<StageModels | null>(null);
   const [error, setError] = useState("");
   const [saveError, setSaveError] = useState("");
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
-  // undefined until the Shorts settings answer; null follows the tutorial's models.
-  const [shorts, setShorts] = useState<StageModels | null | undefined>(undefined);
-  const [shortsError, setShortsError] = useState("");
-  const [shortsSaved, setShortsSaved] = useState(false);
-  const show = useCallback((value: VideoSettingsView) => { setView(value); setDraft(value.stage_models); setDrama(value.drama?.drama_stage_models ?? null); }, []);
+  const show = useCallback((value: VideoSettingsView) => { setView(value); setDraft(value.stage_models); setStories(value.drama?.drama_stage_models ?? null); }, []);
   const load = useCallback(() => {
     api<VideoSettingsView>("/admin/video-automation/settings").then((value) => {
       if (!isVideoSettings(value)) throw new Error(t("loadError"));
@@ -40,11 +36,6 @@ export function AdminVideoModelSettings({ onSaved }: { onSaved?: (view: VideoSet
       setError("");
     })
       .catch((problem: unknown) => setError(problem instanceof Error ? problem.message : ""));
-    api<ShortsStageModels>("/admin/video-shorts/settings").then((value) => {
-      setShorts(value.stage_models ?? null);
-      setShortsError("");
-    })
-      .catch((problem: unknown) => setShortsError(problem instanceof Error && problem.message ? problem.message : t("shortsModelsLoadError")));
   }, [show, t]);
   useEffect(load, [load]);
 
@@ -52,15 +43,14 @@ export function AdminVideoModelSettings({ onSaved }: { onSaved?: (view: VideoSet
   if (!view || !draft) return <p className="text-[var(--muted)]">{t("loading")}</p>;
   const disabled = !manage.allowed || busy;
   const edit = (models: StageModels) => { setDraft(models); setSaved(false); };
-  const editDrama = (models: StageModels | null) => { setDrama(models); setSaved(false); };
-  const editShorts = (models: StageModels | null) => { setShorts(models); setShortsSaved(false); };
+  const editStories = (models: StageModels | null) => { setStories(models); setSaved(false); };
 
   async function save() {
     if (!draft) return;
     setBusy(true);
     setSaveError("");
     try {
-      const next = await api<VideoSettingsView>("/admin/video-automation/settings/models", { method: "PUT", body: JSON.stringify({ stage_models: draft, drama_stage_models: drama }) });
+      const next = await api<VideoSettingsView>("/admin/video-automation/settings/models", { method: "PUT", body: JSON.stringify({ stage_models: draft, drama_stage_models: stories }) });
       show(next);
       setSaved(true);
       onSaved?.(next);
@@ -71,22 +61,7 @@ export function AdminVideoModelSettings({ onSaved }: { onSaved?: (view: VideoSet
     }
   }
 
-  async function saveShorts() {
-    if (shorts === undefined) return;
-    setBusy(true);
-    setShortsError("");
-    try {
-      const next = await api<ShortsStageModels>("/admin/video-shorts/settings", { method: "PUT", body: JSON.stringify({ stage_models: shorts }) });
-      setShorts(next.stage_models ?? null);
-      setShortsSaved(true);
-    } catch (problem) {
-      setShortsError(problem instanceof Error ? problem.message : t("saveError"));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  /** One stage's vendor and model selects; `legend` tells a drama's apart from the tutorial's. */
+  /** Each stage's vendor and model selects; `legend` tells a brand story's apart from the tutorial's. */
   const stageFields = (models: StageModels, legend: (stage: (typeof STAGES)[number]) => string, change: (models: StageModels) => void) => STAGES.map((stage) => {
     const choice = models[stage];
     const options = view.model_options[choice.provider] ?? [];
@@ -115,28 +90,14 @@ export function AdminVideoModelSettings({ onSaved }: { onSaved?: (view: VideoSet
     </div>
     <p className="text-sm leading-6 text-[var(--muted)]">{t("modelsHelp")}</p>
     <div className="grid gap-3 md:grid-cols-2">{stageFields(draft, (stage) => t(`stages.${stage}`), edit)}</div>
-    <section aria-label={t("dramaModelsTitle")} className="grid gap-3 border-t border-[var(--line)] pt-4">
-      <h3 className="text-lg font-bold">{t("dramaModelsTitle")}</h3>
-      <p className="text-sm leading-6 text-[var(--muted)]">{t("dramaModelsHelp")}</p>
-      <label className="flex min-h-11 items-center gap-2 font-semibold"><input type="checkbox" checked={drama === null} disabled={disabled} onChange={(event) => editDrama(event.target.checked ? null : { ...draft })} />{t("fields.drama_stage_models_follow")}</label>
-      {drama && <div className="grid gap-3 md:grid-cols-2">{stageFields(drama, (stage) => t("dramaStage", { stage: t(`stages.${stage}`) }), editDrama)}</div>}
+    <section aria-label={t("storyModelsTitle")} className="grid gap-3 border-t border-[var(--line)] pt-4">
+      <h3 className="text-lg font-bold">{t("storyModelsTitle")}</h3>
+      <p className="text-sm leading-6 text-[var(--muted)]">{t("storyModelsHelp")}</p>
+      <label className="flex min-h-11 items-center gap-2 font-semibold"><input type="checkbox" checked={stories === null} disabled={disabled} onChange={(event) => editStories(event.target.checked ? null : { ...draft })} />{t("fields.story_stage_models_follow")}</label>
+      {stories && <div className="grid gap-3 md:grid-cols-2">{stageFields(stories, (stage) => t("storyStage", { stage: t(`stages.${stage}`) }), editStories)}</div>}
     </section>
     {saveError && <p role="alert" className="text-sm text-red-800">{saveError}</p>}
     {saved && <p role="status" className="text-sm text-[var(--teal)]">{t("saved")}</p>}
     <div><Button disabled={disabled} onClick={() => void save()}>{busy ? t("saving") : t("saveModels")}</Button></div>
-    <section aria-label={t("shortsModelsTitle")} className="grid gap-3 border-t border-[var(--line)] pt-4">
-      <h3 className="text-lg font-bold">{t("shortsModelsTitle")}</h3>
-      <p className="text-sm leading-6 text-[var(--muted)]">{t("shortsModelsHelp")}</p>
-      {shorts !== undefined && <>
-        <label className="flex min-h-11 items-center gap-2 font-semibold"><input type="checkbox" checked={shorts === null} disabled={disabled} onChange={(event) => editShorts(event.target.checked ? null : { ...draft })} />{t("shortsModelsFollow")}</label>
-        {shorts && <div className="grid gap-3 md:grid-cols-2">{stageFields(shorts, (stage) => t("shortsStage", { stage: t(`stages.${stage}`) }), editShorts)}</div>}
-      </>}
-      {shortsError && <p role="alert" className="text-sm text-red-800">{shortsError}</p>}
-      {shortsSaved && <p role="status" className="text-sm text-[var(--teal)]">{t("saved")}</p>}
-      {shorts !== undefined && <div><Button disabled={disabled} onClick={() => void saveShorts()}>{busy ? t("saving") : t("saveShortsModels")}</Button></div>}
-    </section>
   </section>;
 }
-
-/** The part of the Shorts settings this block reads and writes (apps/api/app/video_shorts/schemas.py). */
-type ShortsStageModels = { stage_models: StageModels | null };

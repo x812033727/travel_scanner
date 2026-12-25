@@ -1023,6 +1023,14 @@ async def _series(session: AsyncSession, slug: str, *, lock: bool = False) -> Vi
     return row
 
 
+async def series_kind(session: AsyncSession, slug: str) -> str | None:
+    """``series``, ``one-off`` or ``story``; None when no series has this slug."""
+    kind: str | None = await session.scalar(
+        select(VideoDramaSeries.kind).where(VideoDramaSeries.slug == slug)
+    )
+    return kind
+
+
 async def _series_by_id(
     session: AsyncSession, series_id: Any, *, lock: bool = True
 ) -> VideoDramaSeries:
@@ -2427,14 +2435,18 @@ async def context_view(
     )
 
 
-async def next_job(session: AsyncSession, settings: VideoAutomationSettings) -> SeriesJobOut:
-    """The next document to plan or episode to start across every series, oldest series first."""
+async def next_job(
+    session: AsyncSession, settings: VideoAutomationSettings, *, only_kind: str | None = None
+) -> SeriesJobOut:
+    """The next document to plan or episode to start across every series, oldest series first;
+    ``only_kind`` leaves out the kinds whose line is retired (retired.py)."""
     rows = list(
         (
             await session.scalars(
                 select(VideoDramaSeries)
                 .where(
                     VideoDramaSeries.planning_only.is_(False),
+                    *([VideoDramaSeries.kind == only_kind] if only_kind is not None else []),
                     or_(
                         VideoDramaSeries.status.in_(ACTIVE_STATUSES),
                         and_(

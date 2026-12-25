@@ -62,8 +62,8 @@ StylePreset = Literal[
 # So That's Why (docs/videos/so-thats-why/), cute-cartoon the same series redrawn as a cute
 # cartoon, cute-mystery the history-and-curiosity series (docs/videos/history-curiosity/). Only
 # a one-off may use one; a long series and a story series are written from prompts that need a
-# cast. The tools (tools/video/core/drama.mjs) and the web (apps/web/lib/video-presets.ts) keep
-# the same list, and tools/video/core/explainer-family.test.mjs reads this line to compare them.
+# cast. The tools (tools/video/core/drama.mjs) keep the same list, and
+# tools/video/core/explainer-family.test.mjs reads this line to compare the two.
 EXPLAINER_PRESETS: tuple[StylePreset, ...] = ("flat-explainer", "cute-cartoon", "cute-mystery")
 
 
@@ -76,8 +76,7 @@ def is_explainer_preset(preset: str | None) -> bool:
 # looks are positive-only text written for MiniMax image-01 (US$0.0035 a picture at 1K), so the
 # server stores that id on the one-off's series row instead of following the drama settings'
 # model. flat-explainer is deliberately absent: with no model named it follows the settings, as
-# it always has. The request form preselects the same id (apps/web/lib/video-presets.ts
-# PRESET_IMAGE_MODEL), and tools/video/core/explainer-family.test.mjs compares the two tables.
+# it always has.
 PRESET_IMAGE_MODELS: dict[str, str] = {"cute-cartoon": "image-01", "cute-mystery": "image-01"}
 
 
@@ -358,11 +357,11 @@ class SettingsSave(StrictModel):
     """A save from the settings tab on /admin/videos.
 
     Every field may be left out, and a field left out (or sent as null) keeps its stored value:
-    the tab is three parts (tutorial, drama, shared) each saved on its own
-    (docs/videos/DRAMA-FLOW.md §一), the stage models are chosen on the AI settings page, and a
-    page built before a field existed sends none of it. The route lays what was sent over what is
-    stored and validates the whole as ``SettingsWrite``, which holds the bounds and the
-    consistency rules; inside ``drama`` too, only the fields sent change.
+    the tab's tutorial part and the cards of its shared part are each saved on their own, the
+    stage models are chosen on the AI settings page, and a page built before a field existed
+    sends none of it. The route lays what was sent over what is stored and validates the whole
+    as ``SettingsWrite``, which holds the bounds and the consistency rules; inside ``drama``
+    too, only the fields sent change.
     """
 
     enabled: bool | None = None

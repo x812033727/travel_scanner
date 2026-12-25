@@ -119,6 +119,7 @@ async def _post(body: dict[str, Any]) -> Any:
         return await client.post(ADMIN, json=body)
 
 
+@pytest.mark.usefixtures("drama_line_running")
 @pytest.mark.asyncio
 async def test_a_named_model_is_refused_at_filing_when_the_site_has_no_key_for_its_vendor(
     monkeypatch: pytest.MonkeyPatch,
@@ -136,6 +137,7 @@ async def test_a_named_model_is_refused_at_filing_when_the_site_has_no_key_for_i
     assert load.await_count == 1
 
 
+@pytest.mark.usefixtures("drama_line_running")
 @pytest.mark.asyncio
 async def test_a_cute_request_is_refused_before_any_key_is_read(
     monkeypatch: pytest.MonkeyPatch,
@@ -154,6 +156,7 @@ async def test_a_cute_request_is_refused_before_any_key_is_read(
     load.assert_not_awaited()
 
 
+@pytest.mark.usefixtures("drama_line_running")
 @pytest.mark.asyncio
 async def test_a_request_that_names_no_model_reads_no_keys_and_a_cast_preset_takes_none(
     monkeypatch: pytest.MonkeyPatch,

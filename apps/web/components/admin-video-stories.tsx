@@ -21,12 +21,14 @@ import { activeLocale } from "@/lib/locale-format";
 // The brand stories (docs/videos/STORY.md): a series of kind "story" whose episodes are the
 // planned backlog, one story each, imported from stories.json and made two a day by the worker. An
 // episode's beats are the story's plan (its id, category, region, publishing slot, the question,
-// six chapters, the facts to verify, the sources and the fact checker's caveats); after its first
-// read the series page reads only the list's part of them, and a plan is read when it opens. The Videos tab
-// shows the story series under the story category (AdminVideoStorySeries), and a series opens on its own page
-// (StorySeriesPage): what holds the next story back, pause, the stories ready to
-// upload with their next free slot, the list of every story, and the import. The changes ask for
-// content.manage, as the API's series endpoints do; a reader sees everything and changes nothing.
+// six chapters, the facts to verify, the sources and the fact checker's caveats); the series page
+// reads only the list's part of them, and a plan is read when it opens. AdminVideoStories lists the
+// story series (AdminVideoStorySeries), and a series opens on its own page (StorySeriesPage): what
+// holds the next story back, pause, the stories ready to upload with their next free slot, the list
+// of every story, and the import. The changes ask for content.manage, as the API's series endpoints
+// do; a reader sees everything and changes nothing.
+// No page shows this since the drama tab, where it lived, left /admin/videos on 2026-12-24. The host
+// still writes brand stories, so it is kept until the owner says whether they are managed here.
 type SeriesEpisode = Series["episodes"][number];
 // Where a story series stands against its limits, from the server (apps/api/app/video_automation
 // series.py story_quota, the same function that decides the worker's next job). A brand story is a
@@ -893,4 +895,29 @@ function StorySeriesDetail({ series, error, onBack, onOpenVideo, onChanged }: { 
       <div className="mt-4"><StoryImportForm seriesSlug={series.slug} canManage={manage.allowed} onImported={imported} /></div>
     </details>
   </section>;
+}
+
+/** One story series read for its page, with each story's list fields only: a hundred whole plans are over a megabyte. */
+function StorySeriesLoader({ slug, onBack, onOpenVideo }: { slug: string; onBack: () => void; onOpenVideo: (slug: string) => void }) {
+  const ts = useTranslations("admin.videoSeries");
+  const [series, setSeries] = useState<StorySeries | null>(null);
+  const [error, setError] = useState("");
+  const load = useCallback(() => {
+    api<StorySeries>(`/admin/video-automation/series/${slug}?beats=summary`)
+      .then((value) => { setSeries(value.kind === "story" ? value : null); setError(value.kind === "story" ? "" : slug); })
+      .catch((problem: unknown) => setError(message(problem)));
+  }, [slug]);
+  useRefresh(load);
+  if (series) return <StorySeriesPage series={series} error={error} onBack={onBack} onOpenVideo={onOpenVideo} onChanged={load} />;
+  return <section className="mt-6 grid gap-5">
+    <div><Button secondary onClick={onBack}><ArrowLeft aria-hidden size={18} />{ts("back")}</Button></div>
+    {error && <AdminErrorState title={ts("loadError")} detail={error} retry={load} retryLabel={ts("retry")} />}
+  </section>;
+}
+
+/** The story series, or one of them when the address names it. */
+export function AdminVideoStories({ onOpenVideo }: { onOpenVideo: (slug: string) => void }) {
+  const [slug, setSlug] = useAdminQueryValue("series", "", (value) => STORY_SERIES_SLUG.test(value));
+  if (slug) return <StorySeriesLoader slug={slug} onBack={() => setSlug("")} onOpenVideo={onOpenVideo} />;
+  return <AdminVideoStorySeries onOpenSeries={setSlug} />;
 }

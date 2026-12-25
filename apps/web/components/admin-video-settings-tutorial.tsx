@@ -12,10 +12,10 @@ import { fieldClass } from "@/components/community/ui";
 // topics, the stage models (read only), the standing instructions, the channel voice and the
 // video's shape, the illustrated slides' pictures (docs/videos/ILLUSTRATED.md), the daily news brief,
 // the budget and rounds, the approvals, and the prompts last sent for a slides video. It saves only
-// these fields; the drama and the shared parts are their own components.
+// these fields; the shared part is its own components.
 const numberFields = {
   schedule: [["draft_interval_hours", 6, 720], ["topics_per_run", 1, 3], ["max_waiting_drafts", 1, 10]],
-  // Every slides video runs at least eight minutes (apps/api migration 0117).
+  // Every slides video runs at least eight minutes (apps/api migration 0118).
   length: [["target_minutes_min", 8, 30], ["target_minutes_max", 8, 30]],
   budget: [["max_drafts_per_month", 0, 60], ["max_verify_rounds", 1, 5], ["max_retake_rounds", 0, 5]],
 } as const;
@@ -33,7 +33,7 @@ export function AdminVideoSettingsTutorial({ view, prompts, canManage, onSaved }
   const editSlides = (change: Partial<SlidesSettings>) => edit({ slides: { ...slides, ...change } });
   const brief = draft.daily_brief;
   const editBrief = (change: Partial<DailyBriefSettings>) => edit({ daily_brief: { ...brief, ...change } });
-  // Every image model the catalog offers, whichever vendor serves it; "" follows the drama's choice.
+  // Every image model the catalog offers, whichever vendor serves it; "" follows the shared choice.
   const imageModels = MEDIA_PROVIDERS.flatMap((provider) => (view.media_options?.images?.[provider] ?? []).map((option) => ({ ...option, provider })));
   const imageMissing = slides.slides_image_model !== null && !imageModels.some((option) => option.value === slides.slides_image_model);
   const imageVendor = imageModels.find((option) => option.value === slides.slides_image_model)?.provider ?? draft.drama.image_provider;

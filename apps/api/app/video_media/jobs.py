@@ -372,7 +372,7 @@ def _slides_image_model(row: VideoAutomationSettings) -> tuple[str, MediaModel]:
         row,
         model_id,
         f"投影片插畫的圖片模型 {model_id} 不能用；"
-        "請到影片審核的設定分頁換一個，或清空改用漫劇的模型",
+        "請到影片審核的設定分頁換一個，或清空改用「共用」的圖片模型",
     )
 
 
@@ -495,9 +495,10 @@ async def submit_job(
         raise MediaJobFailed(
             503,
             "video_media_disabled",
-            "投影片影片的插畫還沒開啟：請到影片審核的設定分頁打開插畫或漫劇"
+            "投影片影片的插畫還沒開啟：請到影片審核的設定分頁「教學影片」打開插畫，"
+            "或在「共用」打開付費生圖與生片"
             if slides
-            else "漫劇還沒開啟：請到影片審核的設定分頁打開",
+            else "付費生圖與生片還沒開啟：請到影片審核的設定分頁「共用」打開",
         )
     if kind == "clip" and slides:
         raise MediaJobFailed(

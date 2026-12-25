@@ -1,12 +1,14 @@
 # AI 漫劇路線：角色設定圖、關鍵影格、圖生影片、多角色配音、可開關CC、配樂
 
+> **2026-12-25 起，漫劇的主機產線停用**（站主：影片都從對話裡做）。後台沒有「漫劇」分頁，也不能再發起單集、作品或一鍵合集：網站對這些請求回 409 `video_drama_line_retired`，主機工人也領不到漫劇的工作（`apps/api/app/video_automation/retired.py`）。在對話裡做一集時，下面的 `video.json` 格式、指令、關卡、品檢與成本照用；寫「工人自動」「站主在後台發起」的段落只留作紀錄。付費生圖與生片的開關、模型、預算與自動核准在 `/admin/videos` 設定分頁的「共用」→「付費生圖與生片」。品牌故事（`kind: "story"`，`story.md`）仍由主機製作，不受影響。
+
 這條路線的成品是一支像《山海经之万兽圖鉴》那樣的 AI 動畫劇：每個鏡頭是一段 AI 生成的動態片段（先出關鍵影格，再圖生影片），旁白加多個角色配音，不燒錄字幕，有背景音樂與可開關繁中 CC；其他語言的標題說明與 CC 依核定範圍製作（下面第 14 步）。設計與為什麼這樣做在 `docs/videos/DRAMA.md`，單集與作品走同一條流程的設計在 `docs/videos/DRAMA-FLOW.md`；這份只寫**怎麼做**。投影片路線的共通部分（一次性設定、發音字典、CC 翻譯、上架包）在 `.agents/skills/youtube-video/references/automated.md`，作品多做的事（設定集、總綱、篇章細綱、討論串、一致性）在 `references/series.md`，這裡不重複。
 
 **單集就是一集的作品**：「新的漫劇」表單建立的是一部 `kind = one-off` 的作品，只有一集、只有一份文件——**故事聖經**（doc kind `bible`）。作品（`kind = series`）的文件是設定集 → 總綱 → 每篇細綱。之後每一集的步驟一樣。
 
 站主把關的關卡只有兩個，都可以先討論再核准：
 
-1. **文件**：單集的故事聖經；作品的設定集、總綱、每篇細綱。在 `/admin/videos` 的「漫劇」分頁核准，每份文件有一條討論串（subject `bible`、`setting`、`outline`、`chapter:<n>`）：站主寫一句話，工人下一輪讓企劃模型回覆或出新版本，滿意了才核准。
+1. **文件**：單集的故事聖經；作品的設定集、總綱、每篇細綱。停用前在後台核准，每份文件有一條討論串（subject `bible`、`setting`、`outline`、`chapter:<n>`）：站主寫一句話，工人下一輪讓企劃模型回覆或出新版本，滿意了才核准。
 2. **劇本**（`script`）：稿子通過檢查與連貫性查核、聽眾審稿之後，工人寫 `script.md` 並 `review-push --gate script`；站主在影片頁的劇本卡片讀、討論（subject `script:<集數>`）、核准。這一關在任何設定圖或片段花錢**之前**。漫劇設定的「劇本先給我看」（`series_script_gate`）關著時，工人在本機核准（備註「「劇本先給我看」關著，依設定自動核准」）。
 
 之後四關自動決定（`docs/videos/HANDS-OFF.md`），沒過的才在 `/admin/videos` 找站主：設定圖 `look`（`auto_pick_look`：judge 最高分達門檻、沒有問題就核准該角色）、旁白 `audio`（Jev 全過就核准，`drama_auto_approve_audio`）、分鏡 `storyboard`（`auto_approve_storyboard` 開著且 judge 全過）、成片 `final`（自動品管，`drama_auto_approve_final`）。上架確認（`publish`）與語言（`languages`）照投影片路線。
@@ -22,7 +24,7 @@
 
 | 項目 | 怎麼做 | 沒做會怎樣 |
 | --- | --- | --- |
-| 開啟漫劇 | 後台「影片審核 → 漫劇」分頁最上面的**漫劇設定**（`/admin/videos?tab=drama`）：`drama_enabled`、圖片／片段／音樂的供應商與模型、片段解析度與預設秒數、每月預算（片段秒、圖片、judge 次數、音樂首數）、單支上限 `max_usd_per_video`、judge 門檻、風格預設、角色聲音池、漫劇自己的旁白聲音與常設指示；關卡開關 `auto_pick_look`、`auto_approve_storyboard`、`drama_auto_approve_audio`、`drama_auto_approve_final`、「劇本先給我看」`series_script_gate`；文件退回後最多重寫幾輪 `series_doc_rewrites` | 「新的漫劇」與「新的作品」被 409 `video_drama_disabled` 拒絕；工人不問討論串與作品；`look`／`keyframes`／`clips`／`music` 結束碼 3 |
+| 允許付費生圖與生片 | 後台「影片審核 → 設定 → 共用」的**付費生圖與生片**（`/admin/videos?tab=settings&section=shared`）：`drama_enabled`、圖片／片段／音樂的供應商與模型、片段解析度與預設秒數、每月預算（片段秒、圖片、judge 次數、音樂首數）、單支上限 `max_usd_per_video`、judge 門檻、風格預設、角色聲音池、漫劇自己的旁白聲音與常設指示；關卡開關 `auto_pick_look`、`auto_approve_storyboard`、`drama_auto_approve_audio`、`drama_auto_approve_final`、「劇本先給我看」`series_script_gate`；文件退回後最多重寫幾輪 `series_doc_rewrites` | 「新的漫劇」與「新的作品」被 409 `video_drama_disabled` 拒絕；工人不問討論串與作品；`look`／`keyframes`／`clips`／`music` 結束碼 3 |
 | 供應商金鑰 | 圖片與片段用網站既有的 Gemini 金鑰（`hotspot_guide_gemini_api_key`）；MiniMax 當第二 adapter 用 `minimax_api_key`。金鑰只在 API 容器 | `media-status` 顯示 NO KEY |
 | 影片工具權杖、ffmpeg、瀏覽器 | 同投影片路線（`automated.md` 的一次性設定）；`look`／`keyframes` 的聯絡表也用瀏覽器畫，沒有瀏覽器只會少一張聯絡表 | — |
 | 站主自帶的音樂 | 放在 `<VIDEO_WORKDIR>/_music/<檔名>`（mp3／m4a／wav／flac），`video.json` 寫 `music.track`，有 `music.sha256` 就核對 | `music` 結束碼 3 |
@@ -148,7 +150,7 @@ node tools/video/assemble/smoke.mjs --fixture drama [--channel msedge]          
 
 ## 站主從後台發起
 
-站主在 `/admin/videos` 的「漫劇」分頁按「新的漫劇」，填故事前提（或選一篇文章改編）、風格與長度（`POST /admin/video-automation/drama-requests`；漫劇設定要先開啟，否則 409 `video_drama_disabled`）。伺服器建一部 `kind = one-off` 的作品（slug `one-off-<請求 id 前 8 碼>`，`planned_episodes = 1`），第 1 集 `planned`，請求列指向它；表單送出後開那部作品的頁面。主機工人下一輪從 `GET /video/automation/series/next` 拿到 `kind: "bible"` 的工作，企劃模型寫故事聖經 → `POST …/series/<slug>/docs`，等站主；站主在作品頁的故事聖經 `DocPanel` 讀、討論、核准（可以自己改，也可以退回帶備註）。核准後第 1 集變 `ready`，工人 `POST …/series/<slug>/episodes/1/start`（影片 slug `<作品 slug>-e001`），寫 `series.json` 與 `brief.md`，接著照上表走；上架確認後 `POST …/episodes/1/done`。
+（2026-12-25 停用，只留紀錄）站主在後台按「新的漫劇」，填故事前提（或選一篇文章改編）、風格與長度（`POST /admin/video-automation/drama-requests`；漫劇設定要先開啟，否則 409 `video_drama_disabled`）。伺服器建一部 `kind = one-off` 的作品（slug `one-off-<請求 id 前 8 碼>`，`planned_episodes = 1`），第 1 集 `planned`，請求列指向它；表單送出後開那部作品的頁面。主機工人下一輪從 `GET /video/automation/series/next` 拿到 `kind: "bible"` 的工作，企劃模型寫故事聖經 → `POST …/series/<slug>/docs`，等站主；站主在作品頁的故事聖經 `DocPanel` 讀、討論、核准（可以自己改，也可以退回帶備註）。核准後第 1 集變 `ready`，工人 `POST …/series/<slug>/episodes/1/start`（影片 slug `<作品 slug>-e001`），寫 `series.json` 與 `brief.md`，接著照上表走；上架確認後 `POST …/episodes/1/done`。
 
 後台的「單集漫劇」清單列的是 `kind = one-off` 的作品（`GET /admin/video-automation/series?kind=one-off`）；單集的影片頁最上面是它的故事聖經 `DocPanel`（含討論），下面才是劇本卡片與製作的關卡；作品列表卡顯示等模型回覆的訊息數與等站主核准的文件數。影片列表看得到每支的 `format`、`media_usd`、`clip_seconds`。
 

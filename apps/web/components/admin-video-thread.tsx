@@ -9,10 +9,11 @@ import { api } from "@/lib/api";
 
 // The discussion on one document or one episode's screenplay (docs/videos/DRAMA-FLOW.md, section 3):
 // the owner asks or asks for a change, the worker's model answers in the same thread, and a new
-// version it writes shows up as the document's next version while the lines stay. The series page
-// (admin-video-series.tsx) puts one on every document panel and the video page (admin-video-reviews.tsx)
-// on the script gate card; this file only reads the helpers of admin-video-review-card.tsx, so that
-// file never has to import it back.
+// version it writes shows up as the document's next version while the lines stay. The video page
+// (admin-video-reviews.tsx) puts one on the script gate card, open for a brand story and a record
+// for a drama, whose host line is retired, and one under a one-off's story bible
+// (admin-video-series.tsx); this file only reads the helpers of admin-video-review-card.tsx, so
+// that file never has to import it back.
 export type MessageAuthor = "owner" | "planner" | "writer";
 export type ThreadMessage = {
   id: string; subject: string; author: MessageAuthor; body_md: string;
@@ -37,13 +38,11 @@ const messagesOf = (value: unknown): ThreadMessage[] => {
 const waitingOn = (messages: ThreadMessage[]) => messages.some((line) => line.author === "owner" && !line.answered_at);
 
 /**
- * One thread: its lines (who, about which version, when), and the owner's input unless the
- * document or screenplay is approved, when the thread stays as a record. `waiting` lets the parent
- * say the model still owes an answer before the lines are read.
+ * One thread: its lines (who, about which version, when), and the owner's input. `readOnly` keeps it
+ * as a record: the document or screenplay is approved, or no model answers it any more, so a line
+ * without an answer is not shown as waiting for one.
  */
-export function DiscussionThread({ seriesSlug, subject, canManage, readOnly = false, waiting = false, onPosted, onMessagesLoaded }: {
-  seriesSlug: string; subject: string; canManage: boolean; readOnly?: boolean; waiting?: boolean; onPosted?: () => void; onMessagesLoaded?: (messages: ThreadMessage[]) => void;
-}) {
+export function DiscussionThread({ seriesSlug, subject, canManage, readOnly = false }: { seriesSlug: string; subject: string; canManage: boolean; readOnly?: boolean }) {
   const t = useTranslations("admin.videoSeries");
   const when = useWhen();
   const [messages, setMessages] = useState<ThreadMessage[] | null>(null);
@@ -53,12 +52,10 @@ export function DiscussionThread({ seriesSlug, subject, canManage, readOnly = fa
   const [loadError, setLoadError] = useState("");
   const load = useCallback(() => {
     api<Thread>(threadPath(seriesSlug, subject)).then((value) => {
-      const loaded = messagesOf(value);
-      setMessages(loaded);
+      setMessages(messagesOf(value));
       setLoadError("");
-      onMessagesLoaded?.(loaded);
     }).catch((problem: unknown) => setLoadError(message(problem) || "?"));
-  }, [seriesSlug, subject, onMessagesLoaded]);
+  }, [seriesSlug, subject]);
   useRefresh(load);
   const send = async () => {
     const body = draft.trim();
@@ -73,7 +70,6 @@ export function DiscussionThread({ seriesSlug, subject, canManage, readOnly = fa
       const thread = await api<Thread>(threadPath(seriesSlug, subject)).catch(() => null);
       if (thread) setMessages(messagesOf(thread));
       else setMessages((current) => [...(current ?? []), posted]);
-      onPosted?.();
     } catch (problem) {
       setError(t("thread.sendError", { message: message(problem) }));
     } finally {
@@ -86,7 +82,7 @@ export function DiscussionThread({ seriesSlug, subject, canManage, readOnly = fa
     return version ? t("thread.aboutVersion", { n: Number(version[1]) }) : t("thread.aboutScript", { hash: line.refers_to });
   };
   const lines = messages ?? [];
-  const pending = waiting || waitingOn(lines);
+  const pending = !readOnly && waitingOn(lines);
   if (readOnly && lines.length === 0) return null;
   return <section className="grid gap-3 rounded-2xl border border-[var(--line)] p-4" aria-label={t("thread.title")}>
     <p className="flex flex-wrap items-center gap-3 font-bold">{t("thread.title")}{pending && <AdminStatusPill status="running">{t("thread.waiting")}</AdminStatusPill>}</p>
@@ -96,7 +92,7 @@ export function DiscussionThread({ seriesSlug, subject, canManage, readOnly = fa
         <strong className="text-[var(--ink)]">{t(`thread.authors.${line.author}`)}</strong>
         {refersTo(line) && <span>{refersTo(line)}</span>}
         <span>{when(line.created_at)}</span>
-        {line.author === "owner" && !line.answered_at && <AdminStatusPill status="running">{t("thread.waiting")}</AdminStatusPill>}
+        {!readOnly && line.author === "owner" && !line.answered_at && <AdminStatusPill status="running">{t("thread.waiting")}</AdminStatusPill>}
       </span>
       <span className="whitespace-pre-wrap leading-6">{line.body_md}</span>
     </li>)}</ol>}

@@ -14,7 +14,6 @@ depends_on:
 scope:
   - docs/videos/long-form/plans.json
   - tools/video/long-form/plans.mjs
-  - tools/video/long-form/admin-catalog.mjs
   - docs/videos/long-form/review.json
   - docs/videos/long-form/review.md
 ---
@@ -54,3 +53,6 @@ Why episode shows `cute-cartoon` and `MiniMax image-01`.
 ## Notes
 
 - 2026-10-11 filed from the design's section 7, item 4. Blocked on the owner, not on code.
+- 2026-12-25: `admin-catalog.mjs` and the plan catalogue in the admin are gone
+  (`2026-12-24-prune-what-the-retired-admin-videos`), and the host no longer starts a drama from a
+  request (`apps/api/app/video_automation/retired.py`). What is left is the preset the plans name.

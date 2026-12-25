@@ -11,7 +11,6 @@ completed_at:
 branch:
 depends_on: []
 scope:
-  - apps/web/components/admin-video-settings-drama.tsx
   - apps/api/app/video_automation/settings.py
   - apps/api/tests/test_video_automation_settings.py
 ---
@@ -49,3 +48,7 @@ settings tab lists only the story presets.
 ## Notes
 
 - 2026-10-11 filed from the design's section 7, item 12.
+- 2026-12-25: the select is gone. The owner stopped the host's drama line and its settings form
+  went with it (`2026-12-24-prune-what-the-retired-admin-videos`), so nobody can pick a default
+  style any more. What is left is what the host's row holds now, and it matters only to the code
+  `2026-12-25-remove-the-drama-and-shorts-host` removes. Close this one with it.

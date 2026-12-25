@@ -4,7 +4,6 @@ import { AdminOperationsProvider } from "./admin-operations-provider";
 import { BROWSE_STATES } from "./admin-video-browser";
 import { finalApproved, publishState, type Review, UploadPackage, VIDEO_CATEGORIES, youtubeVideoId } from "./admin-video-review-card";
 import { AdminVideoReviews, REFRESH_MS } from "./admin-video-reviews";
-import { AdminVideoSeries } from "./admin-video-series";
 import type { AdminBootstrap } from "@/lib/admin-operations";
 
 vi.mock("@/components/header-session", () => ({ useHeaderSession: () => ({ user: null, sessionIdentity: null, status: undefined }) }));
@@ -299,91 +298,6 @@ describe("AdminVideoReviews", () => {
     expect(storyboard.querySelectorAll("li img").length).toBe(2);
     expect(container.querySelector("details img")?.getAttribute("src")).toBe(`/api/admin-video-files/ai-model-choice/${"4".repeat(64)}`);
     expect(screen.getByRole("button", { name: "核准分鏡" })).toHaveProperty("disabled", false);
-  });
-
-  it("queues a drama episode from the form, lists the requests and withdraws a queued one", async () => {
-    // A withdrawn request drops off the list a week after it was filed, so the clock is pinned to the
-    // morning of these fixtures; on the wall clock this test went red on 2026-10-03. Only Date is mocked.
-    vi.setSystemTime(new Date("2026-09-26T07:00:00Z"));
-    const calls: Array<{ url: string; method: string; body?: unknown }> = [];
-    type Row = Record<string, unknown> & { id: string; status: string; created_at: string };
-    let requests: Row[] = [
-      { id: "6f1d2c3b-4a59-4e6f-8a7b-9c0d1e2f3a4b", premise: "精衛填海：炎帝最小的女兒在東海溺水。", title: null, source_guide: null, style_preset: "cinematic-3d", target_minutes: 3, note: "旁白慢一點", status: "queued", slug: null, created_at: "2026-09-26T05:00:00Z", started_at: null, finished_at: null, cancelled_at: null },
-      { id: "7a2e3d4c-5b6a-4f7e-9b8c-0d1e2f3a4b5c", premise: "夸父逐日", title: "夸父", source_guide: "shanhaijing-kuafu", style_preset: "ink-wash", target_minutes: 2, note: null, status: "started", slug: "kuafu-chases-the-sun", created_at: "2026-09-26T04:00:00Z", started_at: "2026-09-26T04:10:00Z", finished_at: null, cancelled_at: null },
-    ];
-    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      const method = init?.method ?? "GET";
-      calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
-      if (url.endsWith("/drama-requests") && method === "POST") {
-        const body = JSON.parse(String(init?.body));
-        requests = [{ ...requests[0], id: "new", premise: body.premise, style_preset: body.style_preset, target_minutes: body.target_minutes, note: null, created_at: "2026-09-26T06:00:00Z" }, ...requests];
-        return Promise.resolve(Response.json(requests[0], { status: 201 }));
-      }
-      if (method === "DELETE") {
-        requests = requests.map((request) => (url.endsWith(request.id) ? { ...request, status: "cancelled", cancelled_at: "2026-09-26T06:30:00Z" } : request));
-        return Promise.resolve(Response.json(requests[0]));
-      }
-      if (url.endsWith("/drama-requests")) return Promise.resolve(Response.json({ requests }));
-      if (url.includes("/admin/video-automation/series")) return Promise.resolve(Response.json({ series: [] }));
-      return Promise.resolve(Response.json([]));
-    }));
-    // The drama tab left /admin/videos on 2026-12-24; its workspace is rendered on its own until it is removed.
-    render(<AdminOperationsProvider bootstrap={bootstrap(["content.read", "content.manage"])}><AdminVideoSeries onOpenVideo={() => undefined} /></AdminOperationsProvider>);
-    // Requests from before one-offs were series (no series_slug) still show as a queue.
-    const queue = await screen.findByRole("region", { name: "發起的漫劇" });
-    expect(queue.textContent).toContain("排隊中");
-    expect(queue.textContent).toContain("製作中");
-    expect(queue.textContent).toContain("改編文章 shanhaijing-kuafu");
-    expect(screen.getByRole("button", { name: "打開 kuafu-chases-the-sun" })).toBeTruthy();
-
-    fireEvent.click(screen.getByText("新的漫劇", { selector: "summary" }));
-    const submit = screen.getByRole("button", { name: "排進製作" });
-    expect(submit).toHaveProperty("disabled", true);
-    fireEvent.change(screen.getByRole("textbox", { name: "故事前提（必填）" }), { target: { value: "  大禹治水  " } });
-    expect(screen.getByRole("option", { name: "扁平插畫解說" })).toHaveProperty("value", "flat-explainer");
-    fireEvent.change(screen.getByRole("combobox", { name: "風格" }), { target: { value: "ink-wash" } });
-    fireEvent.change(screen.getByRole("spinbutton", { name: "長度（分鐘：漫劇 1–8，解說 8–20）" }), { target: { value: "2" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "改編站上文章（slug，選填）" }), { target: { value: "Not A Slug" } });
-    expect(submit).toHaveProperty("disabled", true);
-    fireEvent.change(screen.getByRole("textbox", { name: "改編站上文章（slug，選填）" }), { target: { value: "" } });
-    expect(submit).toHaveProperty("disabled", false);
-    fireEvent.click(submit);
-    await waitFor(() => expect(calls.some((call) => call.method === "POST")).toBe(true));
-    const post = calls.find((call) => call.method === "POST");
-    expect(post?.url).toContain("/admin/video-automation/drama-requests");
-    expect(post?.body).toEqual({ premise: "大禹治水", style_preset: "ink-wash", target_minutes: 2 });
-    await waitFor(() => expect(screen.getByRole("region", { name: "發起的漫劇" }).textContent).toContain("大禹治水"));
-
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
-    fireEvent.click(screen.getAllByRole("button", { name: "取消" })[0]);
-    await waitFor(() => expect(calls.some((call) => call.method === "DELETE")).toBe(true));
-    expect(calls.find((call) => call.method === "DELETE")?.url).toContain("/admin/video-automation/drama-requests/new");
-    await waitFor(() => expect(screen.getByRole("region", { name: "發起的漫劇" }).textContent).toContain("已取消"));
-    confirm.mockRestore();
-  });
-
-  it("keeps a queued or started request however old, and drops a finished or withdrawn one a week after it was filed", async () => {
-    vi.setSystemTime(new Date("2026-10-10T00:00:00Z"));
-    const base = { title: null, source_guide: null, style_preset: "cinematic-3d", target_minutes: 3, note: null, slug: null, started_at: null, finished_at: null, cancelled_at: null };
-    const requests = [
-      { ...base, id: "a", premise: "精衛填海", status: "queued", created_at: "2026-09-20T00:00:00Z" },
-      { ...base, id: "b", premise: "夸父逐日", status: "started", created_at: "2026-09-20T00:00:00Z" },
-      { ...base, id: "c", premise: "大禹治水", status: "done", created_at: "2026-10-03T00:01:00Z" },
-      { ...base, id: "d", premise: "女媧補天", status: "done", created_at: "2026-10-02T23:59:00Z" },
-      { ...base, id: "e", premise: "后羿射日", status: "cancelled", created_at: "2026-10-02T23:59:00Z" },
-    ];
-    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {
-      const url = String(input);
-      if (url.endsWith("/drama-requests")) return Promise.resolve(Response.json({ requests }));
-      if (url.includes("/admin/video-automation/series")) return Promise.resolve(Response.json({ series: [] }));
-      return Promise.resolve(Response.json([]));
-    }));
-    render(<AdminOperationsProvider bootstrap={bootstrap(["content.read"])}><AdminVideoSeries onOpenVideo={() => undefined} /></AdminOperationsProvider>);
-    const queue = await screen.findByRole("region", { name: "發起的漫劇" });
-    expect(within(queue).getAllByRole("listitem")).toHaveLength(3);
-    for (const premise of ["精衛填海", "夸父逐日", "大禹治水"]) expect(queue.textContent).toContain(premise);
-    for (const premise of ["女媧補天", "后羿射日"]) expect(queue.textContent).not.toContain(premise);
   });
 
   it("offers a dub the check gave up on as an unchecked download, with the lines it failed", async () => {
@@ -934,19 +848,12 @@ describe("AdminVideoReviews", () => {
     }
   });
 
-  it("keeps dramas out of the needs-you group but lists them in the catalog, and the drama workspace shows a one-off drama as a one-episode series", async () => {
-    const oneOff = {
-      id: "7c2e3d4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f", slug: "one-off-1a2b3c4d", kind: "one-off", title: "精衛填海", premise: "炎帝最小的女兒在東海溺水。", aspects: [], tone: "no-romance", style_preset: "ink-wash",
-      target_minutes: 2, planned_episodes: 1, episodes_per_chapter: 1, chapters: 1, open_ended: false, status: "setting", note: null, requested_chapter: null, force_next: false,
-      episodes_done: 0, episodes_started: 0, episodes_ready: 0, docs_pending: 1, messages_pending: 0, media_usd: 12.5, clip_seconds: 96, created_at: "2026-09-27T00:00:00Z", updated_at: "2026-09-27T01:00:00Z",
-    };
+  it("keeps dramas out of the needs-you group but lists them in the catalog, and an old drama-tab bookmark opens the videos", async () => {
     const tutorial = { ...summary, slug: "a-tutorial", title: "教學片", pending: 0 };
     const episode = { ...summary, pending: 0, format: "drama", category: "drama", series_slug: "one-off-1a2b3c4d", episode_number: 1, media_usd: 12.5, clip_seconds: 96 };
     vi.stubGlobal("fetch", withBrowse((input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.endsWith("/admin/video-automation/series?kind=one-off")) return Promise.resolve(Response.json({ series: [oneOff] }));
-      if (url.includes("/admin/video-automation/series")) return Promise.resolve(Response.json({ series: [] }));
-      if (url.endsWith("/drama-requests")) return Promise.resolve(Response.json({ requests: [] }));
+      expect(url).not.toContain("/admin/video-automation/series");
       return Promise.resolve(Response.json([{ ...episode, pending: 2 }, tutorial]));
     }, [episode, tutorial]));
     const { unmount } = render(<AdminOperationsProvider bootstrap={bootstrap(["content.read"])}><AdminVideoReviews /></AdminOperationsProvider>);
@@ -960,21 +867,9 @@ describe("AdminVideoReviews", () => {
     // A bookmark of the tab that went opens the videos: no drama workspace is on the page.
     unmount();
     window.history.replaceState(null, "", "/?tab=drama");
-    const retired = render(<AdminOperationsProvider bootstrap={bootstrap(["content.read"])}><AdminVideoReviews /></AdminOperationsProvider>);
+    render(<AdminOperationsProvider bootstrap={bootstrap(["content.read"])}><AdminVideoReviews /></AdminOperationsProvider>);
     await screen.findByRole("table", { name: "全部影片" });
-    expect(screen.queryByRole("region", { name: "單集漫劇" })).toBeNull();
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["影片", "腳本", "題目池", "設定"]);
-    retired.unmount();
-    window.history.replaceState(null, "", "/");
-    render(<AdminOperationsProvider bootstrap={bootstrap(["content.read"])}><AdminVideoSeries onOpenVideo={() => undefined} /></AdminOperationsProvider>);
-    const item = await screen.findByRole("button", { name: /精衛填海/ });
-    expect(screen.getByRole("region", { name: "單集漫劇" }).contains(item)).toBe(true);
-    expect(item.textContent).toContain("單集");
-    expect(item.textContent).toContain("1 份等你核准");
-    expect(item.textContent).toContain("US$12.50 · 片段 96 秒");
-    expect(item.textContent).toContain("水墨");
-    fireEvent.click(item);
-    expect(window.location.search).toContain("series=one-off-1a2b3c4d");
   });
 
   it("shows a screenplay's beats, the checker's verdicts and every line with its speaker", async () => {
@@ -1002,6 +897,8 @@ describe("AdminVideoReviews", () => {
       calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
       if (url.endsWith("/messages") && method === "POST") return Promise.resolve(Response.json({ ...said[0], id: "m3", answered_at: null }, { status: 201 }));
       if (url.includes("/messages?subject=")) return Promise.resolve(Response.json({ messages: said }));
+      // A brand story: the one kind of series whose screenplay the host still rewrites on a line from the owner.
+      if (url.endsWith("/series/wenjian")) return Promise.resolve(Response.json({ slug: "wenjian", kind: "story", docs: [], episodes: [] }));
       return Promise.resolve(Response.json({ ...summary, format: "drama", series_slug: "wenjian", episode_number: 1, reviews: [script] }));
     }));
     window.history.replaceState(null, "", "/?video=ai-model-choice");
@@ -1017,7 +914,7 @@ describe("AdminVideoReviews", () => {
     expect(card.textContent).toContain("鐘下有字");
     expect(screen.getByRole("button", { name: "核准劇本" })).toHaveProperty("disabled", false);
     // The episode's thread on its series, read by the subject script:<episode>, sits in the card.
-    const thread = within(card).getByRole("region", { name: "討論" });
+    const thread = await within(card).findByRole("region", { name: "討論" });
     await waitFor(() => expect(thread.textContent).toContain("移到沈瀾開口之後了。"));
     expect(calls.some((call) => call.url.endsWith("/admin/video-automation/series/wenjian/messages?subject=script%3A1"))).toBe(true);
     expect(thread.textContent).toContain("撰稿");
@@ -1091,153 +988,90 @@ describe("AdminVideoReviews", () => {
     expect(within(card).getByRole("region", { name: "場面動作" }).textContent).toContain(nativeActionScene.action.description);
   });
 
-  it("shows a one-off episode's story bible with its thread above the gates, and approves it on its series", async () => {
+  /** One episode page: the video of `series`, its screenplay waiting for the owner, and the threads' lines. */
+  function stubEpisode(series: Record<string, unknown> | null, said: unknown[] = []) {
     const script = {
       id: "55555555-5555-4555-8555-555555555555", gate: "script", content_sha256: "9".repeat(64), summary: "劇本 1 場", payload: { minutes: 2, scenes: [] },
       files: [], status: "pending", choice: null, note: null, decided_at: null, created_at: "2026-09-27T05:00:00Z",
     };
-    const bible = { id: "b1", kind: "bible", chapter_number: 0, version: 1, body_md: "# 故事聖經\n精衛。", body_json: {}, status: "review", note: null, decided_at: null, created_at: "2026-09-27T02:00:00Z", unanswered: 1 };
-    const series = {
-      id: "7c2e3d4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f", slug: "one-off-1a2b3c4d", kind: "one-off", title: "精衛填海", premise: "炎帝最小的女兒在東海溺水。", aspects: [], tone: "no-romance", style_preset: "ink-wash",
-      target_minutes: 2, planned_episodes: 1, episodes_per_chapter: 1, chapters: 1, open_ended: false, status: "setting", note: null, requested_chapter: null, force_next: false,
-      episodes_done: 0, episodes_started: 1, episodes_ready: 0, docs_pending: 1, messages_pending: 1, media_usd: 0, clip_seconds: 0, created_at: "2026-09-27T00:00:00Z", updated_at: "2026-09-27T01:00:00Z",
-      docs: [bible], episodes: [],
-    };
-    const line = { id: "m1", subject: "bible", author: "owner", body_md: "第二幕為什麼要死一個人？", refers_to: "v1", answered_at: null, created_at: "2026-09-27T02:30:00Z", created_by_user_id: "u1" };
-    const calls: Array<{ url: string; method: string; body?: unknown }> = [];
-    let approved = false;
-    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {
       const url = String(input);
-      const method = init?.method ?? "GET";
-      calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
-      if (method === "POST") { approved = true; return Promise.resolve(Response.json({ ...bible, status: "approved", decided_at: "2026-09-27T06:00:00Z" })); }
-      if (url.includes("/messages?subject=bible")) return Promise.resolve(Response.json({ messages: [line] }));
-      if (url.includes("/messages?subject=")) return Promise.resolve(Response.json({ messages: [] }));
-      if (url.endsWith("/admin/video-automation/series/one-off-1a2b3c4d")) return Promise.resolve(Response.json({ ...series, docs: [{ ...bible, status: approved ? "approved" : "review" }] }));
-      return Promise.resolve(Response.json({ ...summary, title: "精衛填海", format: "drama", series_slug: "one-off-1a2b3c4d", episode_number: 1, reviews: [script] }));
+      calls.push(url);
+      if (url.includes("/messages?subject=")) return Promise.resolve(Response.json({ messages: said }));
+      if (url.endsWith("/admin/video-automation/series/jingwei")) return Promise.resolve(series ? Response.json(series) : Response.json({ detail: "database away" }, { status: 500 }));
+      return Promise.resolve(Response.json({ ...summary, title: "精衛填海", format: "drama", series_slug: "jingwei", episode_number: 1, reviews: [script] }));
     }));
     window.history.replaceState(null, "", "/?video=ai-model-choice");
+    return calls;
+  }
+  const bible = { id: "b1", kind: "bible", chapter_number: 0, version: 2, body_md: "# 故事聖經\n精衛。", body_json: { theme: "填海" }, status: "approved", note: "照這版做", created_at: "2026-09-27T02:00:00Z" };
+  const said = [{ id: "m1", subject: "bible", author: "owner", body_md: "第二幕為什麼要死一個人？", refers_to: "v1", answered_at: null, created_at: "2026-09-27T02:30:00Z", created_by_user_id: "u1" }];
+
+  it("shows a one-off drama's story bible above the gates as a record, with nothing left to decide, edit or say", async () => {
+    const calls = stubEpisode({ slug: "jingwei", kind: "one-off", title: "精衛填海", docs: [bible], episodes: [] }, said);
     render(<AdminOperationsProvider bootstrap={bootstrap(["content.read", "content.manage"])}><AdminVideoReviews /></AdminOperationsProvider>);
     const card = await screen.findByRole("article", { name: "劇本" });
     const panel = (await screen.findByText("故事聖經")).closest("details") as HTMLElement;
     // The bible comes first on the page, the gate cards after it.
     expect(panel.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(panel.textContent).toContain("等你決定");
-    expect(panel.textContent).toContain("第 1 版");
-    const thread = within(panel).getByRole("region", { name: "討論" });
-    await waitFor(() => expect(thread.textContent).toContain("第二幕為什麼要死一個人？"));
-    // The panel's summary pill (from the server's count), the thread header's, and the unanswered line's.
-    expect(within(panel).getAllByText("等模型回覆")).toHaveLength(3);
-    expect(within(panel).getByRole("textbox", { name: "給模型的話" })).toBeTruthy();
+    expect(panel.textContent).toContain("已核准");
+    expect(panel.textContent).toContain("第 2 版");
+    expect(panel.textContent).toContain("備註： 照這版做");
+    expect(panel.textContent).toContain("精衛。");
+    expect(panel.textContent).toContain('"theme": "填海"');
+    // The host's drama line is retired: both threads are records, and an unanswered line waits for nobody.
+    for (const region of [panel, card]) {
+      const thread = await within(region).findByRole("region", { name: "討論" });
+      expect(thread.textContent).toContain("第二幕為什麼要死一個人？");
+      expect(thread.textContent).toContain("只留紀錄");
+      expect(within(region).queryByRole("textbox", { name: "給模型的話" })).toBeNull();
+      expect(within(region).queryByText("等模型回覆")).toBeNull();
+    }
+    expect(within(panel).queryByRole("button")).toBeNull();
     // The script card's thread is the episode's own subject.
-    expect(calls.some((call) => call.url.endsWith("/series/one-off-1a2b3c4d/messages?subject=script%3A1"))).toBe(true);
-
-    fireEvent.click(within(panel).getByRole("button", { name: "核准" }));
-    await waitFor(() => expect(calls.some((call) => call.method === "POST")).toBe(true));
-    const postIndex = calls.findIndex((call) => call.method === "POST");
-    const post = calls[postIndex];
-    expect(post?.url).toContain("/admin/video-automation/series/one-off-1a2b3c4d/docs/bible/decision");
-    // The decision names the version the owner read, so the site can refuse one given on an older version.
-    expect(post?.body).toEqual({ decision: "approve", expected_version: 1 });
-    // The panel reads its series again and shows the approved bible, whose thread stays as a record;
-    // the video page reloads too, so the episode's gates follow the approval.
-    await waitFor(() => expect(within(panel.querySelector("summary") as HTMLElement).getByText("已核准")).toBeTruthy());
-    await waitFor(() => expect(within(panel).getByRole("region", { name: "討論" }).textContent).toContain("只留紀錄"));
-    expect(within(panel).queryByRole("textbox", { name: "給模型的話" })).toBeNull();
-    expect(within(panel).queryByRole("button", { name: "核准" })).toBeNull();
-    expect(calls.slice(postIndex + 1).some((call) => call.method === "GET" && call.url.endsWith("/admin/videos/ai-model-choice"))).toBe(true);
+    expect(calls.some((url) => url.endsWith("/series/jingwei/messages?subject=script%3A1"))).toBe(true);
   });
 
-  it("knows a one-off by its series' kind, so an owner-named one-off gets its bible on the episode page too", async () => {
-    const script = {
-      id: "55555555-5555-4555-8555-555555555555", gate: "script", content_sha256: "9".repeat(64), summary: "劇本 1 場", payload: { minutes: 2, scenes: [] },
-      files: [], status: "pending", choice: null, note: null, decided_at: null, created_at: "2026-09-27T05:00:00Z",
-    };
-    const bible = { id: "b1", kind: "bible", chapter_number: 0, version: 1, body_md: "# 故事聖經\n精衛。", body_json: {}, status: "review", note: null, decided_at: null, created_at: "2026-09-27T02:00:00Z", unanswered: 0 };
-    const series = {
-      id: "7c2e3d4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f", slug: "jingwei", kind: "one-off", title: "精衛填海", premise: "炎帝最小的女兒在東海溺水。", aspects: [], tone: "no-romance", style_preset: "ink-wash",
-      target_minutes: 2, planned_episodes: 1, episodes_per_chapter: 1, chapters: 1, open_ended: false, status: "setting", note: null, requested_chapter: null, force_next: false,
-      episodes_done: 0, episodes_started: 1, episodes_ready: 0, docs_pending: 1, messages_pending: 0, media_usd: 0, clip_seconds: 0, created_at: "2026-09-27T00:00:00Z", updated_at: "2026-09-27T01:00:00Z",
-      episodes: [],
-    };
-    let written = true;
-    const calls: string[] = [];
-    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {
-      const url = String(input);
-      calls.push(url);
-      if (url.includes("/messages?subject=")) return Promise.resolve(Response.json({ messages: [] }));
-      if (url.endsWith("/admin/video-automation/series/jingwei")) return Promise.resolve(Response.json({ ...series, docs: written ? [bible] : [] }));
-      return Promise.resolve(Response.json({ ...summary, title: "精衛填海", format: "drama", series_slug: "jingwei", episode_number: 1, reviews: [script] }));
-    }));
-    window.history.replaceState(null, "", "/?video=ai-model-choice");
-    const first = render(<AdminOperationsProvider bootstrap={bootstrap(["content.read", "content.manage"])}><AdminVideoReviews /></AdminOperationsProvider>);
-    const card = await screen.findByRole("article", { name: "劇本" });
-    const panel = (await screen.findByText("故事聖經")).closest("details") as HTMLElement;
-    expect(panel.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(panel.textContent).toContain("等你決定");
-    expect(within(panel).getByRole("button", { name: "核准" })).toBeTruthy();
-    expect(calls.some((url) => url.endsWith("/admin/video-automation/series/jingwei"))).toBe(true);
-    first.unmount();
-
-    // Before the worker has written the bible, the page says so instead of showing nothing.
-    written = false;
-    render(<AdminOperationsProvider bootstrap={bootstrap(["content.read", "content.manage"])}><AdminVideoReviews /></AdminOperationsProvider>);
-    await screen.findByRole("article", { name: "劇本" });
-    expect(await screen.findByText("工人下一輪會寫故事聖經。")).toBeTruthy();
-    expect(screen.queryByText("故事聖經")).toBeNull();
-  });
-
-  it("reads a long series or a brand story once for the episode page, and keeps refreshing a one-off's bible", async () => {
-    const bible = { id: "b1", kind: "bible", chapter_number: 0, version: 1, body_md: "# 故事聖經\n精衛。", body_json: {}, status: "review", note: null, decided_at: null, created_at: "2026-09-27T02:00:00Z", unanswered: 0 };
-    const setting = { ...bible, id: "s1", kind: "setting", body_md: "# 設定集", status: "approved" };
-    const base = {
-      id: "7c2e3d4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f", title: "作品", premise: "前提", aspects: [], tone: "no-romance", style_preset: "ink-wash",
-      target_minutes: 2, planned_episodes: 100, episodes_per_chapter: 10, chapters: 10, open_ended: false, status: "running", note: null, requested_chapter: null, force_next: false,
-      episodes_done: 0, episodes_started: 1, episodes_ready: 0, docs_pending: 0, messages_pending: 0, media_usd: 0, clip_seconds: 0, created_at: "2026-09-27T00:00:00Z", updated_at: "2026-09-27T01:00:00Z",
-      episodes: [],
-    };
-    // A long drama, a brand story, and a response from an API without the kind (no bible, so not a one-off).
-    const long = [
-      { slug: "long-drama", series: { ...base, slug: "long-drama", kind: "series", docs: [setting] } },
-      { slug: "brand-story", series: { ...base, slug: "brand-story", kind: "story", docs: [] } },
-      { slug: "old-api", series: { ...base, slug: "old-api", docs: [setting] } },
-    ];
-    const oneOff = { slug: "jingwei", series: { ...base, slug: "jingwei", kind: "one-off", planned_episodes: 1, status: "setting", docs: [bible] } };
+  it("reads the episode's series once, whatever its kind, while the page itself keeps refreshing", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      for (const { slug, series } of [...long, oneOff]) {
-        const calls: string[] = [];
-        vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {
-          const url = String(input);
-          calls.push(url);
-          if (url.includes("/messages?subject=")) return Promise.resolve(Response.json({ messages: [] }));
-          if (url.endsWith(`/admin/video-automation/series/${slug}`)) return Promise.resolve(Response.json(series));
-          return Promise.resolve(Response.json({ ...summary, format: "drama", series_slug: slug, episode_number: 1, reviews: [] }));
-        }));
-        window.history.replaceState(null, "", "/?video=ai-model-choice");
+      for (const series of [
+        { slug: "jingwei", kind: "series", docs: [{ ...bible, kind: "setting" }], episodes: [] },
+        { slug: "jingwei", kind: "story", docs: [], episodes: [] },
+        { slug: "jingwei", kind: "one-off", docs: [bible], episodes: [] },
+      ]) {
+        const calls = stubEpisode(series);
         const view = render(<AdminOperationsProvider bootstrap={bootstrap(["content.read", "content.manage"])}><AdminVideoReviews /></AdminOperationsProvider>);
-        await screen.findByText(`作品 ${slug} 第 1 集`);
-        const seriesReads = () => calls.filter((url) => url.endsWith(`/admin/video-automation/series/${slug}`)).length;
-        await waitFor(() => expect(seriesReads()).toBe(1));
-        const pageReads = () => calls.filter((url) => url.endsWith("/admin/videos/ai-model-choice")).length;
-        const pageBefore = pageReads();
+        await screen.findByText("作品 jingwei 第 1 集");
+        const reads = (path: string) => calls.filter((url) => url.endsWith(path)).length;
+        await waitFor(() => expect(reads("/series/jingwei")).toBe(1));
+        const before = reads("/admin/videos/ai-model-choice");
         await act(async () => { await vi.advanceTimersByTimeAsync(REFRESH_MS * 3 + 100); });
-        // The video page itself keeps refreshing every minute either way.
-        expect(pageReads()).toBeGreaterThanOrEqual(pageBefore + 3);
-        if (slug === oneOff.slug) {
-          // The one-off's bible is still read every minute, so the worker's new version and its thread show up.
-          expect(seriesReads()).toBe(4);
-          expect(screen.getByText("故事聖經")).toBeTruthy();
-        } else {
-          expect(seriesReads()).toBe(1);
-          expect(screen.queryByText("故事聖經")).toBeNull();
-          expect(screen.queryByText("工人下一輪會寫故事聖經。")).toBeNull();
-        }
+        expect(reads("/admin/videos/ai-model-choice")).toBeGreaterThanOrEqual(before + 3);
+        expect(reads("/series/jingwei")).toBe(1);
+        expect(screen.queryAllByText("故事聖經")).toHaveLength(series.kind === "one-off" ? 1 : 0);
         view.unmount();
       }
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("takes the owner's lines on a brand story's screenplay, which the host still writes, and on no other", async () => {
+    stubEpisode({ slug: "jingwei", kind: "story", docs: [], episodes: [] }, said);
+    const story = render(<AdminOperationsProvider bootstrap={bootstrap(["content.read", "content.manage"])}><AdminVideoReviews /></AdminOperationsProvider>);
+    const card = await screen.findByRole("article", { name: "劇本" });
+    expect(await within(card).findByRole("textbox", { name: "給模型的話" })).toBeTruthy();
+    expect((await within(card).findAllByText("等模型回覆")).length).toBeGreaterThan(0);
+    story.unmount();
+
+    // A series that cannot be read is not known to be a story: its thread stays a record.
+    stubEpisode(null, said);
+    render(<AdminOperationsProvider bootstrap={bootstrap(["content.read", "content.manage"])}><AdminVideoReviews /></AdminOperationsProvider>);
+    const unread = await within(await screen.findByRole("article", { name: "劇本" })).findByRole("region", { name: "討論" });
+    await waitFor(() => expect(unread.textContent).toContain("只留紀錄"));
+    expect(within(unread).queryByRole("textbox")).toBeNull();
   });
 
   it("keeps an approved screenplay's thread as a record in the history, and gives a rejected one none", async () => {

@@ -484,6 +484,7 @@ def _user(role: str) -> User:
     return user
 
 
+@pytest.mark.usefixtures("drama_line_running")
 @pytest.mark.asyncio
 async def test_a_viewer_reads_a_thread_and_only_a_content_manager_writes(
     monkeypatch: pytest.MonkeyPatch,

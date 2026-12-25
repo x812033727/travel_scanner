@@ -671,6 +671,7 @@ def _series_in() -> dict[str, Any]:
     }
 
 
+@pytest.mark.usefixtures("drama_line_running")
 @pytest.mark.asyncio
 async def test_the_owner_routes_need_the_content_capabilities_and_the_drama_switch(
     monkeypatch: pytest.MonkeyPatch,
@@ -728,6 +729,7 @@ async def test_the_owner_routes_need_the_content_capabilities_and_the_drama_swit
     assert unknown.status_code == 404
 
 
+@pytest.mark.usefixtures("drama_line_running")
 @pytest.mark.asyncio
 async def test_the_request_form_makes_a_one_off_and_the_list_filters_by_kind(
     monkeypatch: pytest.MonkeyPatch,
