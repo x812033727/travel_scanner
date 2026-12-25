@@ -278,10 +278,10 @@ def discussion_revision_context(docs: list[VideoDramaDoc], subject: str) -> str:
     return hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
 
 
-async def next_message(session: AsyncSession) -> MessageJobOut:
+async def next_message(session: AsyncSession, *, only_kind: str | None = None) -> MessageJobOut:
     """The oldest of the owner's lines still waiting for the model, with the thread, the
     document's latest version or the episode, and the series' context; none while every thread
-    is answered."""
+    is answered. ``only_kind`` leaves out the kinds whose line is retired (retired.py)."""
     row = await session.scalar(
         select(VideoDramaMessage)
         .join(VideoDramaSeries, VideoDramaSeries.id == VideoDramaMessage.series_id)
@@ -289,6 +289,7 @@ async def next_message(session: AsyncSession) -> MessageJobOut:
             VideoDramaMessage.author == "owner",
             VideoDramaMessage.answered_at.is_(None),
             VideoDramaSeries.planning_only.is_(False),
+            *([VideoDramaSeries.kind == only_kind] if only_kind is not None else []),
         )
         .order_by(VideoDramaMessage.created_at, VideoDramaMessage.id)
         .limit(1)

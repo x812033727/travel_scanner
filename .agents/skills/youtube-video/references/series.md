@@ -1,5 +1,7 @@
 # 長篇漫劇：作品、篇章、集（設計在 `docs/videos/SERIES.md`）
 
+> **2026-12-25 起，漫劇的主機產線停用**（站主：影片都從對話裡做）。後台沒有「漫劇」分頁，也不能再發起單集、作品或一鍵合集：網站對這些請求回 409 `video_drama_line_retired`，主機工人也領不到漫劇的工作（`apps/api/app/video_automation/retired.py`）。在對話裡做一部作品時，名稱、一致性（人物表、設定圖存檔、前情）、張力規格與各集步驟照用；討論串、核准點、自動接續與一鍵合集只留作紀錄。品牌故事也用這些表，仍由主機製作，見 `story.md`。
+
 單集與作品走同一條流程（`docs/videos/DRAMA-FLOW.md` §二）：單集是一部 `kind = one-off`、只有一集的作品，文件只有一份故事聖經（`bible`）；長篇作品（`kind = series`）是一部約 100 集、分篇章的原創故事，一集接一集地做，文件是設定集 → 總綱 → 每篇細綱。站主只管故事：在每份文件與每集劇本的討論串裡問、要求改，滿意了核准，以及選語言與上架時間。其餘由工人與模型做。這份寫代理與工人在作品模式下多做的事（每一集的步驟在 `drama.md`）；名稱與流程照 `SERIES.md`。
 
 ## 名稱
@@ -15,7 +17,7 @@
 | 討論串 | `messages` | 每份文件與每集劇本各一條（`video_drama_messages`）：subject `bible`、`setting`、`outline`、`chapter:<n>`、`script:<集數>`；每則寫誰說的（`owner`／`planner`／`writer`）、對哪一版說的（文件版本號，或 `script.md` 雜湊的前 12 碼）；站主的訊息還沒回覆時頁面顯示「等模型回覆」 |
 | 前情 | `recap` | 每集完成後 150 字：發生了什麼、角色狀態、伏筆狀態 |
 
-## 主幹（工人自動跑；站主在 `/admin/videos` 的「漫劇」分頁決定）
+## 主幹（停用前：工人自動跑，站主在後台決定）
 
 1. 站主建作品（或送出「新的漫劇」，伺服器就建一部 `one-off` 作品）→ 工人問 `GET /video/automation/series/next` → `setting`（單集是 `bible`）：企劃模型（variant `setting`／`bible`）寫文件 → `POST …/series/<slug>/docs` → 站主**討論／核准**：在文件的「討論」節問問題或要求改（工人下一輪回覆，要改就出新版本，見下面「討論串」），也可以退回（帶備註）或自己改，滿意了核准。退回就帶 `previous` 與 `owner_note` 重寫，最多 `series_doc_rewrites` 輪，之後停在待審讓站主自己改；討論出的新版本不算這個輪數。
 2. `outline` 同上（討論／核准；subject `outline`）；核准後站上就有每一集的列（標題、一句話），狀態 `planned`。單集沒有這一步：故事聖經核准後第 1 集直接 `ready`。
@@ -71,7 +73,7 @@
 
 ## 合集作品（一鍵）（設計在 `docs/videos/BINGE.md`）
 
-後台「漫劇」分頁最上面的**一鍵開拍**：選題材（`genre`：`xianxia-bonds` 仙俠羈絆、`rebirth-revenge` 重生復仇、`system-game` 系統遊戲、`urban-return` 都市歸來、`empress-rise` 女帝崛起、`custom` 自訂）、主角（`lead`：`female`／`male`／`dual-male`）、故事前提（可空，企劃依題材的 `premise_seed` 自擬；自訂必填）、總長度（`total_minutes` 30–480，預設 120）、每集分鐘（2–4）、畫面等級（`visual_tier`）、風格、備註，旁邊是 `GET /admin/video-automation/series/binge-quote` 的估算（集數、篇數、片段秒、圖片、美元、四條預算不夠的標紅）。按下去是 `POST /admin/video-automation/series`，帶 `hands_off: true`、`compilation: true`；伺服器算集數（`binge_shape`：120 分鐘 3 分鐘一集 → 40 集 4 篇）、給 slug（`<題材>-<yyyymmdd>-<4 hex>`）與暫名（設定集核准時改成企劃取的名字）。
+（2026-12-25 停用，只留紀錄）後台的**一鍵開拍**：選題材（`genre`：`xianxia-bonds` 仙俠羈絆、`rebirth-revenge` 重生復仇、`system-game` 系統遊戲、`urban-return` 都市歸來、`empress-rise` 女帝崛起、`custom` 自訂）、主角（`lead`：`female`／`male`／`dual-male`）、故事前提（可空，企劃依題材的 `premise_seed` 自擬；自訂必填）、總長度（`total_minutes` 30–480，預設 120）、每集分鐘（2–4）、畫面等級（`visual_tier`）、風格、備註，旁邊是 `GET /admin/video-automation/series/binge-quote` 的估算（集數、篇數、片段秒、圖片、美元、四條預算不夠的標紅）。按下去是 `POST /admin/video-automation/series`，帶 `hands_off: true`、`compilation: true`；伺服器算集數（`binge_shape`：120 分鐘 3 分鐘一集 → 40 集 4 篇）、給 slug（`<題材>-<yyyymmdd>-<4 hex>`）與暫名（設定集核准時改成企劃取的名字）。
 
 **沒有站主也會跑完的事**（`hands_off`）：
 
@@ -115,7 +117,7 @@ node tools/video/cli.mjs look --slug <slug>            # 有存檔就沿用，�
 
 - `series.json` 不在就 lint 警告、不擋；有但人物表對不上就擋。工人在 `draftEpisode` 寫它（單集也是），手動做的集要自己寫。
 - 詞彙表是所有影片共用的（`speechHash` 含整份）：設定集階段就把人名、門派名、術語加齊（設定集與故事聖經 JSON 的 `lexicon`），之後少加。
-- 作品文件的提示詞紀錄在漫劇設定子分頁的「目前的提示詞」依 variant 分開（`planner:setting`、`planner:bible`、`planner:discuss`、`writer:discuss` 等），不會蓋掉教學企劃的。
+- 作品文件的提示詞紀錄（`GET /admin/video-automation/prompts`）依 variant 分開（`planner:setting`、`planner:bible`、`planner:discuss`、`writer:discuss` 等），不會蓋掉教學企劃的。
 - 集數的 slug 固定為 `<作品>-e<三位數>`；作品 slug 最長 40 字；單集的作品 slug 是 `one-off-<請求 id 前 8 碼>`，影片就是 `one-off-<…>-e001`。合集是 `<作品>-full`（單集沒有合集）。
 - 一鍵合集開拍前要先到設定分頁調預算，否則報價標紅、工人做到一半停在 429 等：`monthly_clip_seconds_budget` 6,000（hybrid 120 分鐘要 4,320）、`monthly_images_budget` 3,000、`series_episodes_per_month` 60、`series_max_in_flight` 3、`max_waiting_drafts` ≥ 4（工人的 `room()` 連進行中的集數一起算；品牌故事例外：站主 2026-10-19 要它獨立計算，進行中的故事不佔這個名額、開工也不問它，只受站上的故事配額與 `series_max_in_flight` 管）。
 - 節奏的秒數是工人量的，不是模型寫的：查核只回 `hook_line`／`satisfaction_lines`／`cliffhanger_line` 的句子 id；模型自己填秒數會被忽略。鉤子提示詞寫 ≤ 5 秒、門檻 8 秒，是給每分鐘 250 字的估計留餘裕。

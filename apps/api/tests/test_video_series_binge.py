@@ -446,6 +446,7 @@ def _user(role: str) -> User:
     return user
 
 
+@pytest.mark.usefixtures("drama_line_running")
 @pytest.mark.asyncio
 async def test_the_quote_route_answers_before_the_button_and_the_form_creates_a_binge_series(
     monkeypatch: pytest.MonkeyPatch,

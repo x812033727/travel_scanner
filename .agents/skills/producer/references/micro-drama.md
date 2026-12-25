@@ -106,8 +106,8 @@
 ## 現有工具的缺口
 
 - Shorts 的長度範圍讀後台 Shorts 設定的 `seconds_min`／`seconds_max`（預設 25–55，後台允許 10–180；`apps/api/app/video_shorts/schemas.py`），
-  沒有設定時才用 `tools/video/shorts/core.mjs` 的 `PROFILE`。15 秒的零台詞短劇上架前，站主要先在 `/admin/videos?tab=shorts` 把最短秒數調到 13 以下。
-  這個設定全頻道共用：主機工人的 AI 實測 Shorts 會照新範圍寫，可能變短；調之前先問站主要不要接受，或另開票讓短劇有自己的範圍。
+  沒有設定時才用 `tools/video/shorts/core.mjs` 的 `PROFILE`。15 秒的零台詞短劇上架前，站主要先在 `/admin/videos` 設定分頁的「共用」→「Shorts 成片規格」把最短秒數調到 13 以下。
+  這個設定全頻道共用：之後每一支 Shorts 都照新範圍檢查；調之前先問站主要不要接受，或另開票讓短劇有自己的範圍。
 - 原生 9:16 漫劇還沒有工具（票 `2026-09-28-video-shorts-worker-drama`），目前先做 16:9 再裁；H3 直式 736×1312 沒驗過。
 - 角色對話漫劇不能做配音（`video_locales_dub_not_for_drama`），多語是標題、說明與 CC。
 - 沒有對白的短劇，`zh-TW.srt` 仍要有（品管逐句切音）；可以放情境字卡。

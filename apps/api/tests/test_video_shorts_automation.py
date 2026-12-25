@@ -1308,6 +1308,7 @@ def test_the_worker_s_paths_are_the_ones_the_site_relays() -> None:
         assert (relayed / folder / "route.ts").is_file(), folder
 
 
+@pytest.mark.usefixtures("shorts_line_running")
 @pytest.mark.asyncio
 async def test_the_worker_reads_and_writes_with_its_token(site: Site, no_rate_limit: None) -> None:
     app = _app(None, site)

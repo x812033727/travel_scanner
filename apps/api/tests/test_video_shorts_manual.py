@@ -220,6 +220,7 @@ async def test_only_a_live_review_s_true_counts(
     assert not await is_by_hand(site)
 
 
+@pytest.mark.usefixtures("shorts_line_running")
 async def test_the_calendar_takes_no_hand_upload_from_the_library(
     site: ShortsSite, now: datetime
 ) -> None:
@@ -238,6 +239,7 @@ async def test_the_calendar_takes_no_hand_upload_from_the_library(
     assert site.launched == []
 
 
+@pytest.mark.usefixtures("shorts_line_running")
 async def test_a_knock_gives_back_every_slot_a_hand_upload_held_before_it_was_one(
     site: ShortsSite, now: datetime
 ) -> None:
@@ -295,6 +297,7 @@ async def test_a_hand_upload_is_not_among_the_files_the_site_waits_to_claim(
         assert "upload" not in [need.kind for need in (await overview.overview(session, now)).needs]
 
 
+@pytest.mark.usefixtures("shorts_line_running")
 @pytest.mark.parametrize("package", ["none", "waiting"])
 async def test_the_studio_link_is_recorded_without_an_approved_package(
     site: ShortsSite, now: datetime, package: str
@@ -335,6 +338,7 @@ async def test_the_publish_time_can_be_recorded_afterwards(site: ShortsSite, now
     assert await is_by_hand(site)
 
 
+@pytest.mark.usefixtures("shorts_line_running")
 async def test_a_hand_pushed_short_with_an_approved_package_is_linked_as_one(
     site: ShortsSite, now: datetime
 ) -> None:
@@ -347,6 +351,7 @@ async def test_a_hand_pushed_short_with_an_approved_package_is_linked_as_one(
     assert (await slot_of(site, held)).project_slug is None
 
 
+@pytest.mark.usefixtures("shorts_line_running")
 async def test_a_worker_s_short_linked_after_its_package_stays_on_the_site_s_route(
     site: ShortsSite, now: datetime
 ) -> None:
@@ -364,6 +369,7 @@ async def test_a_worker_s_short_linked_after_its_package_stays_on_the_site_s_rou
     assert (await send(site, now)).sent == 1
 
 
+@pytest.mark.usefixtures("shorts_line_running")
 async def test_a_run_queued_before_the_link_stops_before_it_writes(
     site: ShortsSite, now: datetime
 ) -> None:
@@ -457,6 +463,7 @@ async def test_the_standing_consent_is_refused_under_the_project_s_lock(
     assert site.launched == []
 
 
+@pytest.mark.usefixtures("shorts_line_running")
 async def test_a_queued_automatic_run_stops_before_it_writes(
     site: ShortsSite, now: datetime
 ) -> None:

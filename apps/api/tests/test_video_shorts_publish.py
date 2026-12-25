@@ -74,6 +74,9 @@ from app.video_youtube.schemas import PublishIn
 from app.video_youtube.state import new_state
 from tests.test_video_youtube import CHANNEL, SITE, FakeGoogle, Site
 
+# The line this module tests is retired; its code runs here as it was (conftest.py).
+pytestmark = pytest.mark.usefixtures("shorts_line_running")
+
 UPLOADS = "UUfixtureuploads0000000"
 VIDEO = "ShortVid001"
 MP4 = bytes(range(256)) * 4

@@ -136,6 +136,7 @@ async def _approved(
     assert (final.status, package.status) == ("approved", "approved")
 
 
+@pytest.mark.usefixtures("shorts_line_running")
 @pytest.mark.asyncio(loop_scope="module")
 async def test_a_short_goes_from_a_pushed_cut_to_a_locked_slot(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -271,6 +272,7 @@ async def test_a_short_goes_from_a_pushed_cut_to_a_locked_slot(
         assert list(held) == []
 
 
+@pytest.mark.usefixtures("shorts_line_running")
 @pytest.mark.asyncio(loop_scope="module")
 async def test_the_calendar_reads_local_days_from_aware_moments() -> None:
     now = datetime.now(UTC)

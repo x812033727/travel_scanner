@@ -1309,6 +1309,7 @@ async def test_a_slot_that_is_on_youtube_or_past_is_not_changed_here(site: Site)
 # --- the settings and the consent ---------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("shorts_line_running")
 @pytest.mark.asyncio
 async def test_the_owner_agrees_to_the_wording_they_were_shown(site: Site) -> None:
     async with site.session() as session:
@@ -1534,6 +1535,7 @@ async def test_before_the_run_nothing_waits_and_the_library_is_a_count(site: Sit
     assert view.today == [] and view.tomorrow == [] and view.timezone == TAIPEI
 
 
+@pytest.mark.usefixtures("shorts_line_running")
 @pytest.mark.asyncio
 async def test_the_top_row_lists_what_waits_for_the_owner(site: Site) -> None:
     await approved_short(site, "one", sha="a" * 64)
@@ -1787,6 +1789,7 @@ async def test_every_route_asks_for_its_capability(site: Site, runtime: None) ->
     assert len(listed) == len(reads + manage + settings), "a new route is added to this test"
 
 
+@pytest.mark.usefixtures("shorts_line_running")
 @pytest.mark.asyncio
 async def test_the_routes_answer_in_the_owner_s_words(site: Site, runtime: None) -> None:
     await link_channel(site)

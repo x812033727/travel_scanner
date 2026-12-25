@@ -240,32 +240,6 @@ const shortsDetail = (project) => ({ ...project, reviews: [{
     { role: "thumbnail", sha256: shortsHash(shortsCover), size: shortsCover.length, content_type: "image/png" },
   ], choice: null, note: null, created_at: shortsNow, decided_at: project.pending ? null : shortsNow,
 }] });
-const shortsSlot = (number, fields) => ({
-  id: shortsId(number), starts_at: "2026-10-05T11:30:00Z", local_date: "2026-10-05", local_time: "19:30", phase: 1,
-  line: null, series: null, topic_slug: null, project_slug: null, project_title: null, project_line: null,
-  youtube_video_id: null, status: "open", locked_at: null, note: null, ...fields,
-});
-const shortsSlots = [
-  shortsSlot(1, { status: "assigned", project_slug: "synthetic-shorts-slotted", project_title: "Synthetic Shorts slotted", project_line: "lab" }),
-  shortsSlot(2, { starts_at: "2026-10-06T04:30:00Z", local_date: "2026-10-06", local_time: "12:30", status: "skipped" }),
-  shortsSlot(3, { starts_at: "2026-10-06T11:30:00Z", local_date: "2026-10-06" }),
-  shortsSlot(4, { starts_at: "2026-10-20T11:30:00Z", local_date: "2026-10-20", note: "Synthetic later slot" }),
-];
-const shortsBudget = {
-  period_start: "2026-10-04T16:00:00Z", period_end: "2026-11-03T16:00:00Z", spent_ntd: 0.29, reserved_ntd: 0, unknown: 1,
-  limit_ntd: 3000, soft_ntd: 2400, total_start: "2026-10-04T16:00:00Z", total_spent_ntd: 0.29, total_limit_ntd: 9000,
-  paid_work_allowed: false, reason: "Synthetic unknown cost pauses paid work",
-};
-const shortsOverview = {
-  autopublish: "off", autopublish_problem: null, consent_expires_at: null, paused_at: null, timezone: "Asia/Taipei",
-  today: shortsSlots.slice(0, 1), tomorrow: shortsSlots.slice(1, 3), stock: { count: 1, days: 2, wanted_days: 5 },
-  budget: shortsBudget, channel: { linked: true, title: "Synthetic Shorts channel", audited: false, problem: null },
-  worker_seen_at: shortsNow, campaign: { start: "2026-10-05", last_day: "2027-01-02", slots: 4, published: 0, missed: 0 },
-  needs: [
-    { kind: "review", detail: "Synthetic review needs the owner", slug: "synthetic-shorts-needs-you", count: 1 },
-    { kind: "budget", detail: shortsBudget.reason, count: 1 },
-  ], needs_count: 2,
-};
 const shortsSettings = {
   enabled: false, lines: ["lab", "cut", "drama"], weekly_quota: { lab: 5, cut: 2, drama: 0 },
   daily_pattern: [{ days: 30, counts: [1] }, { days: 60, counts: [2, 1] }], slot_times: ["19:30", "12:30"], timezone: "Asia/Taipei",
@@ -275,20 +249,6 @@ const shortsSettings = {
   campaign_start: "2026-10-05", autopublish: false, paused_at: null, updated_at: shortsNow,
   consent: { state: "none", problem: null, granted_at: null, granted_by_user_id: null, expires_at: null, text_sha256: null, scope: null, offer: null },
 };
-const shortsMetrics = { items: ["published", "dropped"].map((state) => ({
-  slug: `synthetic-shorts-${state}`, title: `Synthetic Shorts ${state}`, line: "lab", series: "daily",
-  youtube_video_id: state === "published" ? "Fixture0005" : "Fixture0007",
-  published_at: "2026-10-03T03:00:00Z", removed_at: state === "dropped" ? "2026-10-04T04:00:00Z" : null,
-  snapshots: [{ period: "d1", source: "data_api", captured_at: "2026-10-04T03:00:00Z", views: 1234, likes: 17, comments: 3 }],
-})) };
-const shortsCosts = {
-  items: [
-    { id: shortsId(201), occurred_at: shortsNow, project_slug: "synthetic-shorts-library", category: "narration", amount: 0.01, currency: "USD", fx_rate: 29, amount_ntd: 0.29, status: "confirmed", source: "auto", units: { seconds: 1 }, note: "Synthetic narration", created_at: shortsNow },
-    { id: shortsId(202), occurred_at: shortsNow, project_slug: null, category: "tool", amount: null, currency: "USD", fx_rate: null, amount_ntd: null, status: "unknown", source: "manual", units: null, note: "Synthetic unknown cost", created_at: shortsNow },
-  ], budget: shortsBudget,
-  periods: [{ start: shortsBudget.period_start, end: shortsBudget.period_end, spent_ntd: 0.29, reserved_ntd: 0, unknown: 1, lines: 2 }],
-};
-
 function shortsFile(request, response, file) {
   const { body, type } = file;
   response.setHeader("Content-Type", type);
@@ -419,19 +379,7 @@ function serveShortsFixture(request, response, url) {
   if (request.method !== "GET") return false;
   const path = url.pathname;
   let body;
-  if (path === "/api/v1/admin/video-shorts/overview") body = shortsOverview;
-  else if (path === "/api/v1/admin/video-shorts/settings") body = shortsSettings;
-  else if (path === "/api/v1/admin/video-shorts/metrics") body = shortsMetrics;
-  else if (path === "/api/v1/admin/video-shorts/costs") body = shortsCosts;
-  else if (path === "/api/v1/admin/video-shorts/slots") body = {
-    timezone: "Asia/Taipei", slots: shortsSlots.filter((slot) =>
-      (!url.searchParams.get("from") || slot.local_date >= url.searchParams.get("from")) &&
-      (!url.searchParams.get("to") || slot.local_date <= url.searchParams.get("to"))),
-  };
-  else if (path === "/api/v1/admin/video-shorts/uploads") body = { ahead_days: 10, items: [{
-    slug: "synthetic-shorts-slotted", title: "Synthetic Shorts slotted", line: "lab", slot_at: shortsSlots[0].starts_at,
-    file_name: "mokaair-short-synthetic-shorts-slotted.mp4", size: shortsPreview.length, seconds: 1,
-  }] };
+  if (path === "/api/v1/admin/video-shorts/settings") body = shortsSettings;
   else if (path === "/api/v1/admin/videos") body = url.searchParams.get("shorts") === "exclude" ? [] : shortsProjects;
   else if (path === "/api/v1/admin/videos/browse") {
     // The catalog lists the Shorts only under their own shelf, and counts them beside the long videos.

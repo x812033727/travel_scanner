@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import VideoProject
+from app.video_automation import retired
 from app.video_shorts import costs, rules
 from app.video_shorts.models import (
     METRIC_PERIODS,
@@ -222,6 +223,10 @@ async def owner_needs_count(session: AsyncSession, now: datetime | None = None) 
         budget=budget,
         now=moment,
     )
+    if retired.shorts_line_stopped():
+        # Nothing runs the calendar, so its consent, stock, budget and missed days ask for
+        # nothing; a Short that is stuck still waits for the owner.
+        return sum(1 for need in needs if need.kind == "blocked")
     return sum(1 for need in needs if need.kind != "review")
 
 

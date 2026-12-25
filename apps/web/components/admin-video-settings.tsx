@@ -6,9 +6,10 @@ import { useAdminActionGuard } from "@/components/admin-action-guard";
 import { useAdminOperations } from "@/components/admin-operations-provider";
 import { AdminErrorState } from "@/components/admin-ui";
 import { VideoReviewStoreCard } from "@/components/admin-video-review-store";
-import { AdminVideoSettingsDrama } from "@/components/admin-video-settings-drama";
+import { AdminVideoSettingsMedia } from "@/components/admin-video-settings-media";
+import { AdminVideoSettingsShorts } from "@/components/admin-video-settings-shorts";
+import { AdminVideoSettingsStories } from "@/components/admin-video-settings-stories";
 import { AdminVideoSettingsTutorial } from "@/components/admin-video-settings-tutorial";
-import { ShortsSettingsPanel } from "@/components/admin-video-shorts-settings";
 import { Button, fieldClass, panelClass, Tabs } from "@/components/community/ui";
 import { Link } from "@/i18n/navigation";
 import { adminDriveCopy } from "@/lib/admin-drive-copy";
@@ -20,19 +21,20 @@ import { api } from "@/lib/api";
 
 // apps/api/app/video_automation/schemas.py. The worker on the host reads the same values with
 // its video tool token (docs/videos/AUTOMATION.md).
-// The settings tab is four parts, each saved on its own (docs/videos/DRAMA-FLOW.md, section 1): the
-// tutorial's (admin-video-settings-tutorial.tsx), what the formats share (this file, which
-// also holds the types, the request bodies and the pieces the parts render), the drama's
-// (admin-video-settings-drama.tsx) and the Shorts' (admin-video-shorts-settings.tsx). The last two
-// came here when the drama and Shorts tabs went (owner, 2026-12-24), so the host pipeline's
-// switches and budgets stay within reach.
+// The settings tab is two parts: the tutorial's (admin-video-settings-tutorial.tsx), and what more
+// than one kind of video uses: the channel stance and the token budget (this file, which also holds
+// the types, the request bodies and the pieces the parts render), paid pictures and clips
+// (admin-video-settings-media.tsx), what a Short is held to (admin-video-settings-shorts.tsx) and
+// the brand stories the host writes (admin-video-settings-stories.tsx). Each card saves its own
+// fields. The host's own drama and Shorts lines are retired (the owner, 2026-12-25), and the
+// settings only they read went with them.
 // claude_code and codex use subscription accounts on the host; the rest use API keys.
 export const PROVIDERS = ["claude_code", "codex", "anthropic", "openai", "gemini", "minimax"] as const;
 export const STAGES = ["planner", "writer", "verifier", "listener", "translator", "caption_reviewer"] as const;
 // The languages the panel may pre-tick, in its order: the eight the worker makes titles and
 // captions in since 2026-10-20 (apps/api/app/video_automation/schemas.py CaptionLocale).
 export const CAPTION_LOCALES = ["en", "ja", "ko", "es", "pt", "id", "vi", "th"] as const;
-export const SECTIONS = ["tutorial", "shared", "drama", "shorts"] as const;
+export const SECTIONS = ["tutorial", "shared"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 export type Stage = (typeof STAGES)[number];
 export type CaptionLocale = (typeof CAPTION_LOCALES)[number];
@@ -42,15 +44,14 @@ export type Voice = { provider: "azure" | "gemini"; name: string; style: string 
 export type StageModel = { provider: Provider; model: string };
 export type StageModels = Record<Stage, StageModel>;
 export type StandingInstructions = Partial<Record<Stage, string>>;
-// The AI drama route (docs/videos/DRAMA.md): apps/api/app/video_automation/schemas.py DramaSettings.
 export const MEDIA_PROVIDERS = ["gemini", "minimax"] as const;
-export const STYLE_PRESETS = ["cinematic-3d", "anime-2d", "ink-wash", "flat-explainer", "cute-cartoon", "cute-mystery", "custom"] as const;
 export type MediaProvider = (typeof MEDIA_PROVIDERS)[number];
 export type MediaOption = ModelOption & { resolutions: string[]; durations: number[]; reference_images: number; native_audio: boolean; usd_per_second: number | null; usd_per_image: number | null; usd_per_track: number | null };
 export type MediaOptions = { images: Record<MediaProvider, MediaOption[]>; clips: Record<MediaProvider, MediaOption[]>; music: Record<MediaProvider, MediaOption[]> };
-export type CharacterVoice = { provider: "azure" | "gemini"; name: string; style?: string | null; hint?: string | null };
-// The API sends more drama fields than this tab edits (the series_* limits of docs/videos/SERIES.md);
-// they ride along untouched because every save spreads the whole object it was given.
+// apps/api/app/video_automation/schemas.py DramaSettings, the fields that have a form: paid
+// pictures, clips and music for every video made in a conversation, and what steers the brand
+// stories, which the host writes in the drama format. The API keeps more in the same object (what
+// the retired drama line of the host read); a save here leaves those as they are stored.
 export type DramaSettings = {
   drama_enabled: boolean;
   image_provider: MediaProvider;
@@ -61,7 +62,6 @@ export type DramaSettings = {
   music_model: string;
   clip_resolution: string;
   clip_seconds_default: number;
-  clip_native_audio: boolean;
   drama_aspect: "16:9" | "9:16";
   max_clips_per_video: number;
   max_retakes_per_shot: number;
@@ -73,31 +73,21 @@ export type DramaSettings = {
   judge_min_score: number;
   auto_approve_storyboard: boolean;
   auto_pick_look: boolean;
-  character_voice_pool: CharacterVoice[];
   music_enabled: boolean;
-  subtitle_burn_in: boolean;
-  style_preset: (typeof STYLE_PRESETS)[number];
-  drama_topic_scope: string[];
-  // A long series (docs/videos/SERIES.md): the pace, and whether every screenplay waits for the owner.
-  series_max_in_flight: number;
-  series_script_gate: boolean;
-  series_auto_continue: boolean;
-  series_chapter_ahead: number;
-  series_doc_rewrites: number;
-  series_episodes_per_month: number;
-  // The drama's own copies of the tutorial's settings (docs/videos/DRAMA-FLOW.md, section 1); the
-  // models and the narrator voice are null to follow the tutorial's.
-  drama_stage_models: StageModels | null;
-  drama_stage_instructions: StandingInstructions;
-  drama_voice: Voice | null;
   drama_caption_locales: CaptionLocale[];
   drama_auto_approve_audio: boolean;
   drama_auto_approve_final: boolean;
+  // The brand stories': null means the tutorial's models and the channel voice.
+  drama_stage_models: StageModels | null;
+  drama_stage_instructions: StandingInstructions;
+  drama_voice: Voice | null;
   drama_max_verify_rounds: number;
   drama_max_retake_rounds: number;
+  series_max_in_flight: number;
+  series_episodes_per_month: number;
 };
 // Illustrated slides (docs/videos/ILLUSTRATED.md): the pictures' switch, image model (null follows
-// the drama's), per-video cap, whether the storyboard approves itself from the judge's scores, and
+// the shared one), per-video cap, whether the storyboard approves itself from the judge's scores, and
 // the owner's licensed music file and sound-effect set the worker gives every new video.
 export type SlidesSettings = {
   slides_media_enabled: boolean;
@@ -157,7 +147,6 @@ export type VideoSettingsView = VideoSettings & {
   configured_providers: Provider[];
   voice_options: VoiceOptions;
   media_options?: MediaOptions;
-  style_presets?: string[];
   usage?: Usage | null;
   updated_at: string | null;
 };
@@ -171,25 +160,21 @@ export function linesToList(value: string): string[] {
   return value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 }
 
-/** The drama object with every field, for a site from before the series or the split existed. */
+/** The drama object with every field the forms read, for a site from before one existed. */
 export function normalizeDrama(drama: Partial<DramaSettings> | undefined): DramaSettings {
   const given = drama ?? {};
   return {
     ...(given as DramaSettings),
-    series_max_in_flight: given.series_max_in_flight ?? 1,
-    series_script_gate: given.series_script_gate ?? true,
-    series_auto_continue: given.series_auto_continue ?? true,
-    series_chapter_ahead: given.series_chapter_ahead ?? 2,
-    series_doc_rewrites: given.series_doc_rewrites ?? 2,
-    series_episodes_per_month: given.series_episodes_per_month ?? 30,
-    drama_stage_models: given.drama_stage_models ?? null,
-    drama_stage_instructions: given.drama_stage_instructions ?? {},
-    drama_voice: given.drama_voice ?? null,
     drama_caption_locales: given.drama_caption_locales ?? [],
     drama_auto_approve_audio: given.drama_auto_approve_audio ?? true,
     drama_auto_approve_final: given.drama_auto_approve_final ?? true,
+    drama_stage_models: given.drama_stage_models ?? null,
+    drama_stage_instructions: given.drama_stage_instructions ?? {},
+    drama_voice: given.drama_voice ?? null,
     drama_max_verify_rounds: given.drama_max_verify_rounds ?? 3,
     drama_max_retake_rounds: given.drama_max_retake_rounds ?? 2,
+    series_max_in_flight: given.series_max_in_flight ?? 1,
+    series_episodes_per_month: given.series_episodes_per_month ?? 30,
   };
 }
 
@@ -254,6 +239,23 @@ export const TUTORIAL_KEYS = [
   "stage_instructions", "slides", "daily_brief",
 ] as const satisfies ReadonlyArray<keyof VideoSettings>;
 export const SHARED_KEYS = ["channel_stance", "topic_avoid", "monthly_token_budget_millions"] as const satisfies ReadonlyArray<keyof VideoSettings>;
+// Two cards share the drama object, so each sends only its own fields of it: a card that sent the
+// whole object would put back what the other one had just saved.
+export const MEDIA_KEYS = [
+  "drama_enabled", "image_provider", "image_model", "clip_provider", "clip_model", "music_provider", "music_model",
+  "clip_resolution", "clip_seconds_default", "drama_aspect", "max_clips_per_video", "max_retakes_per_shot",
+  "monthly_clip_seconds_budget", "monthly_images_budget", "monthly_judge_calls_budget", "monthly_music_budget",
+  "max_usd_per_video", "judge_min_score", "auto_approve_storyboard", "auto_pick_look", "music_enabled",
+  "drama_caption_locales", "drama_auto_approve_audio", "drama_auto_approve_final",
+] as const satisfies ReadonlyArray<keyof DramaSettings>;
+export const STORY_KEYS = [
+  "drama_stage_instructions", "drama_voice", "drama_max_verify_rounds", "drama_max_retake_rounds", "series_max_in_flight", "series_episodes_per_month",
+] as const satisfies ReadonlyArray<keyof DramaSettings>;
+/** A save's body: any of the settings, and any of the drama object's fields. */
+export type SettingsSaveBody = Partial<Omit<VideoSettings, "drama">> & { drama?: Partial<DramaSettings> };
+const dramaPart = (drama: DramaSettings, keys: ReadonlyArray<keyof DramaSettings>): SettingsSaveBody => ({ drama: Object.fromEntries(keys.map((key) => [key, drama[key]])) });
+export const mediaBody = (drama: DramaSettings) => dramaPart(drama, MEDIA_KEYS);
+export const storyBody = (drama: DramaSettings) => dramaPart(drama, STORY_KEYS);
 export type TutorialBody = Pick<VideoSettings, (typeof TUTORIAL_KEYS)[number]>;
 export type SharedBody = Pick<VideoSettings, (typeof SHARED_KEYS)[number]>;
 
@@ -266,10 +268,6 @@ export function sharedBody(draft: VideoSettings, avoid: string): SharedBody {
   return { channel_stance: draft.channel_stance, topic_avoid: linesToList(avoid), monthly_token_budget_millions: draft.monthly_token_budget_millions };
 }
 
-export function dramaBody(drama: DramaSettings, scope: string): Pick<VideoSettings, "drama"> {
-  return { drama: { ...drama, drama_topic_scope: linesToList(scope) } };
-}
-
 // The admin roles by the key the members page labels them with (lib/admin-users-copy.ts), so a
 // role reads the same here as where the owner grants it.
 const ROLE_COPY_KEYS: Record<string, string> = {
@@ -279,7 +277,7 @@ const ROLE_COPY_KEYS: Record<string, string> = {
 
 /**
  * Why a settings form is read-only for this account: what it needs, the roles the account holds,
- * and who can change that. A reviewer can run and review dramas with the content role alone, so
+ * and who can change that. A reviewer can review videos with the content role alone, so
  * without this a greyed-out save button looks like a broken page. Renders nothing when the
  * account may edit, or outside an admin route.
  */
@@ -305,16 +303,6 @@ export function mediaChoice(options: MediaOptions | undefined, kind: keyof Media
 }
 
 /**
- * Every image model the catalogue offers, whichever vendor serves it, each with its vendor: the
- * list a picker of one image model shows (the slides' picker in admin-video-settings-tutorial.tsx
- * builds the same list; a one-off explainer's request form uses this one). Empty when the
- * settings read is missing or an older site sends no image catalogue.
- */
-export function imageModelOptions(options: MediaOptions | undefined): Array<MediaOption & { provider: MediaProvider }> {
-  return MEDIA_PROVIDERS.flatMap((provider) => (options?.images?.[provider] ?? []).map((option) => ({ ...option, provider })));
-}
-
-/**
  * One part's save: PUT only that part's fields. The view that comes back is the whole, handed to
  * the page and returned to the part, which resets its draft from it (the server trims and drops
  * what it does not keep); null when the save failed.
@@ -324,7 +312,7 @@ export function useSettingsSave(onSaved: (view: VideoSettingsView) => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
-  const save = useCallback(async (body: Partial<VideoSettings>): Promise<VideoSettingsView | null> => {
+  const save = useCallback(async (body: SettingsSaveBody): Promise<VideoSettingsView | null> => {
     setBusy(true);
     setError("");
     try {
@@ -394,10 +382,10 @@ export function VoiceFields({ voice, options, disabled, onChange }: { voice: Voi
 }
 
 /** The six stages' models, read only: they are chosen on the AI settings page. */
-export function StageModelList({ models, view, note }: { models: StageModels; view: VideoSettingsView; note?: string }) {
+export function StageModelList({ models, view }: { models: StageModels; view: VideoSettingsView }) {
   const t = useTranslations("admin.videoSettings");
   return <Panel title={t("modelsTitle")}>
-    <p className="text-sm leading-6 text-[var(--muted)]">{note ?? t("modelsManaged")}</p>
+    <p className="text-sm leading-6 text-[var(--muted)]">{t("modelsManaged")}</p>
     <dl className="grid gap-1 text-sm md:grid-cols-2">{STAGES.map((stage) => {
       const choice = models[stage];
       const label = view.model_options[choice.provider]?.find((option) => option.value === choice.model)?.label ?? choice.model;
@@ -446,8 +434,8 @@ export function PromptsList({ prompts, format }: { prompts: StagePrompt[]; forma
   </Panel>;
 }
 
-/** What both formats use: the channel stance, the topics to avoid, and the month's token budget. */
-function SharedSettings({ view, canManage, onSaved }: SectionProps) {
+/** What more than one kind of video uses; the stance, the topics to avoid and the token budget save together. */
+function SharedSettings({ view, prompts, canManage, onSaved }: SectionProps) {
   const t = useTranslations("admin.videoSettings");
   const [draft, setDraft] = useState<VideoSettings>(() => settingsBody(view));
   const [avoid, setAvoid] = useState(() => view.topic_avoid.join("\n"));
@@ -482,11 +470,11 @@ function SharedSettings({ view, canManage, onSaved }: SectionProps) {
       <p className="text-sm leading-6 text-[var(--muted)]">{t("subscriptionHelp")}</p>
     </Panel>
     <SaveRow label={t("saveShared")} busy={busy} saved={saved} error={error} disabled={disabled} onSave={() => void submit()} />
+    <AdminVideoSettingsMedia view={view} canManage={canManage} onSaved={onSaved} />
+    <AdminVideoSettingsShorts voices={view.voice_options} canManage={canManage} />
+    <AdminVideoSettingsStories view={view} prompts={prompts} canManage={canManage} onSaved={onSaved} />
   </div>;
 }
-
-// The Shorts' settings tell their tab's top row to read again; here nothing shows that row.
-const unwatched = () => undefined;
 
 export function AdminVideoSettings() {
   const t = useTranslations("admin.videoSettings");
@@ -511,8 +499,6 @@ export function AdminVideoSettings() {
     <Tabs value={section} onChange={(value) => setSection(value as Section)} label={t("sectionsLabel")} items={SECTIONS.map((each) => ({ value: each, label: t(`sections.${each}`) }))}>
       {section === "tutorial" && <AdminVideoSettingsTutorial {...props} />}
       {section === "shared" && <SharedSettings {...props} />}
-      {section === "drama" && <AdminVideoSettingsDrama {...props} />}
-      {section === "shorts" && <ShortsSettingsPanel onChanged={unwatched} />}
     </Tabs>
     {/* The Drive backup of the videos (docs/videos/BACKUP.md) moved to /admin/drive with the rest of what is on Drive. */}
     <section className={`${panelClass} flex flex-wrap items-center justify-between gap-3`} aria-labelledby="video-backup-moved-title" data-testid="video-backup-moved">

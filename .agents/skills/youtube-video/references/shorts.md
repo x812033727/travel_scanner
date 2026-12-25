@@ -1,6 +1,8 @@
 # Shorts 路線：直式短片從腳本到上架
 
-Shorts 是 1080×1920、30 fps、25–55 秒（Shorts 設定的 `seconds_min`／`seconds_max`）的直式短片：一句旁白一張字卡、繁中字卡加頻道聲音，在後台 `/admin/videos?tab=shorts` 排月曆、自動品管、照站主的授權排上 YouTube。這份只寫**怎麼做**；為什麼這樣設計、YouTube 的規則與站主的決定在 `docs/videos/SHORTS.md`。
+Shorts 是 1080×1920、30 fps、25–55 秒（Shorts 設定的 `seconds_min`／`seconds_max`）的直式短片：一句旁白一張字卡、繁中字卡加頻道聲音，做好後送進後台「影片審核」自動品管，再由站主上傳。這份只寫**怎麼做**；為什麼這樣設計、YouTube 的規則與站主的決定在 `docs/videos/SHORTS.md`。
+
+> **2026-12-25 起，Shorts 的主機產線停用**（站主：影片都從對話裡做）。後台沒有 Shorts 分頁，工人不再排片、撰稿、製作，網站也不再照月曆自動上架；開跑、授權與恢復的請求回 409 `video_shorts_line_retired`（`apps/api/app/video_automation/retired.py`）。本機的 `build`、`from-episode`、`from-drama`、`import`、`qa`、`package`、`push` 照用；`push` 送上的 Shorts 由站主自己上傳，不進月曆。長度、聲音、語言、兒童向與自動核准在 `/admin/videos` 設定分頁的「共用」→「Shorts 成片規格」。下面寫工人、題庫、月曆、時段與授權的段落只留作紀錄。
 
 工具是 `node <ROOT>/tools/video/shorts/cli.mjs <子指令>`，跟長片的 `tools/video/cli.mjs` 分開：一支 Shorts 一份 JSON 腳本，不用 `video.json`、沒有章節、不套片頭片尾、不受「每集 8 分鐘」的規矩。
 
@@ -8,11 +10,11 @@ Shorts 是 1080×1920、30 fps、25–55 秒（Shorts 設定的 `seconds_min`／
 
 | 內容線 | 誰做、怎麼做 | 還沒有的 |
 | --- | --- | --- |
-| **實測**（`lab`，系列 `daily`、`blind`、`prompts`） | 主機工人照題庫自己做（Shorts 設定「讓主機工人自己做 Shorts」開著、選了受測模型）；本機也可以照腳本 `build` | 要看圖、修圖、執行程式、生圖的題目工人不做（`tools/video/shorts/lab.mjs` 的 `UNSUPPORTED`），題庫標「缺素材或工具」 |
+| **實測**（`lab`，系列 `daily`、`blind`、`prompts`） | 本機照腳本 `build`（主機工人照題庫自己做的那條已停用） | 要看圖、修圖、執行程式、生圖的題目工人不做（`tools/video/shorts/lab.mjs` 的 `UNSUPPORTED`），題庫標「缺素材或工具」 |
 | **長片精華**（`cut`，系列是來源長片） | 本機：`from-episode` 從有 shot 的長片（原來如此事務所、插圖投影片）切兩支；別的工具做好的成片用 `import` | 工人的精華步驟（票 `2026-09-28-video-shorts-worker-cut`）還沒有。伺服器已經替公開的教學長片自動開精華題目，但工人與排片都先跳過 |
 | **漫劇直式短篇**（`drama`） | 本機：`from-drama` 從已核准的 16:9 成片剪一段，9:16 視窗跟著主角（每鏡問一次站上的 `locate`），字幕走 Shorts 的字幕層；別的工具做好的成片用 `import`。`build` 仍拒絕 `line: "drama"` | 原生 9:16 的漫劇產線（票 `2026-09-28-video-shorts-worker-drama`）與工人的漫劇步驟還沒有 |
 
-不管誰做的，送上站之後都走同一條：成片審核（13 項自動品管）→ 上傳包審核（4 項）→ 片庫 → 月曆的時段 → YouTube。
+送上站之後都走同一條：成片審核（13 項自動品管）→ 上傳包審核（4 項）→ 站主上傳 → YouTube。
 
 ## 一次性設定
 
@@ -21,8 +23,6 @@ Shorts 是 1080×1920、30 fps、25–55 秒（Shorts 設定的 `seconds_min`／
 | 影片工具權杖 | 跟長片同一個：`node tools/video/cli.mjs login` 配對（`automated.md` §一次性設定） | 要找站台的指令結束碼 3 |
 | ffmpeg、瀏覽器 | 同長片；Windows ARM64 用 `--channel msedge` | `build` 在付旁白錢之前就停 |
 | 頻道立場 | 站主在設定分頁寫（`docs/videos/HANDS-OFF.md` §頻道立場） | `policy` 永遠不過，每支都落到「需要你」 |
-| 受測模型 | 站主在 Shorts 設定選 A 組（B 組不選就跟 A 一樣） | 實測線不開工，`shorts/next` 的保留原因寫「還沒選受測模型」 |
-| 題庫 | 站主在 Shorts 分頁「題庫」匯入 `docs/videos/ai-shorts/campaign/campaign.json`（15 題，重複匯入不會多出題目）；企劃模型每週補題 | 沒題可排 |
 
 ## 腳本格式
 
@@ -161,4 +161,4 @@ node tools/video/shorts/smoke.mjs [--workdir <DIR>]   # 不用站台的冒煙測
 - **工人讀不到 `docs/videos/ai-shorts`**：它的 docs volume 比 repo 舊，題目、規格與脈絡一律由 `shorts/next` 給；不要寫依賴那個資料夾的步驟。
 - **Jev 的每日次數**跟自動新聞、景點介紹共用；大批 `check-audio` 前先看「AI 供應商與金鑰」卡片。
 - **中文參數**：PowerShell 會弄壞命令列上的非 ASCII 字，腳本與 `meta.json` 一律寫檔再傳路徑。
-- **本機的 `track-init`、`report`**：排程、成效、花費的正本在後台的 Shorts 分頁；這兩個指令只剩站主用 Studio 匯出檔離線算 #871 的算式時用（`docs/videos/ai-shorts/README.md`）。
+- **本機的 `track-init`、`report`**：成效看 `youtube-channel-reports` skill；這兩個指令只剩站主用 Studio 匯出檔離線算 #871 的算式時用（`docs/videos/ai-shorts/README.md`）。

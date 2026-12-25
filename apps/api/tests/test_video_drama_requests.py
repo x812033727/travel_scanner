@@ -328,6 +328,7 @@ async def test_a_viewer_reads_the_queue_and_only_a_content_manager_files_or_canc
     cancel.assert_not_awaited()
 
 
+@pytest.mark.usefixtures("drama_line_running")
 @pytest.mark.asyncio
 async def test_the_owner_files_a_request_only_while_the_drama_route_is_on(
     monkeypatch: pytest.MonkeyPatch,
@@ -372,6 +373,7 @@ async def test_the_owner_files_a_request_only_while_the_drama_route_is_on(
     assert too_late.json()["code"] == "video_drama_request_not_queued"
 
 
+@pytest.mark.usefixtures("drama_line_running")
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("preset", "series_name"), [("cute-mystery", "奇聞檔案局"), ("cute-cartoon", "原來如此事務所")]
@@ -409,6 +411,7 @@ def test_an_old_cute_request_still_loads_and_a_one_off_cannot_switch_into_one() 
     assert drama_series.patch_problem(kept, {"title": "新標題"}) is None
 
 
+@pytest.mark.usefixtures("drama_line_running")
 @pytest.mark.asyncio
 async def test_the_worker_takes_the_next_request_starts_it_and_reports_it_done(
     monkeypatch: pytest.MonkeyPatch,

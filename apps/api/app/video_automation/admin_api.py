@@ -35,7 +35,7 @@ from app.db import get_session
 from app.infra import enforce_named_rate_limit, get_redis
 from app.models import User, VideoToolToken
 from app.problems import AppError, app_error_handler
-from app.video_automation import daily_briefs, run_jobs, slides_requests, story_progress
+from app.video_automation import daily_briefs, retired, run_jobs, slides_requests, story_progress
 from app.video_automation import messages as drama_messages
 from app.video_automation import requests as drama_requests
 from app.video_automation import series as drama_series
@@ -503,6 +503,24 @@ def _refused(error: RequestRefused) -> AppError:
     return AppError(error.status, error.code, error.detail)
 
 
+DRAMA_OFF = "付費生圖與生片還沒開啟：先在影片審核的設定分頁「共用」打開"
+
+
+async def _refuse_retired_series(session: AsyncSession, slug: str) -> None:
+    """409 for a drama's own work while its line is retired (retired.py): a brand story passes,
+    and an unknown slug is left to answer 404."""
+    if not retired.DRAMA_LINE_RETIRED:
+        return
+    kind = await drama_series.series_kind(session, slug)
+    if kind is not None:
+        retired.refuse_drama_line(kind)
+
+
+def _running_kind() -> str | None:
+    """The one kind the worker still takes from the series tables; None while all are made."""
+    return retired.RUNNING_SERIES_KIND if retired.DRAMA_LINE_RETIRED else None
+
+
 @admin_router.get("/drama-requests", response_model=DramaRequestsOut)
 async def list_drama_requests(user: ContentReader, session: Session) -> DramaRequestsOut:
     """Every request the owner filed, newest first, with the video each one became."""
@@ -521,16 +539,16 @@ async def create_drama_request(
     explainer's own, or the ``image-01`` a cute preset is given) whose vendor has no key on the
     site: the first picture would fail after the planning and the script were paid for. A
     request that names none follows the settings' model and is not looked up here. Refused
-    first for 奇聞檔案局 and 原來如此事務所 (``cute-mystery``/``cute-cartoon``), which are now made
-    locally and imported (series.WORKER_RETIRED_PRESETS)."""
-    retired = drama_series.retired_preset_refusal(payload.style_preset)
-    if retired is not None:
-        raise _series_refused(retired)
+    first of all because the whole line is retired (retired.py), and then for 奇聞檔案局 and
+    原來如此事務所 (``cute-mystery``/``cute-cartoon``), which were made locally before the rest
+    (series.WORKER_RETIRED_PRESETS)."""
+    retired.refuse_drama_line()
+    preset = drama_series.retired_preset_refusal(payload.style_preset)
+    if preset is not None:
+        raise _series_refused(preset)
     row = await service.settings_row(session)
     if not row.drama_enabled:
-        raise AppError(
-            409, "video_drama_disabled", "漫劇還沒開啟：先在影片審核的設定分頁打開 AI 漫劇"
-        )
+        raise AppError(409, "video_drama_disabled", DRAMA_OFF)
     if payload.image_model is not None:
         try:
             vendor = series_image_vendor(row, payload.image_model)
@@ -576,6 +594,8 @@ async def next_drama_request(tool: VideoTool, session: Session) -> NextDramaRequ
     await enforce_named_rate_limit(
         "video_drama_requests", str(tool.id), limit=REQUEST_CALLS_PER_HOUR, window_seconds=3600
     )
+    if retired.drama_line_stopped():
+        return NextDramaRequestOut(request=None)
     return NextDramaRequestOut(request=await drama_requests.next_request(session))
 
 
@@ -762,12 +782,12 @@ async def list_video_series(
 async def create_video_series(
     payload: SeriesIn, user: ContentManager, session: Session
 ) -> SeriesOut:
-    """The owner starts a series; the worker plans its setting book on its next round."""
+    """The owner starts a series; the worker plans its setting book on its next round. Refused
+    while the line is retired (retired.py)."""
+    retired.refuse_drama_line()
     row = await service.settings_row(session)
     if not row.drama_enabled:
-        raise AppError(
-            409, "video_drama_disabled", "漫劇還沒開啟：先在影片審核的設定分頁打開 AI 漫劇"
-        )
+        raise AppError(409, "video_drama_disabled", DRAMA_OFF)
     try:
         return await drama_series.create_series(session, user, payload)
     except SeriesRefused as error:
@@ -862,6 +882,7 @@ async def decide_video_series_doc(
     chapter: int = 0,
 ) -> SeriesOut:
     """Approve a document, or send it back with a note the worker rewrites it from."""
+    await _refuse_retired_series(session, slug)
     try:
         return await drama_series.decide_doc(
             session,
@@ -888,6 +909,7 @@ async def edit_video_series_doc(
     chapter: int = 0,
 ) -> SeriesOut:
     """The owner's own version of a document, approved at once when asked."""
+    await _refuse_retired_series(session, slug)
     try:
         return await drama_series.edit_doc(session, user, slug, _doc_kind(kind), chapter, payload)
     except SeriesRefused as error:
@@ -898,6 +920,7 @@ async def edit_video_series_doc(
 async def edit_video_series_episode(
     slug: str, number: int, payload: SeriesEpisodeEditIn, user: ContentManager, session: Session
 ) -> SeriesOut:
+    await _refuse_retired_series(session, slug)
     try:
         return await drama_series.edit_episode(session, user, slug, number, payload)
     except SeriesRefused as error:
@@ -908,6 +931,7 @@ async def edit_video_series_episode(
 async def act_on_video_series(
     slug: str, action: SeriesAction, user: ContentManager, session: Session
 ) -> SeriesActionOut:
+    await _refuse_retired_series(session, slug)
     try:
         view, detail = await drama_series.act(session, user, slug, action)
     except SeriesRefused as error:
@@ -943,7 +967,9 @@ async def redo_video_series_episode(
 ) -> SeriesOut:
     """Make an episode again under a new video slug: a story whose video was dropped (the way
     back that ``/restore`` refuses), or an episode of a drama series, whose live video is
-    dropped first; ``STORY_REDO_LIMIT`` times an episode (``redo_episode`` says why)."""
+    dropped first; ``STORY_REDO_LIMIT`` times an episode (``redo_episode`` says why). The
+    drama half is refused while its line is retired: it would drop a video nobody remakes."""
+    await _refuse_retired_series(session, slug)
     try:
         return await drama_series.redo_episode(
             session, user, slug, number, review_store=lambda: _review_store(session)
@@ -1100,7 +1126,9 @@ async def post_video_series_message(
     slug: str, payload: MessageIn, user: ContentManager, session: Session
 ) -> MessageOut:
     """The owner's line on a document or a screenplay; the model answers on the worker's next
-    round. Refused once the document is approved or the screenplay gate is passed."""
+    round. Refused once the document is approved or the screenplay gate is passed, and on a
+    drama of the retired line, whose thread stays as a record."""
+    await _refuse_retired_series(session, slug)
     try:
         return await drama_messages.post_message(session, user, slug, payload)
     except SeriesRefused as error:
@@ -1113,7 +1141,7 @@ async def post_video_series_message(
 async def next_video_series_message(tool: VideoTool, session: Session) -> MessageJobOut:
     """The oldest line waiting for the model, with what the model reads to answer it, or none."""
     await _series_limit(tool)
-    return await drama_messages.next_message(session)
+    return await drama_messages.next_message(session, only_kind=_running_kind())
 
 
 @tool_router.post("/series/messages/{message_id}/answer", response_model=MessageAnswerOut)
@@ -1134,7 +1162,9 @@ async def answer_video_series_message(
 async def next_video_series_job(tool: VideoTool, session: Session) -> SeriesJobOut:
     """The next document to plan or episode to start, or none while every series waits."""
     await _series_limit(tool)
-    return await drama_series.next_job(session, await service.settings_row(session))
+    return await drama_series.next_job(
+        session, await service.settings_row(session), only_kind=_running_kind()
+    )
 
 
 @tool_router.get("/series/{slug}/context", response_model=SeriesContextOut)

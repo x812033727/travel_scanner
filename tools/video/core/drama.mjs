@@ -169,8 +169,8 @@ export const PRESETS = {
 export const EXPLAINER_PRESET = "flat-explainer";
 /**
  * The explainer family: a narrator, still pictures, no cast, the eight-minute floor. The API
- * (apps/api/app/video_automation/schemas.py EXPLAINER_PRESETS) and the web
- * (apps/web/lib/video-presets.ts) keep the same list; core/explainer-family.test.mjs compares them.
+ * (apps/api/app/video_automation/schemas.py EXPLAINER_PRESETS) keeps the same list;
+ * core/explainer-family.test.mjs compares them.
  */
 export const EXPLAINER_PRESETS = Object.freeze(["flat-explainer", "cute-cartoon", "cute-mystery"]);
 /** Whether a look preset is one of the explainer family's. */
