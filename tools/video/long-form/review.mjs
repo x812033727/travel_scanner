@@ -28,7 +28,6 @@ export const REVIEW_FILES = [
   "apps/api/tests/test_video_drama_requests.py",
   "apps/api/tests/test_video_explainer_duration.py",
   "apps/api/tests/test_video_series.py",
-  "apps/web/components/admin-video-explainer-duration.test.tsx",
   "apps/web/components/admin-video-review-card.tsx",
   "apps/web/components/admin-video-reviews.test.tsx",
   "apps/web/components/admin-video-series.test.tsx",

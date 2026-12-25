@@ -931,6 +931,13 @@ body {
 .admin-account-menu a:hover, .admin-account-menu button:hover { background: var(--paper); }
 .admin-content { min-width: 0; width: 100%; max-width: 100rem; margin: 0 auto; padding: clamp(1rem, 3vw, 2.25rem); }
 .admin-content .admin-page { padding-top: 0; }
+/* The pages of one sidebar entry, as tabs above whichever is open. They are links: each page keeps its address. */
+.admin-menu-tabs { display: flex; min-width: 0; gap: 0.25rem; margin-bottom: 1.25rem; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+.admin-menu-tabs::-webkit-scrollbar { display: none; }
+.admin-menu-tabs > a { display: inline-flex; min-height: 2.75rem; flex: none; align-items: center; margin-bottom: -1px; border-bottom: 2px solid transparent; padding: 0.5rem 0.9rem; color: var(--muted); font-size: 0.92rem; font-weight: 650; white-space: nowrap; }
+.admin-menu-tabs > a:hover { color: var(--ink); }
+.admin-menu-tabs > a:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
+.admin-menu-tabs > a[aria-current="page"] { border-bottom-color: var(--teal); color: var(--teal-dark); }
 .admin-mobile-menu, .admin-mobile-sidebar, .admin-drawer-scrim { display: none; }
 .admin-icon-button { display: grid; width: 2.75rem; min-height: 2.75rem; place-items: center; border: 1px solid var(--line); border-radius: 0.9rem; }
 .admin-command-scrim { position: fixed; inset: 0; z-index: 100; display: grid; align-items: start; justify-items: center; overflow-y: auto; background: rgb(15 23 42 / 0.52); padding: min(14vh, 8rem) 1rem 2rem; backdrop-filter: blur(5px); }

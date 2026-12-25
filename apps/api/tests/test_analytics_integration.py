@@ -263,3 +263,6 @@ async def test_a_pending_row_is_not_flushed_by_measuring_it() -> None:
             .select_from(AnalyticsEvent)
             .where(AnalyticsEvent.event_id == pending.event_id)
         ) == 1
+    # Like the two tests above: the pool's connections belong to this module's event loop, and
+    # the next integration test in the shard runs on another one.
+    await engine.dispose(close=False)

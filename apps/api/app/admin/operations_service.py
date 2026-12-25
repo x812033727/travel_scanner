@@ -102,6 +102,9 @@ NAVIGATION_REGISTRY: tuple[AdminNavigationItem, ...] = (
         capability="content.read",
         badge_key="foods_pending",
     ),
+    # Pages that share a `menu` are one sidebar entry, and each is a tab of the others; they
+    # stay next to each other here and in one group, because the entry sits where its first
+    # page is. Every page keeps its own address and capability.
     AdminNavigationItem(
         id="hotels",
         group="content",
@@ -109,6 +112,7 @@ NAVIGATION_REGISTRY: tuple[AdminNavigationItem, ...] = (
         label_key="hotels",
         capability="content.read",
         badge_key="hotels_pending",
+        menu="stays",
     ),
     AdminNavigationItem(
         id="travel_services",
@@ -116,13 +120,25 @@ NAVIGATION_REGISTRY: tuple[AdminNavigationItem, ...] = (
         href="/admin/travel-services",
         label_key="travelServices",
         capability="content.read",
+        menu="stays",
     ),
+    AdminNavigationItem(
+        id="partners",
+        group="content",
+        href="/admin/partners",
+        label_key="partners",
+        capability="content.read",
+        menu="stays",
+    ),
+    # The log of every AI review run. The runs themselves are started from the AI review
+    # section of hotspots and of foods, which link here, so it has no sidebar entry.
     AdminNavigationItem(
         id="catalog_review",
         group="content",
         href="/admin/catalog-review",
         label_key="catalogReview",
         capability="content.read",
+        hidden=True,
     ),
     AdminNavigationItem(
         id="community",
@@ -131,6 +147,7 @@ NAVIGATION_REGISTRY: tuple[AdminNavigationItem, ...] = (
         label_key="community",
         capability="community.read",
         badge_key="community_jobs_pending",
+        menu="community",
     ),
     AdminNavigationItem(
         id="pet_friendly",
@@ -138,6 +155,7 @@ NAVIGATION_REGISTRY: tuple[AdminNavigationItem, ...] = (
         href="/admin/pet-friendly",
         label_key="petFriendly",
         capability="community.read",
+        menu="community",
     ),
     AdminNavigationItem(
         id="users",
@@ -154,31 +172,10 @@ NAVIGATION_REGISTRY: tuple[AdminNavigationItem, ...] = (
         capability="analytics.read",
     ),
     AdminNavigationItem(
-        id="partners",
-        group="operations",
-        href="/admin/partners",
-        label_key="partners",
-        capability="content.read",
-    ),
-    AdminNavigationItem(
-        id="provider_settings",
-        group="operations",
-        href="/admin/settings",
-        label_key="providerSettings",
-        capability="settings.read",
-    ),
-    AdminNavigationItem(
         id="usage_settings",
         group="operations",
         href="/admin/usage-settings",
         label_key="usageSettings",
-        capability="settings.read",
-    ),
-    AdminNavigationItem(
-        id="layout_settings",
-        group="operations",
-        href="/admin/layout-settings",
-        label_key="layoutSettings",
         capability="settings.read",
     ),
     AdminNavigationItem(
@@ -187,6 +184,7 @@ NAVIGATION_REGISTRY: tuple[AdminNavigationItem, ...] = (
         href="/admin/ui-text",
         label_key="uiText",
         capability="settings.read",
+        menu="siteContent",
     ),
     AdminNavigationItem(
         id="site_pages",
@@ -194,6 +192,15 @@ NAVIGATION_REGISTRY: tuple[AdminNavigationItem, ...] = (
         href="/admin/site-pages",
         label_key="sitePages",
         capability="settings.read",
+        menu="siteContent",
+    ),
+    AdminNavigationItem(
+        id="provider_settings",
+        group="system",
+        href="/admin/settings",
+        label_key="providerSettings",
+        capability="settings.read",
+        menu="settings",
     ),
     AdminNavigationItem(
         id="system_settings",
@@ -201,6 +208,15 @@ NAVIGATION_REGISTRY: tuple[AdminNavigationItem, ...] = (
         href="/admin/system-settings",
         label_key="systemSettings",
         capability="settings.read",
+        menu="settings",
+    ),
+    AdminNavigationItem(
+        id="layout_settings",
+        group="system",
+        href="/admin/layout-settings",
+        label_key="layoutSettings",
+        capability="settings.read",
+        menu="settings",
     ),
     AdminNavigationItem(
         id="database",
@@ -208,6 +224,14 @@ NAVIGATION_REGISTRY: tuple[AdminNavigationItem, ...] = (
         href="/admin/database",
         label_key="database",
         capability="database.read",
+    ),
+    # What is on Google Drive beyond one video: backups, rules, index sheets, database dumps.
+    AdminNavigationItem(
+        id="drive",
+        group="system",
+        href="/admin/drive",
+        label_key="drive",
+        capability="content.read",
     ),
     AdminNavigationItem(
         id="deployments",

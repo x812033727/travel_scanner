@@ -41,11 +41,9 @@ describe("DiscussionThread", () => {
 
   it("shows every line with its author, its version and its time, and posts the owner's line to the same subject", async () => {
     const calls = stubFetch();
-    const onMessagesLoaded = vi.fn();
-    render(<DiscussionThread seriesSlug="wenjian" subject="script:1" canManage onMessagesLoaded={onMessagesLoaded} />);
+    render(<DiscussionThread seriesSlug="wenjian" subject="script:1" canManage />);
     const thread = await screen.findByRole("region", { name: "討論" });
     await waitFor(() => expect(thread.textContent).toContain("開場的鐘聲太早。"));
-    expect(onMessagesLoaded).toHaveBeenCalledWith(lines);
     expect(calls[0].url).toBe("/api/travel/admin/video-automation/series/wenjian/messages?subject=script%3A1");
     expect(thread.textContent).toContain("站主");
     expect(thread.textContent).toContain("撰稿");
@@ -68,17 +66,14 @@ describe("DiscussionThread", () => {
     expect((screen.getByRole("textbox", { name: "給模型的話" }) as HTMLTextAreaElement).value).toBe("");
   });
 
-  it("says the thread waits when the parent already knows, and shows the API's reason when a line is refused", async () => {
+  it("shows the API's reason when a line is refused, and keeps what was typed", async () => {
     stubFetch({ status: 409, code: "video_drama_script_approved", detail: "劇本已經核准，這條討論串只留紀錄" });
-    const onPosted = vi.fn();
-    render(<DiscussionThread seriesSlug="wenjian" subject="script:1" canManage waiting onPosted={onPosted} />);
+    render(<DiscussionThread seriesSlug="wenjian" subject="script:1" canManage />);
     const thread = await screen.findByRole("region", { name: "討論" });
-    expect(screen.getByText("等模型回覆")).toBeTruthy();
     await waitFor(() => expect(thread.textContent).toContain("開場的鐘聲太早。"));
     fireEvent.change(screen.getByRole("textbox", { name: "給模型的話" }), { target: { value: "再改一次" } });
     fireEvent.click(screen.getByRole("button", { name: "送出" }));
     expect((await screen.findByRole("alert")).textContent).toBe("沒有送出：劇本已經核准，這條討論串只留紀錄");
-    expect(onPosted).not.toHaveBeenCalled();
     expect((screen.getByRole("textbox", { name: "給模型的話" }) as HTMLTextAreaElement).value).toBe("再改一次");
   });
 
@@ -121,6 +116,13 @@ describe("DiscussionThread", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByText("只留紀錄")).toBeNull();
     reader.unmount();
+
+    // A line no model answered before the thread closed waits for nothing any more.
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(Response.json({ messages: [{ ...lines[0], answered_at: null }] }))));
+    const unanswered = render(<DiscussionThread seriesSlug="wenjian" subject="script:1" canManage readOnly />);
+    await waitFor(() => expect(screen.getByRole("region", { name: "討論" }).textContent).toContain("開場的鐘聲太早。"));
+    expect(screen.queryByText("等模型回覆")).toBeNull();
+    unanswered.unmount();
 
     vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(Response.json({ messages: [] }))));
     const { container } = render(<DiscussionThread seriesSlug="wenjian" subject="bible" canManage readOnly />);

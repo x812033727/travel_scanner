@@ -94,6 +94,7 @@ from app.video_reviews.schemas import (
     BROWSE_STATES,
     DUB_LOCALES,
     LOCALE_PARTS,
+    SHORTS_SHELF,
     VIDEO_CATEGORY_CODES,
     VIDEO_SHOW_CODES,
     WORKER_CAPTION_LOCALES,
@@ -1127,9 +1128,12 @@ async def _summaries(
     return summaries
 
 
-def _browse_scope() -> Any:
-    """The review tab's population: every video that is not a Short, tutorials and dramas
-    alike. The Shorts tab groups the Shorts by state and is the only place that lists them."""
+def _browse_scope(shelf_code: str | None = None) -> Any:
+    """The catalog's population: every long video, tutorials and dramas alike, or the Shorts
+    when their shelf is picked. The two never mix, so a channel's daily Shorts do not push
+    the long videos off the first page."""
+    if shelf_code == SHORTS_SHELF:
+        return VideoProject.shorts_line.is_not(None)
     return VideoProject.shorts_line.is_(None)
 
 
@@ -1212,16 +1216,18 @@ async def browse_projects(
     """One page of the review tab's catalog (docs/videos/HANDS-OFF.md §影片分類): the tutorials
     and the dramas, narrowed by a shelf (one of the two explainer shows, or a category without
     them; ``none`` for the unfiled), a series and a topic within it (migration 0147), a state
-    and a search, with how many each other value of each filter would list.
+    and a search, with how many each other value of each filter would list. The ``shorts``
+    shelf lists the Shorts instead, which no other shelf and no unfiltered page includes.
 
     ``category`` is the filter from before shelves and is still read: on its own it is the
     shelf of the same name. A picked series or topic lists in episode order, everything else
     newest report first."""
     query = q.strip() if q else ""
-    filters: dict[str, Any] = {"scope": _browse_scope()}
     if shelf_code is None and category is not None:
         shelf_code = category
-    if shelf_code is not None:
+    filters: dict[str, Any] = {"scope": _browse_scope(shelf_code)}
+    # The Shorts' shelf is its scope: a Short's category does not file it under a long shelf.
+    if shelf_code is not None and shelf_code != SHORTS_SHELF:
         filters["shelf"] = _shelf_filter(shelf_code)
     if series is not None:
         filters["series"] = _key_filter(VideoProject.series_key, series)
@@ -1261,10 +1267,18 @@ async def browse_projects(
     )
     # The old category facet keeps its meaning (every category, the shows inside theirs), so a
     # page from before shelves reads the same counts.
-    category_rows = await _key_counts(
-        session, VideoProject.category, without("shelf", "series", "topic")
+    # Both first-row counts are of the long videos whichever shelf is open, and the Shorts'
+    # count sits beside them, with the same state and search.
+    kept = without("scope", "shelf", "series", "topic")
+    long_videos = [_browse_scope(), *kept]
+    category_rows = await _key_counts(session, VideoProject.category, long_videos)
+    shelf_rows = await _key_counts(session, _shelf_column(), long_videos)
+    shorts_total = int(
+        await session.scalar(
+            select(func.count(VideoProject.id)).where(_browse_scope(SHORTS_SHELF), *kept)
+        )
+        or 0
     )
-    shelf_rows = await _key_counts(session, _shelf_column(), without("shelf", "series", "topic"))
     series_facets: list[FacetCount] = []
     topic_facets: list[FacetCount] = []
     if shelf_code is not None:
@@ -1306,7 +1320,8 @@ async def browse_projects(
             shelf=[
                 FacetCount(code=code, count=shelf_rows.get(code, 0))
                 for code in (*VIDEO_SHOW_CODES, *VIDEO_CATEGORY_CODES, "none")
-            ],
+            ]
+            + [FacetCount(code=SHORTS_SHELF, count=shorts_total)],
             series=series_facets,
             topic=topic_facets,
         ),

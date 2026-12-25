@@ -82,3 +82,17 @@ def _pin_trip_today(monkeypatch: pytest.MonkeyPatch) -> None:
     router = sys.modules.get("app.trips.router")
     if router is not None:
         monkeypatch.setattr(router, "trip_today", lambda: date(*PINNED_TRIP_TODAY))
+
+
+# The owner stopped the host's drama and Shorts lines on 2026-12-25
+# (app/video_automation/retired.py). Their code stays until its own ticket removes it, and its
+# tests run it as it was: a module or a test asks for one of these with
+# `pytest.mark.usefixtures(...)`. What the stopped lines answer is in test_video_retired_lines.py.
+@pytest.fixture
+def drama_line_running(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("app.video_automation.retired.DRAMA_LINE_RETIRED", False)
+
+
+@pytest.fixture
+def shorts_line_running(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("app.video_automation.retired.SHORTS_LINE_RETIRED", False)

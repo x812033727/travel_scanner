@@ -1,11 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
+// Every page the API allows, in the order of its registry. The sidebar shows fewer entries:
+// pages that share a menu are one of them.
 const OWNER_NAVIGATION = [
   "/admin", "/admin/guides", "/admin/news", "/admin/videos", "/admin/hotspots", "/admin/foods", "/admin/hotels", "/admin/travel-services",
-  "/admin/catalog-review", "/admin/community", "/admin/pet-friendly", "/admin/users",
-  "/admin/analytics", "/admin/partners", "/admin/settings", "/admin/usage-settings",
-  "/admin/layout-settings", "/admin/ui-text", "/admin/site-pages", "/admin/system-settings", "/admin/database",
-  "/admin/deployments", "/admin/audit", "/admin/ai-accounts",
+  "/admin/partners", "/admin/catalog-review", "/admin/community", "/admin/pet-friendly", "/admin/users",
+  "/admin/analytics", "/admin/usage-settings", "/admin/ui-text", "/admin/site-pages",
+  "/admin/settings", "/admin/system-settings", "/admin/layout-settings", "/admin/database",
+  "/admin/drive", "/admin/deployments", "/admin/audit", "/admin/ai-accounts",
 ];
 
 const ownerPassword = "isolated-admin-workspace-password-123";
@@ -14,11 +16,11 @@ const ROLE_NAVIGATION: Record<string, string[]> = {
   support: ["/admin", "/admin/community", "/admin/pet-friendly", "/admin/users", "/admin/audit"],
   content: [
     "/admin", "/admin/guides", "/admin/news", "/admin/videos", "/admin/hotspots", "/admin/foods", "/admin/hotels", "/admin/travel-services",
-    "/admin/catalog-review", "/admin/community", "/admin/pet-friendly", "/admin/partners", "/admin/audit",
+    "/admin/partners", "/admin/catalog-review", "/admin/community", "/admin/pet-friendly", "/admin/drive", "/admin/audit",
   ],
   operations: [
-    "/admin", "/admin/analytics", "/admin/settings", "/admin/usage-settings",
-    "/admin/layout-settings", "/admin/ui-text", "/admin/site-pages", "/admin/system-settings", "/admin/audit",
+    "/admin", "/admin/analytics", "/admin/usage-settings", "/admin/ui-text", "/admin/site-pages",
+    "/admin/settings", "/admin/system-settings", "/admin/layout-settings", "/admin/audit",
     "/admin/ai-accounts",
   ],
   database_operator: ["/admin", "/admin/database", "/admin/audit"],

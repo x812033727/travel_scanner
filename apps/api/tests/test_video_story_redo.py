@@ -326,8 +326,8 @@ async def test_the_last_story_remade_brings_a_finished_series_back(
 async def test_the_other_kinds_of_series_are_refused(
     db: async_sessionmaker[AsyncSession], kind: str
 ) -> None:
-    """A one-off is its only episode. An episode of a drama series is redone since 2026-10-25
-    (test_video_drama_redo.py); a long anime is refused there."""
+    """A one-off is its only episode, and the whole drama line is retired: nothing would remake
+    the video. What it answered while the line ran is in test_video_drama_redo.py."""
     owner = await _user(db, "owner")
     slug = "xianxia" if kind == "series" else "one-off-1a2b3c4d"
     async with db() as session:
@@ -354,7 +354,7 @@ async def test_the_other_kinds_of_series_are_refused(
     async with _client(db, owner) as client:
         refused = await client.post(f"{BASE}/{slug}/episodes/1/redo")
     assert refused.status_code == 409
-    assert refused.json()["code"] == "video_series_redo_story_only"
+    assert refused.json()["code"] == "video_drama_line_retired"
     assert await _episodes(db) == before
     async with db() as session:
         assert await session.scalar(select(func.count()).select_from(VideoDramaRequest)) == 0

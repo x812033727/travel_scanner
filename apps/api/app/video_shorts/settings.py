@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import AdminAuditLog, User, VideoYoutubeConnection
+from app.video_automation import retired
 from app.video_automation.judge import shorts_package_passed, shorts_qa_passed
 from app.video_shorts import rules
 from app.video_shorts.errors import ShortsRefused
@@ -142,7 +143,10 @@ def may_publish(
 ) -> tuple[bool, str | None]:
     """Whether the site may send a Short to YouTube on the owner's behalf now, and if not,
     why: the consent must hold for the settings as they are, and publishing must not be
-    paused. The automatic sender (ticket video-shorts-youtube-auto) asks before every send."""
+    paused. The automatic sender (ticket video-shorts-youtube-auto) asks before every send, and
+    a retired line sends nothing whatever consent is stored (app/video_automation/retired.py)."""
+    if retired.shorts_line_stopped():
+        return False, retired.SHORTS_DETAIL
     view = consent_view(row, channel, now)
     if view.state == "none":
         return False, "還沒有自動上架授權"

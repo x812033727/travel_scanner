@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminOperationsProvider } from "./admin-operations-provider";
-import { AdminVideoDramaSettings } from "./admin-video-drama-settings";
 import { AdminVideoModelSettings } from "./admin-video-model-settings";
-import { AdminVideoSettings, dramaBody, linesToList, mediaChoice, normalizeDailyBrief, normalizeDrama, normalizeSlides, settingsBody, sharedBody, STAGES, tutorialBody } from "./admin-video-settings";
+import { AdminVideoSettings, linesToList, MEDIA_KEYS, mediaBody, mediaChoice, normalizeDailyBrief, normalizeDrama, normalizeSlides, settingsBody, sharedBody, STAGES, STORY_KEYS, storyBody, tutorialBody } from "./admin-video-settings";
+import { missingMediaKeys } from "./admin-video-settings-media";
 import type { AdminBootstrap } from "@/lib/admin-operations";
 
 vi.mock("@/components/header-session", () => ({ useHeaderSession: () => ({ user: null, sessionIdentity: null, status: undefined }) }));
@@ -64,6 +64,7 @@ const view = {
 };
 
 const prompts = [
+  { stage: "writer", format: "drama", variant: "story", slug: "story-everyday-zippo", instructions: "You are the brand story's writer.", sent_at: "2026-09-26T17:00:00Z" },
   { stage: "planner", format: "drama", variant: "setting", slug: "jingwei", instructions: "You are the planner.\n\n## The owner's standing instructions\n每集結尾留下一集的懸念", sent_at: "2026-09-26T15:00:00Z" },
   { stage: "writer", format: "slides", variant: "", slug: "ai-model-choice", instructions: "You are the writer.", sent_at: "2026-09-26T16:00:00Z" },
 ];
@@ -74,19 +75,22 @@ function merged(body: Record<string, unknown>) {
   return { ...view, ...rest, drama: { ...view.drama, ...(drama ?? {}) }, slides: { ...view.slides, ...(slides ?? {}) }, updated_at: "2026-09-27T08:00:00Z" };
 }
 
-const backupSettings = {
-  enabled: false, path: "AI/備份", lock_path: null, lock_reported_at: null, problem: null, tiers: {}, folder_names: {}, default_folder_names: {},
-  updated_at: null, test: { pending_id: null, requested_at: null, status: null, message: null, tested_at: null },
-  space: { free_bytes: null, total_bytes: null, at: null },
+// What the Shorts card reads (admin-video-settings-shorts.tsx), with fields of the retired calendar and budgets beside them.
+const shortsSettings = {
+  enabled: false, lines: ["lab", "cut", "drama"], weekly_quota: { lab: 5, cut: 2, drama: 0 }, slot_times: ["19:30"], budget_ntd_30d: 3000, autopublish: false,
+  seconds_min: 25, seconds_max: 55, voice: { provider: "gemini", name: "Sulafat", style: null, model: null, rate: "+0%" }, locales: ["ja"], made_for_kids: false, auto_approve: true,
 };
-const backupStatus = { enabled: false, path: "AI/備份", uploaded: 0, counts: {}, all_backed_up: false, overdue_hours: 24, videos: [] };
+const shortsPuts: Record<string, unknown>[] = [];
 
 function stubFetch() {
   const puts: unknown[] = [];
   vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).endsWith("/api/travel/admin/video-shorts/settings")) {
+      const sent = init?.method === "PUT" ? JSON.parse(String(init.body)) as Record<string, unknown> : null;
+      if (sent) shortsPuts.push(sent);
+      return Promise.resolve(Response.json({ ...shortsSettings, ...(sent ?? {}) }));
+    }
     if (String(input).endsWith("/api/travel/admin/video-automation/prompts")) return Promise.resolve(Response.json({ prompts }));
-    // The Drive backup card below the sections (admin-video-backup.tsx) reads its own routes.
-    if (String(input).includes("/api/travel/admin/video-backup/")) return Promise.resolve(Response.json(String(input).includes("/status") ? backupStatus : backupSettings));
     expect(String(input)).toContain("/api/travel/admin/video-automation/settings");
     if (init?.method === "PUT") {
       const body = JSON.parse(String(init.body));
@@ -98,10 +102,19 @@ function stubFetch() {
   return puts;
 }
 
-const dramaManager = () => render(<AdminOperationsProvider bootstrap={bootstrap(["content.read", "settings.manage"])}><AdminVideoDramaSettings view={view as never} onSaved={() => undefined} /></AdminOperationsProvider>);
 const manager = () => render(<AdminOperationsProvider bootstrap={bootstrap(["content.read", "settings.manage"])}><AdminVideoSettings /></AdminOperationsProvider>);
 
-beforeEach(() => window.history.replaceState(null, "", "/zh-TW/admin/videos?tab=settings"));
+/** The shared part, open, for an account that may change the settings. */
+async function openShared() {
+  manager();
+  fireEvent.click(await screen.findByRole("tab", { name: "共用" }));
+  return (title: string) => screen.getByRole("heading", { name: title, level: 2 }).closest("section") as HTMLElement;
+}
+
+beforeEach(() => {
+  shortsPuts.length = 0;
+  window.history.replaceState(null, "", "/zh-TW/admin/videos?tab=settings");
+});
 afterEach(() => vi.unstubAllGlobals());
 
 describe("AdminVideoSettings", () => {
@@ -118,17 +131,20 @@ describe("AdminVideoSettings", () => {
     expect(tutorial).not.toHaveProperty("channel_stance");
     expect(tutorial).not.toHaveProperty("topic_avoid");
     expect(Object.keys(sharedBody(body, "Stocks\n"))).toEqual(["channel_stance", "topic_avoid", "monthly_token_budget_millions"]);
-    expect(Object.keys(dramaBody(body.drama, "山海經"))).toEqual(["drama"]);
-    // An older site's drama object lacks the series and the split's fields; the defaults fill them.
+    // Two cards share the drama object: each sends its own fields of it, never the other's or one without a form.
+    expect(Object.keys(mediaBody(body.drama).drama ?? {})).toEqual([...MEDIA_KEYS]);
+    expect(Object.keys(storyBody(body.drama).drama ?? {})).toEqual([...STORY_KEYS]);
+    expect(MEDIA_KEYS.filter((key) => (STORY_KEYS as readonly string[]).includes(key))).toEqual([]);
+    // An older site's drama object lacks the split's fields; the defaults fill them.
     const older = normalizeDrama({ drama_enabled: true } as never);
-    expect(older).toMatchObject({ drama_enabled: true, drama_stage_models: null, drama_voice: null, drama_stage_instructions: {}, drama_caption_locales: [], series_script_gate: true, drama_max_verify_rounds: 3 });
-    // A site from before the illustrated slides sends no slides object; the defaults fill it, and null keeps meaning "the drama's model".
+    expect(older).toMatchObject({ drama_enabled: true, drama_stage_models: null, drama_voice: null, drama_stage_instructions: {}, drama_caption_locales: [], series_max_in_flight: 1, drama_max_verify_rounds: 3 });
+    // A site from before the illustrated slides sends no slides object; the defaults fill it, and null keeps meaning "the shared model".
     expect(normalizeSlides(undefined)).toEqual({ slides_media_enabled: false, slides_image_model: "gemini-3.1-flash-image", slides_max_usd_per_video: 20, slides_auto_approve_storyboard: true, slides_music_track: null, slides_sfx_set: null });
     expect(normalizeSlides({ slides_image_model: null, slides_media_enabled: true }).slides_image_model).toBeNull();
     expect(tutorial.slides).toEqual(view.slides);
   });
 
-  it("opens on the tutorial part, saves only its fields, and keeps the drama's and the shared ones out of the body", async () => {
+  it("opens on the tutorial part, saves only its fields, and keeps the shared ones out of the body", async () => {
     const puts = stubFetch();
     manager();
     const enabled = await screen.findByRole("checkbox", { name: "自動產生草稿" });
@@ -137,14 +153,14 @@ describe("AdminVideoSettings", () => {
     fireEvent.change(screen.getByRole("spinbutton", { name: "多久產生一次新草稿（小時）" }), { target: { value: "48" } });
     expect(screen.queryByRole("textbox", { name: "要避開的題材" })).toBeNull();
     expect(screen.queryByRole("textbox", { name: "頻道立場" })).toBeNull();
-    expect(screen.queryByRole("checkbox", { name: "開啟 AI 漫劇" })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "允許付費生圖與生片" })).toBeNull();
     expect(screen.getAllByText(/Anthropic Claude API · Claude Opus 5\.5/, { selector: "dd" })).toHaveLength(3);
     expect(screen.getByRole("link", { name: "到 AI 設定修改" }).getAttribute("href")).toContain("/admin/ai-accounts?tab=models&section=video");
     const writer = screen.getByRole("textbox", { name: "撰稿的常設指示" });
     expect(writer).toHaveProperty("value", "結尾留懸念");
     fireEvent.change(writer, { target: { value: "" } });
     fireEvent.click(screen.getByRole("checkbox", { name: "英文" }));
-    // Only the slides prompts show here; the drama's are on the drama part.
+    // Only the slides prompts show here; the brand stories' are on the shared part.
     expect(screen.getByText(/撰稿 · ai-model-choice · /).tagName).toBe("SUMMARY");
     expect(screen.queryByText(/企劃（選題與大綱） · setting · jingwei/)).toBeNull();
     expect(screen.getByText(/產生 1 \/ 8 支草稿/)).toBeTruthy();
@@ -223,92 +239,111 @@ describe("AdminVideoSettings", () => {
     expect((await screen.findByText("已儲存", { selector: "[role=status]" })).textContent).toBe("已儲存");
   });
 
-  it("shows the drama's part on the drama tab, follows the clip model's resolutions and lengths, and saves the drama object alone", async () => {
+  it("names the media vendors a turned-on switch still needs a key for", () => {
+    expect(missingMediaKeys({ image_provider: "gemini", clip_provider: "minimax", music_provider: "gemini" }, ["gemini"])).toEqual(["minimax"]);
+    expect(missingMediaKeys({ image_provider: "gemini", clip_provider: "gemini", music_provider: "gemini" }, ["gemini", "anthropic"])).toEqual([]);
+    expect(missingMediaKeys({ image_provider: "minimax", clip_provider: "minimax", music_provider: "gemini" }, [])).toEqual(["gemini", "minimax"]);
+    expect(mediaChoice(view.media_options as never, "clips", "minimax", "MiniMax-H3")?.usd_per_second).toBe(0.13);
+    expect(mediaChoice(view.media_options as never, "clips", "gemini", "nope")).toBeNull();
+  });
+
+  it("allows paid pictures and clips on the shared part: follows the clip model, warns about a missing key, and saves its own fields alone", async () => {
     const puts = stubFetch();
-    dramaManager();
-    fireEvent.click(await screen.findByRole("checkbox", { name: "開啟 AI 漫劇" }));
-    expect(screen.queryByRole("checkbox", { name: "自動產生草稿" })).toBeNull();
-    const resolution = screen.getByRole("combobox", { name: "片段解析度" }) as HTMLSelectElement;
-    expect([...resolution.options].map((option) => option.value)).toEqual(["720p", "1080p"]);
-    expect(screen.getAllByRole("option", { name: /MiniMax API \(沒有金鑰\)/ })).toHaveLength(3);
-    fireEvent.change(screen.getByRole("combobox", { name: "片段廠商（圖生影片）" }), { target: { value: "minimax" } });
-    expect((screen.getByRole("combobox", { name: "片段模型" }) as HTMLSelectElement).value).toBe("MiniMax-H3");
-    expect([...(screen.getByRole("combobox", { name: "片段解析度" }) as HTMLSelectElement).options].map((option) => option.value)).toEqual(["768p", "2k"]);
-    expect((screen.getByRole("combobox", { name: "片段預設秒數" }) as HTMLSelectElement).value).toBe("8");
-    fireEvent.click(screen.getByRole("checkbox", { name: "Kore" }));
-    fireEvent.change(screen.getByRole("spinbutton", { name: "單支最多花費（美元）" }), { target: { value: "120" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "漫劇題材（每行一個）" }), { target: { value: "山海經\n原創玄幻\n" } });
-    fireEvent.change(screen.getByRole("spinbutton", { name: "同時最多幾集在做（1–6）" }), { target: { value: "3" } });
-    fireEvent.click(screen.getByRole("checkbox", { name: /劇本先給我看/ }));
-    fireEvent.click(screen.getByRole("checkbox", { name: /設定圖自動選/ }));
-    // The drama's prompts, with the series document's variant, and only those.
-    expect(screen.getByText(/企劃（選題與大綱） · setting · jingwei · /).tagName).toBe("SUMMARY");
-    expect(screen.queryByText(/撰稿 · ai-model-choice/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "儲存漫劇設定" }));
+    const card = (await openShared())("付費生圖與生片");
+    const inside = within(card);
+    fireEvent.click(inside.getByRole("checkbox", { name: "允許付費生圖與生片" }));
+    // Every chosen vendor is Gemini, which has a key: nothing to warn about yet.
+    expect(inside.queryByRole("alert")).toBeNull();
+    const resolutions = () => [...(inside.getByRole("combobox", { name: "片段解析度" }) as HTMLSelectElement).options].map((option) => option.value);
+    expect(resolutions()).toEqual(["720p", "1080p"]);
+    expect(inside.getAllByRole("option", { name: /MiniMax API \(沒有金鑰\)/ })).toHaveLength(3);
+    fireEvent.change(inside.getByRole("combobox", { name: "片段廠商（圖生影片）" }), { target: { value: "minimax" } });
+    expect(inside.getByRole("combobox", { name: "片段模型" })).toHaveProperty("value", "MiniMax-H3");
+    expect(resolutions()).toEqual(["768p", "2k"]);
+    expect(inside.getByRole("combobox", { name: "片段預設秒數" })).toHaveProperty("value", "8");
+    expect(inside.getByRole("alert").textContent).toContain("網站還沒有 MiniMax API 的金鑰");
+    expect(inside.getByRole("link", { name: "到 AI 設定填金鑰" }).getAttribute("href")).toContain("/admin/ai-accounts?tab=api&provider=ai_vendors");
+    fireEvent.change(inside.getByRole("spinbutton", { name: "單支最多花費（美元）" }), { target: { value: "120" } });
+    fireEvent.click(inside.getByRole("checkbox", { name: /設定圖自動選/ }));
+    fireEvent.click(inside.getByRole("checkbox", { name: "旁白由 Jev 判斷每一句都唸對時，自動核准" }));
+    fireEvent.click(inside.getByRole("checkbox", { name: "日文" }));
+    fireEvent.click(inside.getByRole("button", { name: "儲存付費媒體設定" }));
     await waitFor(() => expect(puts).toHaveLength(1));
     const body = puts[0] as { drama: Record<string, unknown> };
     expect(Object.keys(body)).toEqual(["drama"]);
+    expect(Object.keys(body.drama).sort()).toEqual([...MEDIA_KEYS].sort());
     expect(body.drama).toMatchObject({
       drama_enabled: true, clip_provider: "minimax", clip_model: "MiniMax-H3", clip_resolution: "768p", clip_seconds_default: 8, max_usd_per_video: 120,
-      drama_topic_scope: ["山海經", "原創玄幻"], series_max_in_flight: 3, series_script_gate: false, auto_pick_look: true, drama_stage_models: null, drama_voice: null,
+      auto_pick_look: true, drama_auto_approve_audio: false, drama_caption_locales: ["ja"],
     });
-    expect(body.drama.character_voice_pool).toEqual([{ provider: "gemini", name: "Kore" }]);
-    expect(mediaChoice(view.media_options as never, "clips", "minimax", "MiniMax-H3")?.usd_per_second).toBe(0.13);
-    expect(mediaChoice(view.media_options as never, "clips", "gemini", "nope")).toBeNull();
-    expect((await screen.findByText("已儲存", { selector: "[role=status]" })).textContent).toBe("已儲存");
+    expect((await inside.findByRole("status")).textContent).toBe("已儲存");
   });
 
-  it("gives the drama its own narrator voice, standing instructions and language defaults, or follows the tutorial's", async () => {
+  it("steers the brand stories the host still writes: pace, voice and instructions, saved apart from the paid media", async () => {
     const puts = stubFetch();
-    dramaManager();
-    const follows = await screen.findByRole("checkbox", { name: "旁白聲音跟教學一樣（頻道聲音）" });
+    const card = (await openShared())("品牌故事");
+    const inside = within(card);
+    const inFlight = inside.getByRole("spinbutton", { name: "同時最多幾支在做（1–6）" });
+    expect(inFlight).toHaveProperty("value", "1");
+    fireEvent.change(inFlight, { target: { value: "3" } });
+    const follows = inside.getByRole("checkbox", { name: "旁白聲音跟教學一樣（頻道聲音）" });
     expect(follows).toHaveProperty("checked", true);
-    expect(screen.queryByRole("combobox", { name: "聲音" })).toBeNull();
+    expect(inside.queryByRole("combobox", { name: "聲音" })).toBeNull();
     fireEvent.click(follows);
-    // The drama's voice starts from the channel voice, then differs.
-    const name = screen.getByRole("combobox", { name: "聲音" }) as HTMLSelectElement;
-    expect(name.value).toBe("Sulafat");
+    // Their voice starts from the channel voice, then differs.
+    const name = inside.getByRole("combobox", { name: "聲音" });
+    expect(name).toHaveProperty("value", "Sulafat");
     fireEvent.change(name, { target: { value: "Kore" } });
-    const writer = screen.getByRole("textbox", { name: "撰稿的常設指示" });
-    expect(writer).toHaveProperty("value", "每集結尾一個懸念");
-    fireEvent.change(screen.getByRole("textbox", { name: "查核的常設指示" }), { target: { value: "對照設定集" } });
-    fireEvent.click(screen.getByRole("checkbox", { name: "日文" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "旁白由 Jev 判斷每一句都唸對時，自動核准" }));
-    expect(screen.getByText(/漫劇的各階段跟教學影片用同樣的模型/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "儲存漫劇設定" }));
+    expect(inside.getByRole("textbox", { name: "撰稿的常設指示" })).toHaveProperty("value", "每集結尾一個懸念");
+    fireEvent.change(inside.getByRole("textbox", { name: "查核的常設指示" }), { target: { value: "對照來源" } });
+    // The stories' prompts alone: not a drama document's from before its line was retired.
+    expect(inside.getByText(/撰稿 · story · story-everyday-zippo · /).tagName).toBe("SUMMARY");
+    expect(inside.queryByText(/jingwei/)).toBeNull();
+    fireEvent.click(inside.getByRole("button", { name: "儲存品牌故事設定" }));
     await waitFor(() => expect(puts).toHaveLength(1));
-    const body = puts[0] as { drama: Record<string, unknown> };
-    expect(body.drama).toMatchObject({
+    expect(puts[0]).toEqual({ drama: {
       drama_voice: { provider: "gemini", name: "Kore", style: "Relaxed", model: null, rate: "+0%" },
-      drama_stage_instructions: { writer: "每集結尾一個懸念", verifier: "對照設定集" },
-      drama_caption_locales: ["ja"], drama_auto_approve_audio: false, drama_auto_approve_final: true,
-    });
-    expect(body).not.toHaveProperty("voice");
-    expect(body).not.toHaveProperty("stage_instructions");
+      drama_stage_instructions: { writer: "每集結尾一個懸念", verifier: "對照來源" },
+      drama_max_verify_rounds: 3, drama_max_retake_rounds: 2, series_max_in_flight: 3, series_episodes_per_month: 30,
+    } });
   });
 
-  it("picks the tutorial's and the drama's stage models on the AI settings page, null when the drama follows", async () => {
-    const puts = stubFetch();
-    render(<AdminOperationsProvider bootstrap={bootstrap(["content.read", "settings.manage"])}><AdminVideoModelSettings /></AdminOperationsProvider>);
-    const writer = await screen.findByRole("group", { name: "撰稿" });
-    fireEvent.change(writer.querySelectorAll("select")[1], { target: { value: "claude-opus-5-5" } });
-    const follows = screen.getByRole("checkbox", { name: "各階段模型跟教學一樣" });
-    expect(follows).toHaveProperty("checked", true);
-    expect(screen.queryByRole("group", { name: "漫劇：撰稿" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "儲存影片模型" }));
-    await waitFor(() => expect(puts).toHaveLength(1));
-    expect(puts[0]).toEqual({ stage_models: { ...view.stage_models, writer: opus }, drama_stage_models: null });
-    expect(vi.mocked(fetch).mock.calls.at(-1)?.[0]).toBe("/api/travel/admin/video-automation/settings/models");
+  it("holds a Short to a length, a voice and languages, and leaves the retired line's settings out of the save", async () => {
+    stubFetch();
+    const shared = await openShared();
+    const longest = await screen.findByRole("spinbutton", { name: "最長（秒）" });
+    const inside = within(shared("Shorts 成片規格"));
+    expect(longest).toHaveProperty("value", "55");
+    fireEvent.change(longest, { target: { value: "45" } });
+    fireEvent.click(inside.getByRole("checkbox", { name: "英文" }));
+    fireEvent.click(inside.getByRole("checkbox", { name: "品管全過就核准" }));
+    fireEvent.change(inside.getByRole("combobox", { name: "聲音" }), { target: { value: "Kore" } });
+    fireEvent.click(inside.getByRole("button", { name: "儲存 Shorts 設定" }));
+    await waitFor(() => expect(shortsPuts).toHaveLength(1));
+    expect(shortsPuts[0]).toEqual({
+      seconds_min: 25, seconds_max: 45, voice: { provider: "gemini", name: "Kore", style: null, model: null, rate: "+0%" },
+      locales: ["en", "ja"], made_for_kids: false, auto_approve: false,
+    });
+    expect((await inside.findByRole("status")).textContent).toBe("已儲存");
+    // The calendar, the budgets and the standing consent have no form any more.
+    expect(screen.queryByRole("spinbutton", { name: /NT\$/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /開跑|自動上架/ })).toBeNull();
+  });
 
-    fireEvent.click(follows);
-    const dramaWriter = screen.getByRole("group", { name: "漫劇：撰稿" });
-    fireEvent.change(within(dramaWriter).getAllByRole("combobox")[0], { target: { value: "claude_code" } });
-    fireEvent.click(screen.getByRole("button", { name: "儲存影片模型" }));
-    await waitFor(() => expect(puts).toHaveLength(2));
-    const second = puts[1] as { drama_stage_models: Record<string, unknown> };
-    // The drama's choices start as a copy of the tutorial's (the writer was just set to Opus there).
-    expect(second.drama_stage_models.writer).toEqual({ provider: "claude_code", model: "claude-opus-5-5" });
-    expect(second.drama_stage_models.planner).toEqual(sonnet);
+  it("shows the server's reason when it refuses the Shorts settings, and reads them again on request", async () => {
+    stubFetch();
+    const usual = vi.mocked(fetch).getMockImplementation() as typeof fetch;
+    let refuse = true;
+    vi.mocked(fetch).mockImplementation((input, init) => (refuse && String(input).endsWith("/admin/video-shorts/settings")
+      ? Promise.resolve(Response.json({ code: "video_shorts_settings_invalid", detail: "最短秒數不能大於最長秒數" }, { status: 422 })) : usual(input, init)));
+    await openShared();
+    expect(await screen.findByText("讀不到 Shorts 設定")).toBeTruthy();
+    refuse = false;
+    fireEvent.click(screen.getByRole("button", { name: "重試" }));
+    const save = await screen.findByRole("button", { name: "儲存 Shorts 設定" });
+    refuse = true;
+    fireEvent.click(save);
+    expect((await screen.findByRole("alert")).textContent).toBe("最短秒數不能大於最長秒數");
   });
 
   it("shows a vendor without a key and keeps a reader from saving on every part", async () => {
@@ -322,7 +357,7 @@ describe("AdminVideoSettings", () => {
     fireEvent.click(screen.getByRole("tab", { name: "共用" }));
     expect(await screen.findByRole("button", { name: "儲存共用設定" })).toHaveProperty("disabled", true);
     expect(screen.getByText(/Claude Code 與 Codex 的訂閱帳號分別按 A、B、C… 的順序輪流/)).toBeTruthy();
-    expect(screen.queryByRole("tab", { name: "漫劇" })).toBeNull();
+    for (const name of ["儲存付費媒體設定", "儲存 Shorts 設定", "儲存品牌故事設定"]) expect(await screen.findByRole("button", { name })).toHaveProperty("disabled", true);
   });
 
   it("offers Codex subscription beside Claude Code for a video stage", async () => {
@@ -336,22 +371,23 @@ describe("AdminVideoSettings", () => {
     expect((puts[0] as { stage_models: Record<string, unknown> }).stage_models.writer).toEqual({ provider: "codex", model: "gpt-6-sol" });
   });
 
-  it("tells a content reviewer which role changes these settings, and sends the drama settings to their tab", async () => {
+  it("tells a content reviewer which role changes these settings, and opens an old drama or Shorts link on the tutorial part", async () => {
     stubFetch();
-    window.history.replaceState(null, "", "/zh-TW/admin/videos?tab=settings");
+    window.history.replaceState(null, "", "/zh-TW/admin/videos?tab=settings&section=drama");
     render(<AdminOperationsProvider bootstrap={bootstrap(["content.read", "content.manage"], ["content"])}><AdminVideoSettings /></AdminOperationsProvider>);
     expect(await screen.findByText("你目前登入的帳號，後台角色是：內容。")).toBeTruthy();
-    expect(screen.getByText("改用站主（Owner）帳號登入就能修改；或請站主到後台「會員與次數」頁，替這個帳號加上「營運」角色。")).toBeTruthy();
+    expect(screen.getByText("改用站主（Owner）帳號登入就能修改；或請站主到後台「使用者」頁，替這個帳號加上「營運」角色。")).toBeTruthy();
     expect(screen.getByRole("button", { name: "儲存教學設定" })).toHaveProperty("disabled", true);
-    expect(screen.queryByRole("checkbox", { name: "開啟 AI 漫劇" })).toBeNull();
-    expect(screen.getByText("漫劇的設定已移到「漫劇」分頁，和作品、單集漫劇放在一起。")).toBeTruthy();
-    // The tab state re-reads the address only on this event; a plain pushState or link would change
-    // the address and leave the settings tab on screen.
-    const moved = vi.fn();
-    window.addEventListener("admin:location-change", moved);
-    fireEvent.click(screen.getByRole("button", { name: "前往「漫劇」分頁" }));
-    window.removeEventListener("admin:location-change", moved);
-    expect(moved).toHaveBeenCalledTimes(1);
-    expect(new URL(window.location.href).searchParams.get("tab")).toBe("drama");
+    // The host's drama and Shorts lines are retired, and their sections went with them (2026-12-25).
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["教學影片", "共用"]);
+    fireEvent.click(screen.getByRole("tab", { name: "共用" }));
+    expect(await screen.findByRole("checkbox", { name: "允許付費生圖與生片" })).toHaveProperty("disabled", true);
+    const params = new URL(window.location.href).searchParams;
+    expect(params.get("section")).toBe("shared");
+    expect(params.get("tab")).toBe("settings");
+    // The videos' Drive backup card moved to /admin/drive (2026-12-24); the tab keeps the way there.
+    const moved = screen.getByRole("link", { name: "前往雲端硬碟" });
+    expect(moved.getAttribute("href")).toBe("/admin/drive#video-backup-settings");
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes("/admin/video-backup/"))).toBe(false);
   });
 });

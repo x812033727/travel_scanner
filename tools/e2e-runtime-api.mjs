@@ -84,33 +84,35 @@ const adminCapabilities = {
 };
 adminCapabilities.owner = [...new Set(Object.values(adminCapabilities).flat()), "roles.manage"];
 
+// The same rows, order, menus and groups as NAVIGATION_REGISTRY in the API.
 const adminNavigation = [
   ["dashboard", "overview", "/admin", "dashboard.read"],
   ["guides", "content", "/admin/guides", "content.read"],
-  ["news", "content", "/admin/news", "content.read", "news_review_pending"],
-  ["videos", "content", "/admin/videos", "content.read", "video_reviews_pending"],
-  ["hotspots", "content", "/admin/hotspots", "content.read", "hotspots_pending"],
-  ["foods", "content", "/admin/foods", "content.read", "foods_pending"],
-  ["hotels", "content", "/admin/hotels", "content.read", "hotels_pending"],
-  ["travel_services", "content", "/admin/travel-services", "content.read"],
-  ["catalog_review", "content", "/admin/catalog-review", "content.read"],
-  ["community", "community", "/admin/community", "community.read", "community_jobs_pending"],
-  ["pet_friendly", "community", "/admin/pet-friendly", "community.read"],
+  ["news", "content", "/admin/news", "content.read", { badge_key: "news_review_pending" }],
+  ["videos", "content", "/admin/videos", "content.read", { badge_key: "video_reviews_pending" }],
+  ["hotspots", "content", "/admin/hotspots", "content.read", { badge_key: "hotspots_pending" }],
+  ["foods", "content", "/admin/foods", "content.read", { badge_key: "foods_pending" }],
+  ["hotels", "content", "/admin/hotels", "content.read", { badge_key: "hotels_pending", menu: "stays" }],
+  ["travel_services", "content", "/admin/travel-services", "content.read", { menu: "stays" }],
+  ["partners", "content", "/admin/partners", "content.read", { menu: "stays" }],
+  ["catalog_review", "content", "/admin/catalog-review", "content.read", { hidden: true }],
+  ["community", "community", "/admin/community", "community.read", { badge_key: "community_jobs_pending", menu: "community" }],
+  ["pet_friendly", "community", "/admin/pet-friendly", "community.read", { menu: "community" }],
   ["users", "operations", "/admin/users", "users.read"],
   ["analytics", "operations", "/admin/analytics", "analytics.read"],
-  ["partners", "operations", "/admin/partners", "content.read"],
-  ["provider_settings", "operations", "/admin/settings", "settings.read"],
   ["usage_settings", "operations", "/admin/usage-settings", "settings.read"],
-  ["layout_settings", "operations", "/admin/layout-settings", "settings.read"],
-  ["ui_text", "operations", "/admin/ui-text", "settings.read"],
-  ["site_pages", "operations", "/admin/site-pages", "settings.read"],
-  ["system_settings", "system", "/admin/system-settings", "settings.read"],
+  ["ui_text", "operations", "/admin/ui-text", "settings.read", { menu: "siteContent" }],
+  ["site_pages", "operations", "/admin/site-pages", "settings.read", { menu: "siteContent" }],
+  ["provider_settings", "system", "/admin/settings", "settings.read", { menu: "settings" }],
+  ["system_settings", "system", "/admin/system-settings", "settings.read", { menu: "settings" }],
+  ["layout_settings", "system", "/admin/layout-settings", "settings.read", { menu: "settings" }],
   ["database", "system", "/admin/database", "database.read"],
+  ["drive", "system", "/admin/drive", "content.read"],
   ["deployments", "system", "/admin/deployments", "deploy.read"],
   ["audit", "system", "/admin/audit", "audit.read"],
   ["ai_accounts", "system", "/admin/ai-accounts", "settings.read"],
-].map(([id, group, href, capability, badge_key]) => ({
-  id, group, href, label_key: id, capability, ...(badge_key ? { badge_key } : {}),
+].map(([id, group, href, capability, more]) => ({
+  id, group, href, label_key: id, capability, ...more,
 }));
 
 function adminBootstrap(request) {
@@ -172,6 +174,49 @@ const shortsFiles = new Map([
   [shortsHash(shortsPreview), { body: shortsPreview, type: "video/mp4" }],
   [shortsHash(shortsCover), { body: shortsCover, type: "image/png" }],
 ]);
+const scriptEpisode = {
+  path: "Synthetic Series/A-Category/A01/製作檔/synthetic-script-a01", series: "Synthetic Series", category: "A-Category", code: "A01", slug: "synthetic-script-a01",
+  folder_url: "https://drive.google.com/drive/folders/synthetic-folder-id", modified_at: "2026-12-20T03:00:00Z", synced_at: "2026-12-24T03:00:00Z", files: 12, bytes: 3145728,
+  has: ["script", "review"], parts: [{ name: "review", files: 1, bytes: 100 }],
+  docs: [{ name: "script/script.md", bytes: 60, url: null }], site: null,
+};
+// /admin/drive: what the worker last read on Google Drive (apps/api/app/drive_overview/schemas.py).
+const driveSync = { checked_at: "2026-12-24T03:00:00Z", status: "partial", error: null, requested_at: null, problems: [{ section: "sheets", message: "synthetic sheets problem" }] };
+const driveBackup = {
+  enabled: true, path: "AI/Backup", problem: null, uploaded: 12, backed_up: 10, unfinished: 2, overdue: 1,
+  space: { free_bytes: 5 * 1024 ** 4, total_bytes: 10 * 1024 ** 4, at: "2026-12-24T02:00:00Z" },
+};
+const driveDatabase = {
+  found: true, read_at: "2026-12-24T03:00:00Z", runs: 14, oldest_at: "2026-12-10T20:18:00Z", stale: false,
+  newest: { name: "20261223T201910Z", at: "2026-12-23T20:19:10Z", files: 3, bytes: 52428800, folder_url: "https://drive.google.com/drive/folders/synthetic-dump-folder" },
+};
+const driveOverview = {
+  sync: driveSync, backup: driveBackup, database: driveDatabase,
+  rules: {
+    found: true, read_at: "2026-12-24T03:00:00Z", changelog_url: "https://drive.google.com/file/d/synthetic-changelog/view",
+    files: [
+      { path: "CHANGELOG.md", folder: "", name: "CHANGELOG.md", bytes: 48410, modified_at: "2026-12-24T14:42:59Z", url: "https://drive.google.com/file/d/synthetic-changelog/view" },
+      { path: "shared/SYNTHETIC-REVIEW-RULES.md", folder: "shared", name: "SYNTHETIC-REVIEW-RULES.md", bytes: 20480, modified_at: "2026-12-19T01:00:00Z", url: "https://drive.google.com/file/d/synthetic-rules/view" },
+      { path: "common/synthetic-lexicon.json", folder: "common", name: "synthetic-lexicon.json", bytes: 900, modified_at: null, url: null },
+    ],
+    changelog: [
+      { at: "2026-12-24T14:42:00Z", agent: "synthetic-agent", target: "common/synthetic-lexicon.json", sha: "f8605c37223c", note: "Synthetic change note" },
+      { at: null, agent: null, target: null, sha: null, note: "Synthetic line written by hand" },
+    ],
+  },
+  sheets: { found: true, read_at: "2026-12-22T03:00:00Z", files: [
+    { name: "Synthetic index sheet", modified_at: "2026-12-22T06:49:57Z", url: "https://drive.google.com/open?id=synthetic-sheet" },
+    { name: "Synthetic sheet without a link", modified_at: null, url: null },
+  ] },
+  scripts: { episodes: 1, checked_at: "2026-12-24T03:00:00Z" },
+};
+// The videos' own backup card (apps/web/components/admin-video-backup.tsx), with nothing uploaded.
+const videoBackupSettings = {
+  enabled: true, path: "AI/Backup", lock_path: null, lock_reported_at: null, problem: null, tiers: {}, folder_names: {}, default_folder_names: {},
+  updated_at: null, test: { pending_id: null, requested_at: null, status: null, message: null, tested_at: null },
+  space: driveBackup.space,
+};
+const videoBackupStatus = { enabled: true, path: "AI/Backup", uploaded: 0, counts: {}, all_backed_up: true, overdue_hours: 24, videos: [] };
 const shortsProjects = ["making", "needs_you", "library", "slotted", "scheduled", "published", "missed", "dropped"].map((state, index) => ({
   slug: `synthetic-shorts-${state.replaceAll("_", "-")}`, title: `Synthetic Shorts ${state}`,
   stage: state === "making" ? "render" : "final", checklist: [], pending: state === "needs_you" ? 1 : 0,
@@ -195,32 +240,6 @@ const shortsDetail = (project) => ({ ...project, reviews: [{
     { role: "thumbnail", sha256: shortsHash(shortsCover), size: shortsCover.length, content_type: "image/png" },
   ], choice: null, note: null, created_at: shortsNow, decided_at: project.pending ? null : shortsNow,
 }] });
-const shortsSlot = (number, fields) => ({
-  id: shortsId(number), starts_at: "2026-10-05T11:30:00Z", local_date: "2026-10-05", local_time: "19:30", phase: 1,
-  line: null, series: null, topic_slug: null, project_slug: null, project_title: null, project_line: null,
-  youtube_video_id: null, status: "open", locked_at: null, note: null, ...fields,
-});
-const shortsSlots = [
-  shortsSlot(1, { status: "assigned", project_slug: "synthetic-shorts-slotted", project_title: "Synthetic Shorts slotted", project_line: "lab" }),
-  shortsSlot(2, { starts_at: "2026-10-06T04:30:00Z", local_date: "2026-10-06", local_time: "12:30", status: "skipped" }),
-  shortsSlot(3, { starts_at: "2026-10-06T11:30:00Z", local_date: "2026-10-06" }),
-  shortsSlot(4, { starts_at: "2026-10-20T11:30:00Z", local_date: "2026-10-20", note: "Synthetic later slot" }),
-];
-const shortsBudget = {
-  period_start: "2026-10-04T16:00:00Z", period_end: "2026-11-03T16:00:00Z", spent_ntd: 0.29, reserved_ntd: 0, unknown: 1,
-  limit_ntd: 3000, soft_ntd: 2400, total_start: "2026-10-04T16:00:00Z", total_spent_ntd: 0.29, total_limit_ntd: 9000,
-  paid_work_allowed: false, reason: "Synthetic unknown cost pauses paid work",
-};
-const shortsOverview = {
-  autopublish: "off", autopublish_problem: null, consent_expires_at: null, paused_at: null, timezone: "Asia/Taipei",
-  today: shortsSlots.slice(0, 1), tomorrow: shortsSlots.slice(1, 3), stock: { count: 1, days: 2, wanted_days: 5 },
-  budget: shortsBudget, channel: { linked: true, title: "Synthetic Shorts channel", audited: false, problem: null },
-  worker_seen_at: shortsNow, campaign: { start: "2026-10-05", last_day: "2027-01-02", slots: 4, published: 0, missed: 0 },
-  needs: [
-    { kind: "review", detail: "Synthetic review needs the owner", slug: "synthetic-shorts-needs-you", count: 1 },
-    { kind: "budget", detail: shortsBudget.reason, count: 1 },
-  ], needs_count: 2,
-};
 const shortsSettings = {
   enabled: false, lines: ["lab", "cut", "drama"], weekly_quota: { lab: 5, cut: 2, drama: 0 },
   daily_pattern: [{ days: 30, counts: [1] }, { days: 60, counts: [2, 1] }], slot_times: ["19:30", "12:30"], timezone: "Asia/Taipei",
@@ -230,20 +249,6 @@ const shortsSettings = {
   campaign_start: "2026-10-05", autopublish: false, paused_at: null, updated_at: shortsNow,
   consent: { state: "none", problem: null, granted_at: null, granted_by_user_id: null, expires_at: null, text_sha256: null, scope: null, offer: null },
 };
-const shortsMetrics = { items: ["published", "dropped"].map((state) => ({
-  slug: `synthetic-shorts-${state}`, title: `Synthetic Shorts ${state}`, line: "lab", series: "daily",
-  youtube_video_id: state === "published" ? "Fixture0005" : "Fixture0007",
-  published_at: "2026-10-03T03:00:00Z", removed_at: state === "dropped" ? "2026-10-04T04:00:00Z" : null,
-  snapshots: [{ period: "d1", source: "data_api", captured_at: "2026-10-04T03:00:00Z", views: 1234, likes: 17, comments: 3 }],
-})) };
-const shortsCosts = {
-  items: [
-    { id: shortsId(201), occurred_at: shortsNow, project_slug: "synthetic-shorts-library", category: "narration", amount: 0.01, currency: "USD", fx_rate: 29, amount_ntd: 0.29, status: "confirmed", source: "auto", units: { seconds: 1 }, note: "Synthetic narration", created_at: shortsNow },
-    { id: shortsId(202), occurred_at: shortsNow, project_slug: null, category: "tool", amount: null, currency: "USD", fx_rate: null, amount_ntd: null, status: "unknown", source: "manual", units: null, note: "Synthetic unknown cost", created_at: shortsNow },
-  ], budget: shortsBudget,
-  periods: [{ start: shortsBudget.period_start, end: shortsBudget.period_end, spent_ntd: 0.29, reserved_ntd: 0, unknown: 1, lines: 2 }],
-};
-
 function shortsFile(request, response, file) {
   const { body, type } = file;
   response.setHeader("Content-Type", type);
@@ -367,24 +372,40 @@ function serveVpsSettingsFixture(request, response, url) {
 }
 
 function serveShortsFixture(request, response, url) {
+  if (request.method === "POST" && url.pathname === "/api/v1/admin/drive/sync") {
+    response.end(JSON.stringify({ ...driveSync, requested_at: "2026-12-24T04:00:00Z" }));
+    return true;
+  }
   if (request.method !== "GET") return false;
   const path = url.pathname;
   let body;
-  if (path === "/api/v1/admin/video-shorts/overview") body = shortsOverview;
-  else if (path === "/api/v1/admin/video-shorts/settings") body = shortsSettings;
-  else if (path === "/api/v1/admin/video-shorts/metrics") body = shortsMetrics;
-  else if (path === "/api/v1/admin/video-shorts/costs") body = shortsCosts;
-  else if (path === "/api/v1/admin/video-shorts/slots") body = {
-    timezone: "Asia/Taipei", slots: shortsSlots.filter((slot) =>
-      (!url.searchParams.get("from") || slot.local_date >= url.searchParams.get("from")) &&
-      (!url.searchParams.get("to") || slot.local_date <= url.searchParams.get("to"))),
-  };
-  else if (path === "/api/v1/admin/video-shorts/uploads") body = { ahead_days: 10, items: [{
-    slug: "synthetic-shorts-slotted", title: "Synthetic Shorts slotted", line: "lab", slot_at: shortsSlots[0].starts_at,
-    file_name: "mokaair-short-synthetic-shorts-slotted.mp4", size: shortsPreview.length, seconds: 1,
-  }] };
+  if (path === "/api/v1/admin/video-shorts/settings") body = shortsSettings;
   else if (path === "/api/v1/admin/videos") body = url.searchParams.get("shorts") === "exclude" ? [] : shortsProjects;
-  else if (path === "/api/v1/admin/videos/browse") body = { items: [], total: 0, page: 1, pages: 0, facets: { category: [], state: [] } };
+  else if (path === "/api/v1/admin/videos/browse") {
+    // The catalog lists the Shorts only under their own shelf, and counts them beside the long videos.
+    const items = url.searchParams.get("shelf") === "shorts" ? shortsProjects : [];
+    body = { items, total: items.length, page: 1, pages: items.length ? 1 : 0, facets: {
+      category: [], state: [], shelf: [{ code: "shorts", count: shortsProjects.length }], series: [], topic: [],
+    } };
+  }
+  else if (path === "/api/v1/admin/video-scripts") {
+    // The scripts tab: one episode folder as the worker would have listed it on Google Drive.
+    const series = url.searchParams.get("series");
+    const items = !series || series === scriptEpisode.series ? [scriptEpisode] : [];
+    body = {
+      sync: { checked_at: "2026-12-24T03:00:00Z", synced_at: "2026-12-24T03:00:00Z", status: "updated", error: null, requested_at: null, listed: [{ series: scriptEpisode.series, episodes: 1, found: true }], remaining: 0, episodes: 1 },
+      series: [{ name: scriptEpisode.series, count: 1 }], categories: series ? [{ name: scriptEpisode.category, count: items.length }] : [],
+      items, total: items.length, page: 1, page_size: 25,
+    };
+  }
+  else if (path === "/api/v1/admin/drive") body = driveOverview;
+  else if (path === "/api/v1/admin/drive/summary") body = { sync: driveSync, backup: driveBackup, database: driveDatabase };
+  else if (path === "/api/v1/admin/video-backup/settings") body = videoBackupSettings;
+  else if (path === "/api/v1/admin/video-backup/status") body = videoBackupStatus;
+  else if (path === "/api/v1/admin/video-scripts/document") {
+    if (url.searchParams.get("path") !== scriptEpisode.path) return false;
+    body = { path: scriptEpisode.path, name: url.searchParams.get("name"), text: "# Synthetic script\n\nA line of the finished script." };
+  }
   else if (path.startsWith("/api/v1/admin/videos/synthetic-shorts-")) {
     const [, slug, hash] = /^\/api\/v1\/admin\/videos\/([^/]+)(?:\/files\/([a-f0-9]{64}))?$/.exec(path) ?? [];
     const project = shortsProjects.find((item) => item.slug === slug);

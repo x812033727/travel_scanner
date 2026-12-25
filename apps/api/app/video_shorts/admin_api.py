@@ -26,6 +26,7 @@ from app.config import Settings
 from app.db import get_session
 from app.models import User
 from app.problems import AppError
+from app.video_automation import retired
 from app.video_automation.settings import configured_providers, model_options
 from app.video_shorts import costs, overview, slots
 from app.video_shorts import settings as service
@@ -229,7 +230,9 @@ async def put_shorts_settings(
 async def start_shorts_campaign(
     payload: CampaignStartIn, user: SettingsManager, session: Session
 ) -> CampaignOut:
-    """Build the run's calendar from the day its first Short goes public."""
+    """Build the run's calendar from the day its first Short goes public. Refused while the
+    line is retired (app/video_automation/retired.py)."""
+    retired.refuse_shorts_line()
     try:
         return await slots.start_campaign(session, user, payload.first_day)
     except ShortsRefused as error:
@@ -241,7 +244,9 @@ async def grant_shorts_autopublish(
     payload: AutopublishIn, user: SettingsManager, session: Session
 ) -> SettingsView:
     """The owner agrees to the wording they were shown: the site may publish on the
-    calendar without asking each time, inside the scope the wording names."""
+    calendar without asking each time, inside the scope the wording names. Refused while the
+    line is retired: nothing goes out on the calendar any more."""
+    retired.refuse_shorts_line()
     try:
         return await service.grant_autopublish(session, user, payload.text_sha256)
     except ShortsRefused as error:
@@ -261,6 +266,7 @@ async def pause_shorts(user: ContentManager, session: Session) -> SettingsView:
 
 @admin_router.post("/resume", response_model=SettingsView)
 async def resume_shorts(user: ContentManager, session: Session) -> SettingsView:
+    retired.refuse_shorts_line()
     return await service.set_paused(session, user, False)
 
 

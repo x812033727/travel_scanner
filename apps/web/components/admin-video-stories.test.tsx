@@ -2,8 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminOperationsProvider } from "./admin-operations-provider";
 import { VideoBrowser } from "./admin-video-browser";
-import { AdminVideoSeries } from "./admin-video-series";
-import { AdminVideoStorySeries, nextFreeSlot, planSlots, STORY_IMPORT_MAX_BYTES, StorySeriesPage, storyRedo, type StorySeries } from "./admin-video-stories";
+import { AdminVideoStories, AdminVideoStorySeries, nextFreeSlot, planSlots, STORY_IMPORT_MAX_BYTES, StorySeriesPage, storyRedo, type StorySeries } from "./admin-video-stories";
 import type { AdminBootstrap } from "@/lib/admin-operations";
 
 vi.mock("@/components/header-session", () => ({ useHeaderSession: () => ({ user: null, sessionIdentity: null, status: undefined }) }));
@@ -174,12 +173,12 @@ const loadedPlan = async (id: string) => {
   return screen.getByRole("region", { name: `${id} 的企劃` });
 };
 
-// The story series live under Drama, beside the explainer requests; the Videos tab's 品牌故事 category
-// lists only the videos (the owner, 2026-10-21).
+// The Videos tab's 品牌故事 category lists only the videos (the owner, 2026-10-21); the series
+// themselves are AdminVideoStories, which no page shows since the drama tab went.
 const renderTab = (capabilities = MANAGER, roles: string[] = [], opened: string[] = []) => render(<AdminOperationsProvider bootstrap={bootstrap(capabilities, roles)}>
-  <AdminVideoSeries onOpenVideo={(slug) => opened.push(slug)} />
+  <AdminVideoStories onOpenVideo={(slug) => opened.push(slug)} />
 </AdminOperationsProvider>);
-const openStories = () => window.history.replaceState(null, "", "/?tab=drama&series=brand-stories");
+const openStories = () => window.history.replaceState(null, "", "/?series=brand-stories");
 /** The story rows, not the lists nested in an opened plan. */
 const rows = () => [...screen.getByRole("list", { name: "故事清單" }).querySelectorAll(":scope > li")] as HTMLElement[];
 const row = (id: string) => rows().find((item) => item.textContent?.startsWith(id)) as HTMLElement;
@@ -193,7 +192,7 @@ const wallClock = (iso: string) => {
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
-  window.history.replaceState(null, "", "/?tab=drama");
+  window.history.replaceState(null, "", "/");
 });
 
 afterEach(() => {
@@ -246,7 +245,7 @@ describe("the next free publishing slot", () => {
 });
 
 describe("AdminVideoStorySeries and StorySeriesPage", () => {
-  it("shows the story list and import under Drama", async () => {
+  it("shows the story list and the import", async () => {
     const { calls } = stubFetch();
     renderTab();
     expect(await screen.findByRole("region", { name: "品牌故事" })).toBeTruthy();
@@ -266,22 +265,18 @@ describe("AdminVideoStorySeries and StorySeriesPage", () => {
     expect(calls.some((call) => call.url.endsWith("/admin/video-automation/series?kind=story"))).toBe(false);
   });
 
-  it("sends an old Videos story bookmark to Drama with the same series", async () => {
-    stubFetch();
+  it("reads an old Videos story bookmark as the story shelf, now that the drama tab is gone", async () => {
+    const { calls } = stubFetch();
     window.history.replaceState(null, "", "/?tab=reviews&category=story&story_series=brand-stories");
     render(<AdminOperationsProvider bootstrap={bootstrap(READER)}>
       <VideoBrowser onOpen={() => undefined} />
     </AdminOperationsProvider>);
-    await waitFor(() => {
-      const params = new URL(window.location.href).searchParams;
-      expect(params.get("tab")).toBe("drama");
-      expect(params.get("series")).toBe("brand-stories");
-      expect(params.has("story_series")).toBe(false);
-      expect(params.has("category")).toBe(false);
-    });
+    await waitFor(() => expect(calls.some((call) => call.url.includes("/admin/videos/browse?") && call.url.includes("shelf=story"))).toBe(true));
+    expect(new URL(window.location.href).searchParams.get("tab")).toBe("reviews");
+    expect(calls.some((call) => call.url.includes("/admin/video-automation/series"))).toBe(false);
   });
 
-  it("shows a story series under Drama with no daily count, and the production hold", async () => {
+  it("shows a story series with no daily count, and the production hold", async () => {
     const held = { quota: { ...quota, in_flight: 2, hold: "in_flight", hold_detail: "正在做的故事有 2 支，同時進行的上限是 2 支" } };
     const { calls } = stubFetch({ series: held });
     renderTab();
@@ -306,10 +301,6 @@ describe("AdminVideoStorySeries and StorySeriesPage", () => {
     expect(panel.textContent).not.toContain("今天已開始");
     expect(panel.textContent).not.toContain("可以上架、還沒上傳");
     expect(within(panel).getByRole("status").textContent).toContain("到了同時進行的上限 2 支");
-    // None of a long series' planning: no documents, no chapters, no "start the next one now".
-    expect(screen.queryByRole("region", { name: "文件" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "現在開始下一集" })).toBeNull();
-    expect(screen.queryByRole("checkbox", { name: "免關卡" })).toBeNull();
     expect(screen.queryByRole("region", { name: "全部影片" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "回作品列表" }));
@@ -367,7 +358,7 @@ describe("AdminVideoStorySeries and StorySeriesPage", () => {
     expect(window.location.search).toContain("story=A01");
     // The plan is read from its own episode, once; the series is not read again for it.
     expect(planReads(calls, 1)).toBe(1);
-    expect(seriesReads(calls)).toEqual([""]);
+    expect(seriesReads(calls)).toEqual(["?beats=summary"]);
     expect([...plan.querySelectorAll("ol")[0].querySelectorAll("li")].map((item) => item.querySelector("span")?.textContent)).toEqual(["鉤子", "起點與人物", "關鍵點子", "生意怎麼運作", "代價或反轉", "現況與一句觀察"]);
     expect(plan.textContent).toContain("A01 留給觀眾的觀察");
     expect(plan.textContent).toContain("必查事實（3 條）");
@@ -383,19 +374,18 @@ describe("AdminVideoStorySeries and StorySeriesPage", () => {
     expect(within(plan).queryByRole("textbox")).toBeNull();
   });
 
-  it("reads the series with each story's list fields only once it knows it is a story series, and each opened plan on its own", async () => {
+  it("reads the series with each story's list fields only, and each opened plan on its own", async () => {
     const { calls } = stubFetch();
     vi.spyOn(window, "confirm").mockReturnValue(true);
     openStories();
     renderTab();
     await screen.findByRole("list", { name: "故事清單" });
-    // The first read cannot know the kind, so it is whole.
-    expect(seriesReads(calls)).toEqual([""]);
+    expect(seriesReads(calls)).toEqual(["?beats=summary"]);
 
-    // A skip reads the series again, now with the list's fields only; the list looks the same.
+    // A skip reads the series again; the list looks the same.
     fireEvent.click(within(row("K04")).getByRole("button", { name: "略過" }));
     await waitFor(() => expect(row("K04").textContent).toContain("已略過"));
-    expect(seriesReads(calls)).toEqual(["", "?beats=summary"]);
+    expect(seriesReads(calls)).toEqual(["?beats=summary", "?beats=summary"]);
     expect(rows().map((item) => item.textContent?.slice(0, 3))).toEqual(["A01", "B18", "A03", "C20", "T01", "K04", "A05", "T02"]);
     expect(row("A01").textContent).toContain("日常用品與隱形標準 · 全球 · 第 1 天 12:00 · 第 1 個");
     expect(row("A01").textContent).toContain("可以上架");
@@ -433,7 +423,7 @@ describe("AdminVideoStorySeries and StorySeriesPage", () => {
     fireEvent.click(within(row("K04")).getByRole("button", { name: "看企劃" }));
     await loadedPlan("K04");
     expect(planReads(calls, 6)).toBe(2);
-    expect(seriesReads(calls)).toEqual(["", "?beats=summary", "?beats=summary"]);
+    expect(seriesReads(calls)).toEqual(["?beats=summary", "?beats=summary", "?beats=summary"]);
   });
 
   it("says why a plan could not be read and reads it again on request", async () => {
@@ -451,11 +441,12 @@ describe("AdminVideoStorySeries and StorySeriesPage", () => {
     expect(planReads(calls, 2)).toBe(2);
   });
 
-  it("opens a series that is not a story as a drama, without the story controls", async () => {
+  it("opens no page for a series that is not a story, only the way back", async () => {
     const { calls } = stubFetch({ series: { kind: "series" } });
     openStories();
     renderTab();
-    await waitFor(() => expect(seriesReads(calls)).toContain(""));
+    expect(await screen.findByText("作品讀不到")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "回作品列表" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "工人現在能不能開新故事" })).toBeNull();
     expect(screen.queryByRole("list", { name: "故事清單" })).toBeNull();
     expect(calls.some((call) => call.url.includes("/episodes/") && call.method === "GET")).toBe(false);

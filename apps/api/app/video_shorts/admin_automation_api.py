@@ -26,6 +26,7 @@ from app.db import get_session
 from app.infra import enforce_named_rate_limit
 from app.models import User
 from app.problems import AppError
+from app.video_automation import retired
 from app.video_media.admin_api import media_store
 from app.video_media.settings import get_media_settings
 from app.video_reviews.storage import PART_BYTES
@@ -222,6 +223,8 @@ async def _limit(name: str, tool: VideoTool, limit: int) -> None:
 async def next_shorts_job(tool: VideoTool, session: Session) -> NextOut:
     """The next job: a report, a plan, a brief, a Short to make, or none and why."""
     await _limit("next", tool, NEXT_CALLS_PER_HOUR)
+    if retired.shorts_line_stopped():
+        return NextOut(kind=None, holds=[retired.SHORTS_DETAIL])
     return await jobs.next_job(session)
 
 
@@ -256,8 +259,10 @@ async def write_shorts_report(payload: ReportIn, tool: VideoTool, session: Sessi
 
 @tool_router.post("/{slug}/start", response_model=StartOut)
 async def start_short(slug: str, tool: VideoTool, session: Session) -> StartOut:
-    """The worker starts the topic: it is in the making, and its Short is a video."""
+    """The worker starts the topic: it is in the making, and its Short is a video. Refused
+    while the line is retired (app/video_automation/retired.py)."""
     await _limit("write", tool, WRITES_PER_HOUR)
+    retired.refuse_shorts_line()
     try:
         return await jobs.start_topic(session, _checked_slug(slug))
     except ShortsRefused as error:

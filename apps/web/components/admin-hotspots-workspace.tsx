@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { adminDomainsCopy } from "@/lib/admin-domains-copy";
 import { useAdminWorkspaceNavigation, type AdminWorkspaceConfig } from "@/lib/admin-workspace-navigation";
 import { AdminDomainWorkspace } from "./admin-domain-workspace";
@@ -33,7 +34,7 @@ export function AdminHotspotsWorkspace() {
   const sections = hotspotWorkspace.tabs[nav.tab]?.map((key) => ({ key, label: copy[key as keyof typeof copy] })) ?? [];
   return <AdminDomainWorkspace id="hotspots" navigation={nav} tabs={tabs} sections={sections} settings={<AdminSettingsPanel scope="hotspots" provider={nav.query.get("provider") ?? undefined} field={nav.query.get("field") ?? undefined} />}>
     {nav.tab === "catalog" || nav.tab === "review" && nav.section === "manual" ? <AdminHotspotsPanel key={nav.tab} initialStatus={nav.tab === "review" ? "pending" : ""} locationEditing="link" /> : null}
-    {nav.tab === "review" && nav.section === "ai" && <><p className="my-3 text-sm text-[var(--muted)]">{copy.reviewScope}</p><AdminCatalogReviewPanel scope="hotspots" /></>}
+    {nav.tab === "review" && nav.section === "ai" && <><p className="my-3 text-sm text-[var(--muted)]">{copy.reviewScope} <Link href="/admin/catalog-review" className="font-semibold text-[var(--teal)] underline">{copy.history}</Link></p><AdminCatalogReviewPanel scope="hotspots" /></>}
     {nav.tab === "places" && nav.section === "identity" && <AdminHotspotsPanel key={nav.query.get("hotspot_id") ?? "identity"} initialStatus="" initialHotspotId={nav.query.get("hotspot_id") ?? undefined} initialMissingLocation={nav.query.get("missing_location") === "true"} />}
     {nav.tab === "places" && nav.section === "google" && <AdminHotspotPlacesPanel />}
     {nav.tab === "content" && nav.section === "guides" && <AdminHotspotGuidesPanel />}

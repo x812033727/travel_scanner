@@ -535,12 +535,12 @@ async def test_an_illustrated_slides_video_draws_under_its_own_switch_model_and_
     job, _ = await submit_job(ctx, "image", _image(seed=3))
     assert job.model == "gemini-3-pro-image"
 
-    # A drama, and a slug the site has no project for, read the drama's switch as before.
+    # A drama, and a slug the site has no project for, read the paid media switch.
     formats["v"] = "drama"
     ctx = _context(tmp_path, fake_provider, row=slides_on)
     with pytest.raises(MediaJobFailed) as drama_off:
         await submit_job(ctx, "image", _image())
-    assert drama_off.value.code == "video_media_disabled" and "漫劇" in drama_off.value.detail
+    assert drama_off.value.code == "video_media_disabled" and "付費生圖" in drama_off.value.detail
     del formats["v"]
     with pytest.raises(MediaJobFailed):
         await submit_job(ctx, "image", _image())

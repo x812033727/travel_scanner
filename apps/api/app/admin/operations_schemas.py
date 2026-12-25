@@ -14,6 +14,10 @@ class AdminNavigationItem(BaseModel):
     label_key: str
     capability: str
     badge_key: str | None = None
+    # Pages with the same menu are one sidebar entry and tabs of each other.
+    menu: str | None = None
+    # The address is allowed, but the sidebar does not list it: other pages link to it.
+    hidden: bool = False
 
 
 class AdminBootstrapActor(BaseModel):

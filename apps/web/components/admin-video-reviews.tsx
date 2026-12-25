@@ -13,15 +13,12 @@ import {
 } from "@/components/admin-video-review-card";
 import { DeleteVideo } from "@/components/admin-video-delete";
 import { ShortManualUpload } from "@/components/admin-video-manual-upload";
-import { AdminVideoSeries, DocPanel, type Series } from "@/components/admin-video-series";
+import { DocPanel, type Series } from "@/components/admin-video-series";
 import { AdminVideoSettings } from "@/components/admin-video-settings";
 import { AdminVideoRenewal } from "@/components/admin-video-renewal";
-import { AdminVideoShorts } from "@/components/admin-video-shorts";
-import { AdminVideoPlans } from "@/components/admin-video-plans";
 import { AdminVideoPools } from "@/components/admin-video-pools";
-import { AdminVideoDramas } from "@/components/admin-video-dramas";
+import { AdminVideoScripts } from "@/components/admin-video-scripts";
 import { canRecordShortUpload, handPushedShort, ShortLinkForm } from "@/components/admin-video-short-link";
-import { stateTone } from "@/components/admin-video-shorts-data";
 import { SlidesRequests } from "@/components/admin-video-slides-requests";
 import { DiscussionThread, scriptSubject } from "@/components/admin-video-thread";
 import { UnlinkYoutube } from "@/components/admin-video-unlink-youtube";
@@ -30,13 +27,14 @@ import { syncRunning, useYoutubeConnection, YoutubeChannelCard, type YoutubeConn
 import { Button, Tabs } from "@/components/community/ui";
 import { useAdminQueryState, useAdminQueryValue } from "@/lib/admin-workspace-navigation";
 import { api } from "@/lib/api";
-import { videoPlansCopy } from "@/lib/video-plans-copy";
 import { videoPoolsCopy } from "@/lib/video-pools-copy";
-import { videoDramasCopy } from "@/lib/video-dramas-copy";
+import { videoScriptsCopy } from "@/lib/video-scripts-copy";
 
 // The review card, the gate bodies and the shared types live in admin-video-review-card.tsx;
-// these two are re-exported so older imports keep working. The drama tab (series and one-off
-// episodes) is admin-video-series.tsx; this file holds the tutorial list, the video page and the tabs.
+// these two are re-exported so older imports keep working. This file holds the list of videos,
+// the video page and the tabs. The drama, Shorts and plans tabs went on 2026-12-24 (the owner:
+// videos are made in conversations and imported, not planned on this page); a drama's and a
+// Short's own page is still the video page here, reached from the catalog.
 export { REFRESH_MS, fileUrl };
 
 /**
@@ -341,47 +339,23 @@ function LanguagePanel({ slug, project, canManage, onSaved }: { slug: string; pr
 }
 
 /**
- * Whether a series read is a one-off's: the API's kind, which every series response carries
- * (SeriesSummary.kind in apps/api/app/video_automation/schemas.py, "series" by default). A response
- * without it (an API older than one-off series) counts as one only when it has a bible document.
+ * The series an episode belongs to, read once: undefined until it answers, null when the video has
+ * none or it cannot be read. Nothing on the page follows it as it changes, and the read of a hundred
+ * stories is about 1.2 MB, so it is not repeated with the page's refresh.
  */
-const isOneOff = (series: Series) => (series.kind ? series.kind === "one-off" : Boolean(series.docs?.some((doc) => doc.kind === "bible")));
-
-/**
- * A one-off episode's series (docs/videos/DRAMA-FLOW.md, section 2): its story bible is the one
- * document, shown on the episode's page above the gates, with its discussion. The server knows a
- * one-off by its series' kind, not by its slug (the owner may pick one), so every drama episode's
- * series is read once. A long series or a brand story never has a bible document (its first
- * document is the setting book) and a series never changes its kind, so the first read that says
- * so is the last: those reads carry every episode's plan (about 1.2 MB for a hundred stories) and
- * would otherwise repeat every minute for nothing. A one-off keeps refreshing, so its bible and
- * thread follow the worker.
- */
-function OneOffBible({ seriesSlug, canManage, onChanged }: { seriesSlug: string; canManage: boolean; onChanged: () => void }) {
-  const t = useTranslations("admin.videoSeries");
-  const [series, setSeries] = useState<Series | null>(null);
-  // The slug last read as not a one-off; keyed by slug so another series on the same page reads again.
-  const [notOneOff, setNotOneOff] = useState<string | null>(null);
-  const settled = notOneOff === seriesSlug;
-  const load = useCallback(() => {
-    api<Series>(`/admin/video-automation/series/${seriesSlug}`).then((value) => {
-      if (isOneOff(value)) { setSeries(value); return; }
-      setSeries(null);
-      setNotOneOff(seriesSlug);
-    }).catch(() => setSeries(null));
-  }, [seriesSlug]);
-  // useRefresh's timer, but stopped for good once the series is known not to be a one-off.
+function useEpisodeSeries(seriesSlug: string | null | undefined): Series | null | undefined {
+  // Keyed by slug, so another video on the same page reads its own.
+  const [read, setRead] = useState<{ slug: string; series: Series | null } | null>(null);
   useEffect(() => {
-    if (settled) return undefined;
-    load();
-    const timer = window.setInterval(load, REFRESH_MS);
-    return () => window.clearInterval(timer);
-  }, [load, settled]);
-  if (settled || !series) return null;
-  const bible = series.docs?.find((doc) => doc.kind === "bible");
-  if (bible) return <DocPanel slug={seriesSlug} doc={bible} canManage={canManage} onChanged={() => { load(); onChanged(); }} />;
-  // A one-off whose worker has not written the bible yet: say so instead of showing nothing.
-  return <p className="text-sm text-[var(--muted)]">{t("bibleEmpty")}</p>;
+    if (!seriesSlug) return undefined;
+    let current = true;
+    api<Series>(`/admin/video-automation/series/${seriesSlug}`)
+      .then((series) => { if (current) setRead({ slug: seriesSlug, series }); })
+      .catch(() => { if (current) setRead({ slug: seriesSlug, series: null }); });
+    return () => { current = false; };
+  }, [seriesSlug]);
+  if (!seriesSlug) return null;
+  return read?.slug === seriesSlug ? read.series : undefined;
 }
 
 /** The newest approved upload confirmation: the package the site sends to YouTube. */
@@ -402,6 +376,9 @@ function SendToYoutube({ slug, confirmation, connection, sync, mp4Gone, onSent }
   return <YoutubePublishForm key={`${confirmation?.id ?? "none"}-${sync?.finished_at ?? "new"}`} slug={slug} review={confirmation} connection={connection} canUpload={canUpload} previous={sync?.request ?? null} onSent={onSent} />;
 }
 
+const stateTone: Record<NonNullable<Project["shorts_state"]>, string> = {
+  making: "running", needs_you: "warning", library: "active", slotted: "pending", scheduled: "queued", published: "ok", missed: "warning", dropped: "inactive",
+};
 /**
  * What makes a video a Short, under its title (docs/videos/SHORTS.md): its content line and series,
  * where it stands, the slot it holds, and the video it was cut from, which opens from here.
@@ -438,10 +415,13 @@ function ProjectDetail({ slug, onBack, onOpen }: { slug: string; onBack: () => v
   const live = project?.reviews.filter((review) => review.status === "pending") ?? [];
   const past = project?.reviews.filter((review) => review.status !== "pending") ?? [];
   const dropped = Boolean(project?.dropped_at);
-  // A drama episode's screenplay has a thread on its series (docs/videos/DRAMA-FLOW.md, section 3);
-  // the live card takes the owner's lines, an approved one in the history keeps them as a record.
-  const discussion = (review: Review) => (review.gate === "script" && project?.series_slug && project.episode_number && (review.status === "pending" || review.status === "approved")
-    ? <DiscussionThread seriesSlug={project.series_slug} subject={scriptSubject(project.episode_number)} canManage={manage.allowed && !dropped} readOnly={review.status !== "pending"} />
+  const series = useEpisodeSeries(project?.series_slug);
+  const bible = series?.docs?.find((doc) => doc.kind === "bible");
+  // An episode's screenplay has a thread on its series (docs/videos/DRAMA-FLOW.md, section 3). A
+  // brand story's live card takes the owner's lines; an approved one in the history, and any
+  // drama's since its host line was retired, keeps them as a record.
+  const discussion = (review: Review) => (review.gate === "script" && project?.series_slug && project.episode_number && series !== undefined && (review.status === "pending" || review.status === "approved")
+    ? <DiscussionThread seriesSlug={project.series_slug} subject={scriptSubject(project.episode_number)} canManage={manage.allowed && !dropped} readOnly={review.status !== "pending" || series?.kind !== "story"} />
     : undefined);
   const retired = project ? mp4Retired(project) : false;
   const state = project ? publishState(project) : null;
@@ -480,7 +460,7 @@ function ProjectDetail({ slug, onBack, onOpen }: { slug: string; onBack: () => v
           {project.dropped_note && <span className="block whitespace-pre-wrap">{project.dropped_note}</span>}
         </p>}
       </header>
-      {project.series_slug && <OneOffBible seriesSlug={project.series_slug} canManage={manage.allowed && !dropped} onChanged={load} />}
+      {project.series_slug && bible && <DocPanel slug={project.series_slug} doc={bible} />}
       {project.checklist.length > 0 && <section aria-label={t("checklist")} className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4">
         <p className="font-bold">{t("checklist")}</p>
         <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2">{project.checklist.map((item) => <li key={item.key} className="flex items-center gap-2">{item.done ? <CheckCircle2 aria-hidden size={16} className="text-[var(--teal)]" /> : <Circle aria-hidden size={16} className="text-[var(--muted)]" />}<span className={item.done ? "" : "text-[var(--muted)]"}>{item.label}</span></li>)}</ul>
@@ -587,8 +567,10 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /**
- * The tutorials (slides videos): dramas and Shorts live on their own tabs, and the list is asked
- * for without the Shorts, which would otherwise crowd the tutorials out of it. Every tutorial in the
+ * The videos. The two groups are of the slides videos, which is what a video imported from a
+ * conversation is: the host pipeline's dramas and the Shorts are left out of them, so the old
+ * episodes do not crowd out what the owner is working on, and are found in the catalog (a
+ * Short under the Shorts' shelf). Every long video in the
  * catalog comes first, one line each, with the category and state filters, a search and pages
  * (VideoBrowser); under it what is ready to upload (docs/videos/HANDS-OFF.md, docs/videos/LANGUAGES.md),
  * each video folded to one line until it is opened, then what waits for the owner (a decision, a
@@ -623,25 +605,22 @@ function ProjectList({ onOpen }: { onOpen: (slug: string) => void }) {
   </div>;
 }
 
-const TABS = ["reviews", "drama", "shorts", "settings", "plans", "pools", "scripts"] as const;
+// A bookmark of a tab that went (drama, shorts, plans) opens the videos.
+const TABS = ["reviews", "scripts", "pools", "settings"] as const;
 
 export function AdminVideoReviews() {
   const t = useTranslations("admin.videoReviews");
-  const plans = videoPlansCopy(useLocale());
   const pools = videoPoolsCopy(useLocale());
-  const scripts = videoDramasCopy(useLocale());
+  const scripts = videoScriptsCopy(useLocale());
   const [slug, setSlug] = useAdminQueryValue("video", "", (value) => SLUG.test(value));
   const [tab, setTab] = useAdminQueryState("tab", TABS, "reviews");
   if (slug) return <ProjectDetail slug={slug} onBack={() => setSlug("")} onOpen={setSlug} />;
   return <div className="mt-6">
     <Tabs value={tab} onChange={(value) => setTab(value as (typeof TABS)[number])} label={t("tabsLabel")}
-      items={[{ value: "reviews", label: t("tabReviews") }, { value: "drama", label: t("tabDrama") }, { value: "shorts", label: t("tabShorts") }, { value: "settings", label: t("tabSettings") }, { value: "plans", label: plans.tab }, { value: "pools", label: pools.tab }, { value: "scripts", label: scripts.tab }]}>
+      items={[{ value: "reviews", label: t("tabReviews") }, { value: "scripts", label: scripts.tab }, { value: "pools", label: pools.tab }, { value: "settings", label: t("tabSettings") }]}>
       {tab === "reviews" && <ProjectList onOpen={setSlug} />}
-      {tab === "drama" && <AdminVideoSeries onOpenVideo={setSlug} />}
-      {tab === "shorts" && <AdminVideoShorts onOpenVideo={setSlug} />}
-      {tab === "plans" && <AdminVideoPlans />}
       {tab === "pools" && <AdminVideoPools />}
-      {tab === "scripts" && <AdminVideoDramas />}
+      {tab === "scripts" && <AdminVideoScripts onOpenVideo={setSlug} />}
       {tab === "settings" && <><div className="mt-6 grid gap-6"><YoutubeChannelCard /><AdminVideoAdsCard /></div><AdminVideoSettings /></>}
     </Tabs>
   </div>;

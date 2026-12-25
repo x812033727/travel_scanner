@@ -2,7 +2,7 @@
 
 import {
   BarChart3, BookOpenCheck, Bot, BriefcaseBusiness, ChevronRight, Clapperboard, ClipboardCheck,
-  Database, Hotel, KeyRound, Languages, LayoutDashboard, Menu, Newspaper, PanelLeftClose,
+  Database, HardDrive, Hotel, KeyRound, Languages, LayoutDashboard, Menu, Newspaper, PanelLeftClose,
   PanelLeftOpen, PawPrint, Rocket, Settings2, ShieldCheck, Soup, UsersRound, X,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -11,7 +11,10 @@ import { useAdminOperations } from "@/components/admin-operations-provider";
 import { useHeaderSession } from "@/components/header-session";
 import { MokaairLogo } from "@/components/mokaair-logo";
 import { Link, usePathname } from "@/i18n/navigation";
-import { fallbackAdminNavigation, visibleAdminNavigation, type AdminBootstrap, type AdminNavigationItem } from "@/lib/admin-operations";
+import {
+  adminPathIsUnder, adminSidebarEntries, fallbackAdminNavigation, visibleAdminNavigation,
+  type AdminBootstrap, type AdminNavigationItem, type AdminSidebarEntry,
+} from "@/lib/admin-operations";
 import { adminOperationsCopy } from "@/lib/admin-operations-copy";
 
 const icons: Record<string, typeof LayoutDashboard> = {
@@ -20,7 +23,9 @@ const icons: Record<string, typeof LayoutDashboard> = {
   pets: PawPrint, partners: BriefcaseBusiness, analytics: BarChart3, users: UsersRound,
   usage: BarChart3, audit: ShieldCheck, layout: Settings2, uiText: Languages,
   system: Settings2, providers: KeyRound, database: Database, deployments: Rocket,
-  aiAccounts: Bot, videos: Clapperboard,
+  aiAccounts: Bot, videos: Clapperboard, drive: HardDrive, sitePages: Languages,
+  // Menus: one entry for several pages.
+  stays: Hotel, siteContent: Languages, settings: Settings2,
 };
 const groups = ["overview", "content", "community", "operations", "system"] as const;
 
@@ -63,15 +68,14 @@ function useDrawerFocus(open: boolean, container: React.RefObject<HTMLElement | 
 export function AdminNav({ current }: { current?: string } = {}) {
   const locale = useLocale();
   const copy = adminOperationsCopy(locale);
-  const sitePagesTitle = useTranslations("admin.sitePages")("title");
-  // Destinations the inline copy table predates (guides and news) use the message catalog.
   const navigationCopy = useTranslations("admin.navigation");
   const pathname = usePathname();
   const operations = useAdminOperations();
   const { user } = useHeaderSession();
   const bootstrap = operations?.bootstrap ?? permissiveFallback(Boolean(user?.can_deploy));
-  const links = useMemo(() => visibleAdminNavigation(bootstrap), [bootstrap]);
-  const activePath = current ? links.find((item) => item.key === current)?.href ?? pathname : pathname;
+  const pages = useMemo(() => visibleAdminNavigation(bootstrap), [bootstrap]);
+  const entries = useMemo(() => adminSidebarEntries(pages), [pages]);
+  const activePath = current ? pages.find((item) => item.key === current)?.href ?? pathname : pathname;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [standaloneCollapsed, setStandaloneCollapsed] = useState(false);
@@ -93,11 +97,14 @@ export function AdminNav({ current }: { current?: string } = {}) {
     try { window.localStorage.setItem("admin-sidebar-collapsed", next ? "1" : "0"); } catch { /* storage may be blocked */ }
   }
 
-  const label = (item: AdminNavigationItem) => item.key === "sitePages" ? sitePagesTitle
-    : item.label || copy.nav[item.key] || (navigationCopy.has(item.key) ? navigationCopy(item.key) : item.key);
+  const label = (item: AdminNavigationItem) => item.label || (navigationCopy.has(item.key) ? navigationCopy(item.key) : item.key);
+  const entryLabel = (entry: AdminSidebarEntry) => entry.menu && navigationCopy.has(`menus.${entry.menu}`)
+    ? navigationCopy(`menus.${entry.menu}`) : label(entry.pages[0]);
   const term = query.trim().toLocaleLowerCase(locale);
-  const filtered = links.filter((item) => !term || label(item).toLocaleLowerCase(locale).includes(term));
-  const activeFor = (href: string) => href === "/admin" ? activePath === href : activePath.startsWith(href);
+  // A menu is found by its own name and by the name of any page in it.
+  const filtered = entries.filter((entry) => !term
+    || [entryLabel(entry), ...entry.pages.map(label)].some((text) => text.toLocaleLowerCase(locale).includes(term)));
+  const badgeOf = (item: AdminNavigationItem) => item.badge_count ?? bootstrap.pending_counts[item.badge_key ?? item.key];
 
   const content = (mobile: boolean) => <>
     <div className="admin-nav-brand">
@@ -115,10 +122,12 @@ export function AdminNav({ current }: { current?: string } = {}) {
           {(!collapsed || mobile) && <h2 id={`${mobile ? "mobile" : "desktop"}-admin-group-${group}`}>{copy.groups[group]}</h2>}
           <div className="grid gap-1">{entries.map((item) => {
             const Icon = icons[item.key] ?? ChevronRight;
-            const active = activeFor(item.href);
-            const badge = item.badge_count ?? bootstrap.pending_counts[item.badge_key ?? item.key];
-            return <Link key={item.href} href={item.href} onClick={closeMobile} aria-current={active ? "page" : undefined} title={collapsed && !mobile ? label(item) : undefined} className={`admin-nav-link ${active ? "admin-nav-link-active" : ""}`}>
-              <Icon aria-hidden size={18} />{(!collapsed || mobile) && <span className="min-w-0 flex-1 truncate">{label(item)}</span>}{(!collapsed || mobile) && typeof badge === "number" && badge > 0 && <span className="admin-nav-badge">{badge > 99 ? "99+" : badge}</span>}
+            const active = item.pages.some((page) => adminPathIsUnder(page.href, activePath));
+            // What waits on any page of the entry.
+            const counts = item.pages.map(badgeOf).filter((count): count is number => typeof count === "number" && count > 0);
+            const badge = counts.length ? counts.reduce((sum, count) => sum + count, 0) : undefined;
+            return <Link key={item.href} href={item.href} onClick={closeMobile} aria-current={!active ? undefined : adminPathIsUnder(item.href, activePath) ? "page" : "true"} title={collapsed && !mobile ? entryLabel(item) : undefined} className={`admin-nav-link ${active ? "admin-nav-link-active" : ""}`}>
+              <Icon aria-hidden size={18} />{(!collapsed || mobile) && <span className="min-w-0 flex-1 truncate">{entryLabel(item)}</span>}{(!collapsed || mobile) && typeof badge === "number" && badge > 0 && <span className="admin-nav-badge">{badge > 99 ? "99+" : badge}</span>}
             </Link>;
           })}</div>
         </section>;

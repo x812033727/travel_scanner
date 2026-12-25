@@ -2562,31 +2562,6 @@ for _news_locale, _news_errors in _NEWS_AUTOMATION_ERRORS.items():
     ERROR_DETAILS[_news_locale].update(_news_errors)
 
 
-_VIDEO_PLAN_ERRORS: dict[Locale, dict[str, str]] = {
-    "en": {
-        "video_plans_unavailable": (
-            "The video planning catalog is missing or invalid. Check the deployed version."
-        ),
-    },
-    "ja": {
-        "video_plans_unavailable": (
-            "動画企画カタログが見つからないか、検証に失敗しました。"
-            "デプロイされたバージョンを確認してください"
-        ),
-    },
-    "ko": {
-        "video_plans_unavailable": (
-            "영상 기획 카탈로그가 없거나 검증에 실패했습니다. 배포된 버전을 확인해 주세요"
-        ),
-    },
-    "zh-CN": {
-        "video_plans_unavailable": "视频企划数据包缺失或验证失败，请检查部署版本",
-    },
-}
-for _video_plan_locale, _video_plan_errors in _VIDEO_PLAN_ERRORS.items():
-    ERROR_DETAILS[_video_plan_locale].update(_video_plan_errors)
-
-
 _VIDEO_POOL_ERRORS: dict[Locale, dict[str, str]] = {
     "en": {
         "video_pools_unavailable": (
@@ -2629,6 +2604,43 @@ _VIDEO_POOL_ERRORS: dict[Locale, dict[str, str]] = {
 }
 for _video_pool_locale, _video_pool_errors in _VIDEO_POOL_ERRORS.items():
     ERROR_DETAILS[_video_pool_locale].update(_video_pool_errors)
+
+# The scripts tab of /admin/videos (app/video_scripts): the episode folders read from Drive.
+_VIDEO_SCRIPT_ERRORS: dict[Locale, dict[str, str]] = {
+    "en": {
+        "video_script_not_found": (
+            "This file is no longer on Google Drive; it may have been renamed or moved."
+        ),
+        "video_scripts_unavailable": (
+            "The episode scripts cannot be read or saved right now. Read Google Drive again, "
+            "or try again shortly."
+        ),
+    },
+    "ja": {
+        "video_script_not_found": (
+            "このファイルは Google ドライブに見つかりません。名前の変更または移動の可能性があります"
+        ),
+        "video_scripts_unavailable": (
+            "台本を読み込めないか保存できません。Google ドライブを再読み込みするか、"
+            "しばらくしてからもう一度お試しください"
+        ),
+    },
+    "ko": {
+        "video_script_not_found": (
+            "이 파일을 Google 드라이브에서 찾을 수 없습니다. 이름이 바뀌었거나 옮겨졌을 수 있습니다"
+        ),
+        "video_scripts_unavailable": (
+            "대본을 읽거나 저장할 수 없습니다. Google 드라이브를 다시 읽거나 "
+            "잠시 후 다시 시도하세요"
+        ),
+    },
+    "zh-CN": {
+        "video_script_not_found": "云端硬盘上找不到这份文件，可能已经改名或移走",
+        "video_scripts_unavailable": "脚本暂时无法读取或保存，请重新读取云端硬盘或稍后再试",
+    },
+}
+for _video_script_locale, _video_script_errors in _VIDEO_SCRIPT_ERRORS.items():
+    ERROR_DETAILS[_video_script_locale].update(_video_script_errors)
 
 
 def active_locale() -> Locale:
