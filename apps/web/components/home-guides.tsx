@@ -79,21 +79,24 @@ export async function loadHomeGuides(locale: Locale): Promise<HomePortalData> {
     safeSeriesIndex(locale),
   ]);
 
-  const blocks: HomeGuideBlock[] = [
-    { key: "tech", href: guideTopicHref("life", "ai"), articles: tech.articles },
-    { key: "travel", href: "/guides", articles: travel.articles },
-    { key: "money", href: guideTopicHref("life", "finance"), articles: money.articles },
-  ];
-
-  const isHomeEligibleNews = (item: GuideSummary): boolean =>
-    Boolean(item.news_date)
-    && isIndexableGuideLocale(
+  const isHomeEligibleArticle = (item: GuideSummary): boolean =>
+    item.kind !== "life"
+    || isIndexableGuideLocale(
       item.kind,
       NEWS_PRIMARY_LOCALE,
       item.news_date,
       item.slug,
       item.source_count,
     );
+
+  const blocks: HomeGuideBlock[] = [
+    { key: "tech", href: guideTopicHref("life", "ai"), articles: tech.articles.filter(isHomeEligibleArticle) },
+    { key: "travel", href: "/guides", articles: travel.articles.filter(isHomeEligibleArticle) },
+    { key: "money", href: guideTopicHref("life", "finance"), articles: money.articles.filter(isHomeEligibleArticle) },
+  ];
+
+  const isHomeEligibleNews = (item: GuideSummary): boolean =>
+    Boolean(item.news_date) && isHomeEligibleArticle(item);
 
   const newsTopics = indexableNewsTopics.filter((_, index) =>
     rawNews[index].articles.some(isHomeEligibleNews),
@@ -108,11 +111,15 @@ export async function loadHomeGuides(locale: Locale): Promise<HomePortalData> {
     }
   }
   const news = [...newsByKey.values()].sort(newsOrder).slice(0, NEWS_DESK_LIMIT);
-  const trending = rawTrendingArticles.filter((item) => {
-    if (item.kind !== "life") return true;
-    return isIndexableGuideLocale(item.kind, NEWS_PRIMARY_LOCALE, item.news_date, item.slug, item.source_count);
-  });
-  return { blocks, news, newsTopics, trending, software: rawSoftware.articles, series: rawSeries };
+  const trending = rawTrendingArticles.filter(isHomeEligibleArticle);
+  return {
+    blocks,
+    news,
+    newsTopics,
+    trending,
+    software: rawSoftware.articles.filter(isHomeEligibleArticle),
+    series: rawSeries,
+  };
 }
 
 /**
