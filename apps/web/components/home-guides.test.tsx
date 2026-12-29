@@ -237,9 +237,17 @@ describe("the home page's portal and guide sections", () => {
       news_date: null,
       source_count: 1,
     });
+    const financeEvergreen = article("finance-glossary-50-terms", "life", "財經名詞 50 詞速查", {
+      news_date: null,
+      source_count: 17,
+      topics: [{ slug: "finance", label: "理財" }],
+    });
     const listSpy = vi.spyOn(guidesServer, "getGuideList").mockImplementation(async (_locale, filters) => {
       if (filters?.sort === "news" && filters.topic === "ai-news") {
         return { articles: [multiNews, singleNews, cryptoNews], next_cursor: null, available: true };
+      }
+      if (filters?.topic === "finance") {
+        return { articles: [cryptoNews, financeEvergreen], next_cursor: null, available: true };
       }
       return { articles: [], next_cursor: null, available: true };
     });
@@ -255,6 +263,8 @@ describe("the home page's portal and guide sections", () => {
       expect(data.news.map((item) => item.slug)).toEqual(["ai-news-multi-20261216"]);
       expect(data.newsTopics).toEqual(["ai-news"]);
       expect(data.trending.map((item) => item.slug)).toEqual(["claude-code-tutorials", "ai-news-multi-20261216"]);
+      const moneyBlock = data.blocks.find((block) => block.key === "money");
+      expect(moneyBlock?.articles.map((item) => item.slug)).toEqual(["finance-glossary-50-terms"]);
       expect(listSpy).not.toHaveBeenCalledWith(
         "zh-TW",
         expect.objectContaining({ topic: "crypto" }),

@@ -1,7 +1,7 @@
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdsenseDocument } from "./adsense-loader";
-import { ArticleAdSlot, LAZY_ROOT_MARGIN } from "./article-ad-slot";
+import { ArticleAdSlot, LAZY_ROOT_MARGIN, UNFILLED_FALLBACK_MS } from "./article-ad-slot";
 
 const PUBLISHER = "ca-pub-4140966684432854";
 const SLOT = "1234567890";
@@ -67,5 +67,46 @@ describe("ArticleAdSlot", () => {
     const { container } = render(<ArticleAdSlot publisherId="pub-1" slotId={SLOT} label="廣告" cmpEnabled lazy />, { wrapper: AdsenseDocument });
     expect(container.innerHTML).toBe("");
     expect(window.adsbygoogle).toHaveLength(0);
+  });
+
+  it("folds a claimed unit to unfilled if Google never marks it filled", async () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(
+        <ArticleAdSlot publisherId={PUBLISHER} slotId={SLOT} label="廣告" cmpEnabled />,
+        { wrapper: AdsenseDocument },
+      );
+      const ins = container.querySelector("ins.adsbygoogle")!;
+      ins.setAttribute("data-adsbygoogle-status", "done");
+      await act(async () => {
+        await Promise.resolve();
+        vi.advanceTimersByTime(UNFILLED_FALLBACK_MS);
+      });
+      expect(ins.getAttribute("data-ad-status")).toBe("unfilled");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps a claimed unit visible once Google marks it filled", async () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(
+        <ArticleAdSlot publisherId={PUBLISHER} slotId={SLOT} label="廣告" cmpEnabled />,
+        { wrapper: AdsenseDocument },
+      );
+      const ins = container.querySelector("ins.adsbygoogle")!;
+      ins.setAttribute("data-adsbygoogle-status", "done");
+      await act(async () => {
+        await Promise.resolve();
+      });
+      ins.setAttribute("data-ad-status", "filled");
+      await act(async () => {
+        vi.advanceTimersByTime(UNFILLED_FALLBACK_MS);
+      });
+      expect(ins.getAttribute("data-ad-status")).toBe("filled");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

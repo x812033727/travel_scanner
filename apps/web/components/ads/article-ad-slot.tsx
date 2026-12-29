@@ -7,11 +7,14 @@ import { isAdsensePublisherId, isAdsenseSlotId } from "@/lib/adsense";
 /** Reserved before the ad arrives, so filling it shifts nothing below it. */
 const RESERVED_HEIGHT = 280;
 
-/**
- * How far below the viewport a lazy unit starts asking for its ad: about one phone screen,
- * so the ad has arrived by the time the reader gets there.
- */
+/** How far below the viewport a lazy unit starts asking for its ad: about one phone screen,
+ * so the ad has arrived by the time the reader gets there. */
 export const LAZY_ROOT_MARGIN = "0px 0px 800px 0px";
+
+/** If AdSense claims a slot (`data-adsbygoogle-status="done"`) without filling it (for example
+ * while a site is awaiting approval or returns 403), fold the box after this grace window so
+ * readers never see a permanent blank 280px void. */
+export const UNFILLED_FALLBACK_MS = 3500;
 
 /**
  * One in-article unit, labelled and with its box reserved.
@@ -41,28 +44,68 @@ export function ArticleAdSlot({ publisherId, slotId, label, cmpEnabled, lazy = f
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
+    let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+    let attrObserver: MutationObserver | undefined;
+    const scheduleCollapse = () => {
+      if (fallbackTimer !== undefined) return;
+      fallbackTimer = setTimeout(() => {
+        if (element.getAttribute("data-ad-status") !== "filled") {
+          element.setAttribute("data-ad-status", "unfilled");
+        }
+      }, UNFILLED_FALLBACK_MS);
+    };
+    const watchClaim = () => {
+      if (element.getAttribute("data-adsbygoogle-status") === "done") {
+        if (!element.getAttribute("data-ad-status")) scheduleCollapse();
+        return;
+      }
+      if (typeof MutationObserver === "undefined") return;
+      attrObserver = new MutationObserver(() => {
+        if (element.getAttribute("data-ad-status") === "filled") {
+          if (fallbackTimer !== undefined) clearTimeout(fallbackTimer);
+          attrObserver?.disconnect();
+          return;
+        }
+        if (element.getAttribute("data-adsbygoogle-status") === "done") {
+          scheduleCollapse();
+        }
+      });
+      attrObserver.observe(element, {
+        attributes: true,
+        attributeFilter: ["data-adsbygoogle-status", "data-ad-status"],
+      });
+    };
     const request = () => {
       // React StrictMode runs this effect twice in development, and a second push for the same
       // <ins> is the "already have ads in this tag" error. The tag stamps this attribute on the
       // element it has claimed, which is the only reliable way to tell.
-      if (element.getAttribute("data-adsbygoogle-status")) return;
+      if (element.getAttribute("data-adsbygoogle-status")) {
+        watchClaim();
+        return;
+      }
+      watchClaim();
       try {
         adsbygoogleQueue(cmpEnabled).push({});
       } catch {
         // A blocked or failed tag must never take the article down with it.
       }
     };
+    let observer: IntersectionObserver | undefined;
     if (!lazy || typeof IntersectionObserver === "undefined") {
       request();
-      return;
+    } else {
+      observer = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer?.disconnect();
+        request();
+      }, { rootMargin: LAZY_ROOT_MARGIN });
+      observer.observe(element);
     }
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      observer.disconnect();
-      request();
-    }, { rootMargin: LAZY_ROOT_MARGIN });
-    observer.observe(element);
-    return () => observer.disconnect();
+    return () => {
+      observer?.disconnect();
+      attrObserver?.disconnect();
+      if (fallbackTimer !== undefined) clearTimeout(fallbackTimer);
+    };
   }, [cmpEnabled, lazy]);
   if (!tagLoaded || !isAdsensePublisherId(publisherId) || !isAdsenseSlotId(slotId)) return null;
   return (
